@@ -78,8 +78,10 @@ else
                 {
                     <div class="control-row">
                         <span class="control-label">Show</span>
-                        <button type="button" class="mu-toggle" data-piano="off" data-show="notation" aria-pressed="@On(!print)" disabled="@playing" @onclick="() => print ? TogglePrint() : Task.CompletedTask"><span class="mu-led"></span>The notation</button>
-                        <button type="button" class="mu-toggle" data-piano="off" data-show="print" aria-pressed="@On(print)" disabled="@playing" @onclick="() => print ? Task.CompletedTask : TogglePrint()"><span class="mu-led"></span>The print</button>
+                        <div class="choice-set">
+                            <button type="button" class="mu-toggle" data-piano="off" data-show="notation" aria-pressed="@On(!print)" disabled="@playing" @onclick="() => print ? TogglePrint() : Task.CompletedTask"><span class="mu-led"></span>The notation</button>
+                            <button type="button" class="mu-toggle" data-piano="off" data-show="print" aria-pressed="@On(print)" disabled="@playing" @onclick="() => print ? Task.CompletedTask : TogglePrint()"><span class="mu-led"></span>The print</button>
+                        </div>
                     </div>
                 }
             </text>;
@@ -393,21 +395,27 @@ else
                 <MoreMusic>
                     <div class="control-row">
                         <span class="control-label">View</span>
-                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Pages)" @onclick="() => SetView(View.Pages)"><span class="mu-led"></span>Pages</button>
-                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Scroll)" @onclick="() => SetView(View.Scroll)"><span class="mu-led"></span>Scroll at the tempo</button>
-                        @if (view == View.Pages)
-                        {
-                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(halfTurns)" @onclick="ToggleHalf"><span class="mu-led"></span>Half-page turns</button>
-                        }
+                        <div class="choice-set">
+                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Pages)" @onclick="() => SetView(View.Pages)"><span class="mu-led"></span>Pages</button>
+                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Scroll)" @onclick="() => SetView(View.Scroll)"><span class="mu-led"></span>Scroll at the tempo</button>
+                            @if (view == View.Pages)
+                            {
+                                <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(halfTurns)" @onclick="ToggleHalf"><span class="mu-led"></span>Half-page turns</button>
+                            }
+                        </div>
                     </div>
                     <div class="control-row">
                         <span class="control-label">Bars</span>
-                        <button type="button" class="mu-btn" data-piano="off" aria-label="Fewer beats a bar" @onclick="() => SetBeats(pdfLayout.BeatsPerBar - 1)">−</button>
-                        <span class="control-value">@pdfLayout.BeatsPerBar beats a bar</span>
-                        <button type="button" class="mu-btn" data-piano="off" aria-label="More beats a bar" @onclick="() => SetBeats(pdfLayout.BeatsPerBar + 1)">+</button>
-                        <button type="button" class="mu-btn" data-piano="off" aria-label="Fewer bars a line" @onclick="() => SetBarsPerSystem(-1)">−</button>
-                        <span class="control-value">@BarsPerSystemText() a line</span>
-                        <button type="button" class="mu-btn" data-piano="off" aria-label="More bars a line" @onclick="() => SetBarsPerSystem(1)">+</button>
+                        <div class="choice-set" role="group" aria-label="Beats a bar">
+                            <button type="button" class="mu-btn" data-piano="off" aria-label="Fewer beats a bar" @onclick="() => SetBeats(pdfLayout.BeatsPerBar - 1)">−</button>
+                            <span class="control-value">@pdfLayout.BeatsPerBar beats a bar</span>
+                            <button type="button" class="mu-btn" data-piano="off" aria-label="More beats a bar" @onclick="() => SetBeats(pdfLayout.BeatsPerBar + 1)">+</button>
+                        </div>
+                        <div class="choice-set" role="group" aria-label="Bars a line">
+                            <button type="button" class="mu-btn" data-piano="off" aria-label="Fewer bars a line" @onclick="() => SetBarsPerSystem(-1)">−</button>
+                            <span class="control-value">@BarsPerSystemText() a line</span>
+                            <button type="button" class="mu-btn" data-piano="off" aria-label="More bars a line" @onclick="() => SetBarsPerSystem(1)">+</button>
+                        </div>
                     </div>
                     <p class="section-note">Scrolling moves a line at a time, after a bar of count-in, at the tempo: bars a line × beats a bar × 60 ÷ tempo seconds a line. @(midi is not null ? "The tempo and metre start from the piece's MIDI." : "")</p>
                     @printKey
@@ -496,15 +504,19 @@ else
                 <MoreMusic>
                     <div class="control-row">
                         <span class="control-label">View</span>
-                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Pages)" @onclick="() => SetView(View.Pages)"><span class="mu-led"></span>Pages</button>
-                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Scroll)" @onclick="() => SetView(View.Scroll)"><span class="mu-led"></span>Scroll</button>
+                        <div class="choice-set">
+                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Pages)" @onclick="() => SetView(View.Pages)"><span class="mu-led"></span>Pages</button>
+                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(view == View.Scroll)" @onclick="() => SetView(View.Scroll)"><span class="mu-led"></span>Scroll</button>
+                        </div>
                     </div>
                     @if (lyrics)
                     {
                         <div class="control-row">
                             <span class="control-label">Lyrics</span>
-                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.Lyrics)" @onclick="() => ShowLyrics(true)"><span class="mu-led"></span>On</button>
-                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!Settings.Lyrics)" @onclick="() => ShowLyrics(false)"><span class="mu-led"></span>Off</button>
+                            <div class="choice-set">
+                                <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.Lyrics)" @onclick="() => ShowLyrics(true)"><span class="mu-led"></span>On</button>
+                                <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!Settings.Lyrics)" @onclick="() => ShowLyrics(false)"><span class="mu-led"></span>Off</button>
+                            </div>
                             <span class="control-note">@(Settings.Lyrics ? "The song's words under its notes, on every song." : "The music alone, on every song.")</span>
                         </div>
                     }
@@ -525,7 +537,7 @@ else
                     <SlipChoice Way="slipWay" WayChanged="SetSlipWay" />
                     <div class="more-group" role="group" aria-label="After a run">
                         <h3 class="more-head">After a run</h3>
-                        <FeedbackPreset Way="@Settings.Way" Chosen="UseWay" />
+                        <FeedbackPreset Way="@Settings.Way" Chosen="UseWay" Together="true" />
                         <p class="section-note">@Settings.FeedbackDescription</p>
                         <SettingSwitch Label="Pause between repeats" Value="Settings.PassWaits" Changed="SetPassWaits" />
                         <p class="section-note">These apply to all library pieces.</p>
@@ -536,8 +548,10 @@ else
                             <h3 class="more-head">The other hand</h3>
                             <div class="control-row">
                                 <span class="control-label">Play along</span>
-                                <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!playAlong)" @onclick="() => SetPlayAlong(false)"><span class="mu-led"></span>Off</button>
-                                <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(playAlong)" disabled="@(handStaff is null || !Keyboard.CanSend || !Settings.SendToPiano)" @onclick="() => SetPlayAlong(true)"><span class="mu-led"></span>The other hand</button>
+                                <div class="choice-set">
+                                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!playAlong)" @onclick="() => SetPlayAlong(false)"><span class="mu-led"></span>Off</button>
+                                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(playAlong)" disabled="@(handStaff is null || !Keyboard.CanSend || !Settings.SendToPiano)" @onclick="() => SetPlayAlong(true)"><span class="mu-led"></span>The other hand</button>
+                                </div>
                             </div>
                             <p class="section-note">@(!Keyboard.CanSend || !Settings.SendToPiano ? "Needs the piano to play notes from the tablet (Settings)." : handStaff is null ? "Choose one hand to hear the other part during timed practice." : "The piano plays the other part during timed practice.")</p>
                         </div>

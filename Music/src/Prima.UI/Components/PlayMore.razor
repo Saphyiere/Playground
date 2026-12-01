@@ -32,13 +32,17 @@
                 }
                 <div class="control-row">
                     <span class="control-label">Heard on</span>
-                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!Settings.ClickOnPiano)" @onclick="() => SaveClick(() => Settings.ClickOnPiano = false)"><span class="mu-led"></span>Tablet</button>
-                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.ClickOnPiano)" @onclick="() => SaveClick(() => Settings.ClickOnPiano = true)"><span class="mu-led"></span>Piano</button>
+                    <div class="choice-set">
+                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!Settings.ClickOnPiano)" @onclick="() => SaveClick(() => Settings.ClickOnPiano = false)"><span class="mu-led"></span>Tablet</button>
+                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.ClickOnPiano)" @onclick="() => SaveClick(() => Settings.ClickOnPiano = true)"><span class="mu-led"></span>Piano</button>
+                    </div>
                 </div>
                 <div class="control-row">
                     <span class="control-label">Sound</span>
-                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.ClickSound == ClickSoundKind.Wood)" @onclick="() => SaveClick(() => Settings.ClickSound = ClickSoundKind.Wood)"><span class="mu-led"></span>Wood</button>
-                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.ClickSound == ClickSoundKind.Beep)" @onclick="() => SaveClick(() => Settings.ClickSound = ClickSoundKind.Beep)"><span class="mu-led"></span>Beep</button>
+                    <div class="choice-set">
+                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.ClickSound == ClickSoundKind.Wood)" @onclick="() => SaveClick(() => Settings.ClickSound = ClickSoundKind.Wood)"><span class="mu-led"></span>Wood</button>
+                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.ClickSound == ClickSoundKind.Beep)" @onclick="() => SaveClick(() => Settings.ClickSound = ClickSoundKind.Beep)"><span class="mu-led"></span>Beep</button>
+                    </div>
                 </div>
                 <div class="control-row">
                     <span class="control-label">Volume</span>
@@ -56,8 +60,10 @@
                 {
                     <div class="control-row">
                         <span class="control-label">While you play</span>
-                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.Cursor)" @onclick="() => Save(() => Settings.Cursor = !Settings.Cursor)"><span class="mu-led"></span>Show cursor</button>
-                        <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.LiveMarks)" @onclick="() => Save(() => Settings.LiveMarks = !Settings.LiveMarks)"><span class="mu-led"></span>Mark notes as I play</button>
+                        <div class="choice-set">
+                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.Cursor)" @onclick="() => Save(() => Settings.Cursor = !Settings.Cursor)"><span class="mu-led"></span>Show cursor</button>
+                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.LiveMarks)" @onclick="() => Save(() => Settings.LiveMarks = !Settings.LiveMarks)"><span class="mu-led"></span>Mark notes as I play</button>
+                        </div>
                     </div>
                 }
             </div>

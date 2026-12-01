@@ -10123,6 +10123,14 @@ html[data-theme^="porcelain"] .pause-title {
     flex-wrap: wrap;
 }
 
+/* A row's keys kept together: beside its label where they fit, else under it as one, never a key alone under the label (a
+   PDF's bars: each − figure + whole). Spaced as the panel's rows are, so a row that fits looks as it did (the key's row keeps
+   its own: major or minor). */
+.play-more .control-row:not(.change-key-row) > .choice-set {
+    align-items: center;
+    gap: 10px 12px;
+}
+
 /* The hands on the bar: each option its hands drawn and its word, as the mode's are. */
 .hands-choice .play-mode-option {
     display: flex;
