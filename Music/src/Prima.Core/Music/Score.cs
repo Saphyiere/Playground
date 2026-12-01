@@ -77,6 +77,29 @@ public sealed record Notes(string Id, int Start, int Length, IReadOnlyList<Tone>
     public bool Grace { get; init; }
 
     public Articulation Articulation { get; init; }
+
+    /// <summary>The tremolo it's printed in, if it is: struck again and again for its length, or in turn with another.</summary>
+    public Tremolo? Tremolo { get; init; }
+}
+
+/// <summary>
+/// A tremolo a note or chord is printed in: struck again and again for its length (MEI's bTrem), or one of two struck in turn
+/// (fTrem), which share their time, each printed for the whole of it, as fast as its strokes say (the slashes through a stem or
+/// the beams between the two: one eighths, two sixteenths, three thirty-seconds). It's played as written, its first strike on
+/// its beat; the keys it strikes again until it ends are part of it (<see cref="ExpectedNote.TremoloKeys"/>).
+/// </summary>
+public sealed record Tremolo(TremoloKind Kind, int Strokes);
+
+public enum TremoloKind
+{
+    /// <summary>A note or chord struck again and again.</summary>
+    Repeated,
+
+    /// <summary>The first of two struck in turn: struck on its beat, and the tremolo lasts its time and the second's.</summary>
+    First,
+
+    /// <summary>The second of two struck in turn: struck within the tremolo, not at a time of its own.</summary>
+    Second,
 }
 
 public sealed record Rest(string Id, int Start, int Length) : Event(Start, Length)
@@ -262,8 +285,9 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
     }
 
     /// <summary>
-    /// The notes to play, in order: one per tone that starts sounding (a tie's later notes and grace notes aren't played again),
-    /// timed in ticks from the downbeat of the first full bar, so a pickup's notes come before 0.
+    /// The notes to play, in order: one per tone that starts sounding (a tie's later notes and grace notes aren't played again,
+    /// nor the second of a tremolo's two, which its first stands for), timed in ticks from the downbeat of the first full bar, so
+    /// a pickup's notes come before 0.
     /// </summary>
     public IReadOnlyList<ExpectedNote> Expected()
     {
@@ -289,20 +313,28 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
         {
             foreach (var voice in bar.Voices)
             {
-                foreach (var notesEvent in voice.Events.OfType<Notes>().Where(n => !n.Grace))
+                var struck = voice.Events.OfType<Notes>().Where(n => !n.Grace).ToList();
+                for (var i = 0; i < struck.Count; i++)
                 {
+                    var notesEvent = struck[i];
+                    // The second of a tremolo's two is struck within it, not at a time of its own: the first stands for both, for
+                    // the whole of their time, its keys and the second's struck again until it ends.
+                    if (notesEvent.Tremolo?.Kind == TremoloKind.Second) continue;
+                    var turn = notesEvent.Tremolo?.Kind == TremoloKind.First && i + 1 < struck.Count && struck[i + 1].Tremolo?.Kind == TremoloKind.Second ? struck[i + 1] : null;
+                    IReadOnlyList<int> tremoloKeys = notesEvent.Tremolo is null ? [] : [.. notesEvent.Tones.Concat(turn?.Tones ?? []).Select(t => t.Pitch.Midi).Distinct()];
                     var tick = barStart + notesEvent.Start;
                     var slur = slurs.FirstOrDefault(s => s.Voice == (voice.Staff, voice.Layer) && s.From <= tick && tick <= s.To).StartId;
                     foreach (var tone in notesEvent.Tones.Where(t => !t.TiedFromPrevious))
                     {
                         // A tied note sounds for all its tied notes together.
-                        var sounding = notesEvent.Length + (tone.TieToNext ? TiedLength(bar, voice, notesEvent, tone) : 0);
+                        var sounding = notesEvent.Length + (turn?.Length ?? 0) + (tone.TieToNext ? TiedLength(bar, voice, notesEvent, tone) : 0);
                         notes.Add(new ExpectedNote(tone.Id, tone.Pitch.Midi, bar.Number, voice.Staff, tick, sounding, notesEvent.Tones.Count > 1 ? notesEvent.Id : null)
                         {
                             Lifted = notesEvent.Articulation == Articulation.Staccato || notesEvent.Length <= Ticks.Quarter && (slurEnds.Contains(tone.Id) || slurEnds.Contains(notesEvent.Id)),
                             Articulation = notesEvent.Articulation,
                             Slur = slur,
                             Finger = tone.Finger,
+                            TremoloKeys = tremoloKeys,
                         });
                     }
                 }
@@ -681,6 +713,13 @@ public sealed record ExpectedNote(string Id, int Midi, int Bar, int Staff, long 
 
     /// <summary>The finger printed on it, 1 (thumb) to 5: an exercise's and a drill's notes have them, a piece's mostly not.</summary>
     public int? Finger { get; init; }
+
+    /// <summary>
+    /// The keys of a tremolo it starts (its own, and those of the second of two struck in turn), which are struck again until the
+    /// tremolo ends, its <see cref="Length"/>: those strikes are part of it, neither slips nor extra, and how long it's held isn't
+    /// judged. None for a note in no tremolo.
+    /// </summary>
+    public IReadOnlyList<int> TremoloKeys { get; init; } = [];
 
     /// <summary>Its id as written, without the pass a repeat adds to it ("n12" for "n12~2").</summary>
     public string WrittenId => Id.Split('~')[0];

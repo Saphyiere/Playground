@@ -5,9 +5,9 @@ namespace Prima.Core.Music;
 
 /// <summary>
 /// Writes a score as MEI for Verovio to engrave: the grand staff (or one rhythm line), every note, chord, rest and bar with its id,
-/// its repeat signs and endings, beams by the beat, tuplets, ties, accidentals as a printed score shows them (the key signature's
-/// and those earlier in the bar aren't repeated), notes under an octave line where they're printed with the octave they sound in,
-/// and the line over them, and the printed marks. No XML declaration: Verovio reads the text as it is.
+/// its repeat signs and endings, beams by the beat, tuplets, tremolos, ties, accidentals as a printed score shows them (the key
+/// signature's and those earlier in the bar aren't repeated), notes under an octave line where they're printed with the octave
+/// they sound in, and the line over them, and the printed marks. No XML declaration: Verovio reads the text as it is.
 /// </summary>
 public static class MeiWriter
 {
@@ -270,16 +270,43 @@ public static class MeiWriter
             if (end - i >= 2)
             {
                 xml.WriteStartElement("beam", Ns);
-                for (var k = i; k < end; k++) WriteEvent(xml, events[k], key, barLength, accidentals, onTheLine);
+                for (var k = i; k < end;) k += WriteStruck(xml, events, k, key, barLength, accidentals, onTheLine);
                 xml.WriteEndElement();
                 i = end;
             }
-            else WriteEvent(xml, events[i++], key, barLength, accidentals, onTheLine);
+            else i += WriteStruck(xml, events, i, key, barLength, accidentals, onTheLine);
         }
     }
 
-    // Any note written shorter than a quarter has a flag, so it can go under a beam: a dotted eighth with its sixteenth too.
-    private static bool Beamable(Event e) => e is Notes { Grace: false } n && Written(n) < Ticks.Quarter;
+    // Writes the event at i, in its tremolo if it's in one: a note or chord struck again and again in a <bTrem> (its strokes as
+    // slashes on its stem), two struck in turn in an <fTrem>, each written for the whole of their time. How many it wrote.
+    private static int WriteStruck(XmlWriter xml, List<Event> events, int i, Key key, int barLength, Dictionary<(Step, int), int> accidentals, bool onTheLine)
+    {
+        switch (events[i])
+        {
+            case Notes { Tremolo: { Kind: TremoloKind.First } tremolo } first when i + 1 < events.Count && events[i + 1] is Notes { Tremolo.Kind: TremoloKind.Second } second:
+                xml.WriteStartElement("fTrem", Ns);
+                var beams = Math.Max(1, tremolo.Strokes).ToString(CultureInfo.InvariantCulture);
+                xml.WriteAttributeString("beams", beams);
+                xml.WriteAttributeString("beams.float", beams);
+                WriteEvent(xml, first with { Length = first.Length * 2 }, key, barLength, accidentals, onTheLine);
+                WriteEvent(xml, second with { Length = second.Length * 2 }, key, barLength, accidentals, onTheLine);
+                xml.WriteEndElement();
+                return 2;
+            case Notes { Tremolo: not null } repeated:
+                xml.WriteStartElement("bTrem", Ns);
+                WriteEvent(xml, repeated, key, barLength, accidentals, onTheLine);
+                xml.WriteEndElement();
+                return 1;
+            default:
+                WriteEvent(xml, events[i], key, barLength, accidentals, onTheLine);
+                return 1;
+        }
+    }
+
+    // Any note written shorter than a quarter has a flag, so it can go under a beam: a dotted eighth with its sixteenth too. Two
+    // struck in turn have their tremolo's beams between them instead.
+    private static bool Beamable(Event e) => e is Notes { Grace: false } n && n.Tremolo?.Kind is null or TremoloKind.Repeated && Written(n) < Ticks.Quarter;
 
     // Where beams break, as tick boundaries in the bar: the beat, or for 3/8 the bar, 5/8 2+3, 7/8 2+2+3, 2/2 the half.
     private static int[] BeamGroups(Meter meter) => (meter.Count, meter.Unit) switch
@@ -367,6 +394,7 @@ public static class MeiWriter
     private static void WriteNoteFlags(XmlWriter xml, Notes notes)
     {
         if (notes.Grace) xml.WriteAttributeString("grace", "unacc");
+        if (notes.Tremolo is { Kind: TremoloKind.Repeated } tremolo) xml.WriteAttributeString("stem.mod", $"{Math.Clamp(tremolo.Strokes, 1, 6)}slash");
         if (notes.Articulation != Articulation.None) xml.WriteAttributeString("artic", notes.Articulation switch { Articulation.Staccato => "stacc", Articulation.Accent => "acc", _ => "ten" });
     }
 

@@ -7,15 +7,15 @@ namespace Prima.Core.Music;
 /// <summary>
 /// Reads MEI into a score: Prima's own (from <see cref="MeiWriter"/>) and the MEI Verovio makes from an imported MusicXML,
 /// Humdrum or ABC file, keeping every id. It reads bars in written order with their repeat signs and endings (which
-/// <see cref="Score.PlayOrder"/> follows), staves and layers, notes, chords and rests through beams, tuplets and grace groups,
-/// durations by value or by ticks, ties (as attributes or tie elements), accidentals as written or implied (by the key signature
-/// the note's staff prints, by an earlier one in the bar, or marked as gestural), and key, metre and clef changes, a key's mode
-/// where the file says it (<see cref="Score.StatedModes"/>), and a staff's own key signature (<see cref="Score.StaffKeys"/>). A
-/// note under an 8va, 15ma or 8vb line is read at the octave it sounds (its oct.ges, which Verovio writes from MusicXML),
-/// keeping the one it's printed in as the tone's <see cref="Tone.Ottava"/>; the line itself Verovio engraves. A note without a
-/// pitch, like a drum part's, isn't played: it takes its time as an unseen rest, and the drum part's own marks aren't read. A
-/// piece's slurs, dynamics, hairpins, pedal marks and ornaments are read as its <see cref="Score.FileMarks"/>, for judging how
-/// it's played; Verovio engraves them from the MEI itself.
+/// <see cref="Score.PlayOrder"/> follows), staves and layers, notes, chords and rests through beams, tuplets, grace groups and
+/// tremolos (<see cref="Tremolo"/>), durations by value or by ticks, ties (as attributes or tie elements), accidentals as written
+/// or implied (by the key signature the note's staff prints, by an earlier one in the bar, or marked as gestural), and key,
+/// metre and clef changes, a key's mode where the file says it (<see cref="Score.StatedModes"/>), and a staff's own key
+/// signature (<see cref="Score.StaffKeys"/>). A note under an 8va, 15ma or 8vb line is read at the octave it sounds (its
+/// oct.ges, which Verovio writes from MusicXML), keeping the one it's printed in as the tone's <see cref="Tone.Ottava"/>; the
+/// line itself Verovio engraves. A note without a pitch, like a drum part's, isn't played: it takes its time as an unseen rest,
+/// and the drum part's own marks aren't read. A piece's slurs, dynamics, hairpins, pedal marks and ornaments are read as its
+/// <see cref="Score.FileMarks"/>, for judging how it's played; Verovio engraves them from the MEI itself.
 /// </summary>
 public static class MeiReader
 {
@@ -317,7 +317,7 @@ public static class MeiReader
         return sig?.Attribute("count") is null ? null : new Meter((int)sig.Attribute("count")!, (int)sig.Attribute("unit")!);
     }
 
-    // Walks a layer's children in order, keeping the tick, through beams, tuplets and grace groups.
+    // Walks a layer's children in order, keeping the tick, through beams, tuplets, grace groups and tremolos.
     private sealed class LayerReader(Key key, int ppq, Dictionary<(Step, int), int> accidentals, List<(string Start, string End)> tied, Dictionary<string, int> fingers)
     {
         public List<Event> Events { get; } = [];
@@ -333,9 +333,25 @@ public static class MeiReader
             {
                 switch (child.Name.LocalName)
                 {
-                    case "beam" or "beamSpan" or "graceGrp" or "ftrem" or "btrem":
+                    case "beam" or "beamSpan" or "graceGrp":
                         ReadChildren(child, actual, normal, tuplet, grace || child.Name.LocalName == "graceGrp");
                         break;
+                    // A tremolo: a note or chord struck again and again (bTrem), or two struck in turn (fTrem), each of which is
+                    // written for the whole of the time they share, so without ticks of its own it's read at half its value.
+                    case "bTrem" or "fTrem":
+                    {
+                        var before = Events.Count;
+                        var inTurn = child.Name.LocalName == "fTrem";
+                        ReadChildren(child, inTurn ? actual * 2 : actual, normal, tuplet, grace);
+                        var struck = Enumerable.Range(before, Events.Count - before).Where(i => Events[i] is Notes).ToList();
+                        var strokes = Strokes(child);
+                        for (var k = 0; k < struck.Count; k++)
+                        {
+                            var kind = !inTurn || struck.Count != 2 ? TremoloKind.Repeated : k == 0 ? TremoloKind.First : TremoloKind.Second;
+                            Events[struck[k]] = (Notes)Events[struck[k]] with { Tremolo = new Tremolo(kind, strokes) };
+                        }
+                        break;
+                    }
                     case "tuplet":
                         var (num, numbase) = ((int?)child.Attribute("num") ?? 3, (int?)child.Attribute("numbase") ?? 2);
                         ReadChildren(child, actual * num, normal * numbase, new Tuplet(num, numbase), grace);
@@ -435,6 +451,16 @@ public static class MeiReader
         }
 
         private static string IdOf(XElement element) => (string?)element.Attribute(Xml + "id") ?? "";
+
+        // A tremolo's strokes: the floating beams between an fTrem's two, the slashes through a bTrem's stem ("2slash"), or its
+        // unit (16: two strokes, sixteenths); three where it says none.
+        private static int Strokes(XElement tremolo)
+        {
+            if (((int?)tremolo.Attribute("beams.float") ?? (int?)tremolo.Attribute("beams")) is { } beams and > 0) return beams;
+            if ((int?)tremolo.Attribute("unitdur") is { } unit and >= 8) return (int)Math.Round(Math.Log2(unit)) - 2;
+            var slashes = tremolo.DescendantsAndSelf().Select(e => (string?)e.Attribute("stem.mod")).FirstOrDefault(m => m is not null);
+            return slashes is { Length: > 1 } && char.IsDigit(slashes[0]) ? slashes[0] - '0' : 3;
+        }
 
         private static int Alter(string accid) => accid switch { "s" => 1, "f" => -1, "x" or "ss" => 2, "ff" => -2, _ => 0 };
     }

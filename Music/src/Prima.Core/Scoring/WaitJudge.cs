@@ -27,10 +27,10 @@ public sealed record WaitResult(int Notes, int Total, int RightFirstTime, int Wr
 /// right. Once a chord's keys have all been played but one after another, which is how it's found and not how it's played, its
 /// notes are marked apart and the step waits for them together. Another key marks wrong the step's note not yet played that's
 /// nearest to it, with the key, and the step waits on; that note stays marked wrong once it's played, so the slip shows where it
-/// was. Keys within a tone of an ornamented note (a trill's or a mordent's), in its step or just after it, aren't slips. A
-/// chord the music marks to be rolled is played as a roll: its keys one after another, none more than <see cref="RollGapNs"/>
-/// after the one before; with a longer wait between two of them it's marked apart, and waits to be rolled in one go. No other
-/// time is judged: the pace is your own.
+/// was. Keys within a tone of an ornamented note (a trill's or a mordent's), or its tremolo's keys struck again, in its step or
+/// just after it, aren't slips. A chord the music marks to be rolled is played as a roll: its keys one after another, none more
+/// than <see cref="RollGapNs"/> after the one before; with a longer wait between two of them it's marked apart, and waits to be
+/// rolled in one go. No other time is judged: the pace is your own.
 /// </summary>
 public sealed class WaitJudge
 {
@@ -111,7 +111,7 @@ public sealed class WaitJudge
             return ([.. marked.Select(n => new LiveMark(n.Id, kind, n.Midi, 0))], together);
         }
 
-        var ornament = step.Concat(Step > 0 && !step.Any(n => played.Contains(n.Id)) ? steps[Step - 1] : []).Any(n => ornamented.Contains(n.Id) && Math.Abs(n.Midi - midi) <= 2);
+        var ornament = step.Concat(Step > 0 && !step.Any(n => played.Contains(n.Id)) ? steps[Step - 1] : []).Any(n => ornamented.Contains(n.Id) && (Math.Abs(n.Midi - midi) <= 2 || n.TremoloKeys.Contains(midi)));
         if (ornament) return ([], false);
 
         wrongAt.Add(Step);

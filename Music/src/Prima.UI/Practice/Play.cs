@@ -92,7 +92,7 @@ public sealed record PlayMusic(Score Score, IReadOnlyList<ExpectedNote> Notes, l
     /// <summary>
     /// Notes with a trill, mordent or turn (on the note or its chord), or grace notes before them, whose keys around them aren't
     /// slips: each time they're played. Grace notes aren't scored, so the keys a tone or two from the note they lead into are
-    /// taken as theirs.
+    /// taken as theirs. And the first strike of a tremolo, whose keys struck again until it ends are part of it.
     /// </summary>
     public IReadOnlySet<string> Ornamented
     {
@@ -106,7 +106,9 @@ public sealed record PlayMusic(Score Score, IReadOnlyList<ExpectedNote> Notes, l
                     if (events[i - 1].Grace && !events[i].Grace) marked.UnionWith(events[i].Tones.Select(t => t.Id));
                 }
             }
-            return NotesOf(marked);
+            var ornamented = NotesOf(marked);
+            ornamented.UnionWith(Notes.Where(n => n.TremoloKeys.Count > 0).Select(n => n.Id));
+            return ornamented;
         }
     }
 

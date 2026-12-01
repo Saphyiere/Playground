@@ -213,7 +213,7 @@ public static class PassageScorer
     /// <param name="barNs">A bar's length, for "kept going".</param>
     /// <param name="played">The notes played.</param>
     /// <param name="offsetMs">The timing calibration's offset, taken off every note.</param>
-    /// <param name="ornamented">Ids of notes with a trill or mordent, or grace notes before them: the keys around them aren't counted.</param>
+    /// <param name="ornamented">Ids of notes with a trill or mordent, or grace notes before them, or starting a tremolo: the keys around them (and a tremolo's own) aren't counted.</param>
     /// <param name="damper">When the damper pedal was down, from and to: a key let go while it's down sounds on until it comes up.</param>
     /// <param name="markings">What the music asks besides the notes (dynamics, crescendos, the pedal), in the notes' ticks.</param>
     /// <param name="range">How hard you strike a key soft and loud (velocity), for where in it a dynamic was played (ours: 25 to 105).</param>
@@ -270,9 +270,11 @@ public static class PassageScorer
             usedPlayed.Add(pi);
         }
 
-        // Keys around an ornament (a trill's, a mordent's, grace notes before a note) are part of it: neither slips nor extra.
+        // Keys around an ornament (a trill's, a mordent's, grace notes before a note) are part of it: neither slips nor extra. So
+        // are a tremolo's keys struck again, until it ends.
         var ornaments = expected.Select((e, i) => (e, i)).Where(x => ornamented?.Contains(x.e.Id) == true).ToList();
-        bool Ornament(int pi) => ornaments.Any(o => Math.Abs(notes[pi].Note.Midi - o.e.Midi) <= 2 && notes[pi].At >= times[o.i] - window && notes[pi].At <= times[o.i] + o.e.Length / (double)beatTicks * beatNs);
+        bool Ornament(int pi) => ornaments.Any(o => (Math.Abs(notes[pi].Note.Midi - o.e.Midi) <= 2 || o.e.TremoloKeys.Contains(notes[pi].Note.Midi))
+            && notes[pi].At >= times[o.i] - window && notes[pi].At <= times[o.i] + o.e.Length / (double)beatTicks * beatNs);
 
         // A key in a right note's window before its right key is a slip: the note is wrong, though put right at once. Nearest in
         // time first, then in pitch. A key of a note written at that moment, struck twice, is only extra.

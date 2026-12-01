@@ -230,10 +230,11 @@ bar while the head is gone, or leaving the screen, brings them back. A piece's P
   over them, and the cursor waits until they're struck together; they stay amber, so it shows where that was. A key of the
   chord on its own before the chord is played together is no fault. A wrong key turns the note grey, named in grey, with a
   red head where the key is, named in red, and the cursor waits on; the note stays so once it's put right, so the slip shows
-  where it was. A trill's, a mordent's or a turn's keys, and grace notes leading into a note, aren't slips. A chord the music
-  marks to be rolled (an arpeggio sign, on one hand's chord or across both) is played as a roll: its keys one after
-  another, none more than 0.3 s after the one before. With a longer wait between two of them it's marked like a chord played
-  a key at a time, says "in one roll", and waits to be rolled in one go. In time takes it the same way: its keys count as
+  where it was. A trill's, a mordent's or a turn's keys, grace notes leading into a note, and a tremolo's keys struck again
+  after its first, aren't slips. A chord the music marks to be rolled (an arpeggio sign, on one hand's chord or across both)
+  is played as a roll: its keys one after another, none more than 0.3 s after the one before. With a longer wait between two
+  of them it's marked like a chord played a key at a time, says "in one roll", and waits to be rolled in one go. In time
+  takes it the same way: its keys count as
   struck when the roll began, so the roll is timed by its first key, and its later keys aren't late or missed. Afterwards: the
   notes right first time
   (not a note with a slip, nor a chord played a key at a time first), the wrong keys, the chords not together, and notes a
@@ -937,9 +938,10 @@ the next time it starts, as of when it happened.
    of a beat early or late (a ring on its line shows when you played it, an arrow which way); and outlined grey once its time has
    passed with nothing played. A slip stays: another key played before the right one marks the note wrong, and the right key a
    moment later leaves it so (it isn't held against the next note either). A chord's own key struck twice makes no mark, and a
-   trill's, a mordent's or a turn's keys and grace notes aren't slips. These are judged note by note, each with your lean so
-   far taken out (the average of the right notes before it), so a steady habit of playing a little early or late isn't marked
-   amber as you play and green afterwards; only the first note or two, before there's a lean, can still change.
+   trill's, a mordent's or a turn's keys, grace notes and a tremolo's keys struck again aren't slips. These are judged note by
+   note, each with your lean so far taken out (the average of the right notes before it), so a steady habit of playing a
+   little early or late isn't marked amber as you play and green afterwards; only the first note or two, before there's a
+   lean, can still change.
 4. **Summary.** After the last bar, [the summary](#the-summary), and the passage again with each note marked the same way, now
    from the whole take lined up and the whole run's lean taken out, so a note can still change here and there from the mark it
    had while playing. A wrong note
@@ -967,6 +969,9 @@ the next time it starts, as of when it happened.
   key follows at once; that key isn't counted extra, and its timing isn't graded. A key of a note written at that moment (a
   chord's, struck twice) is only extra, and a key within a tone of an ornamented note (a trill, mordent or turn, or grace notes
   before it) is part of the ornament.
+- A tremolo is played as written: a note or chord struck again and again, or two struck in turn (Für Elise's left-hand A's
+  from bar 61), its first strike on its beat. Its keys struck again until it ends are part of it, neither slips nor extra, and
+  how long it's held isn't judged; the second of two in turn isn't timed on its own, as no strike lands on its written beat.
 - Held notes: a note is let go early when it sounds (its key down, or the damper pedal holding it until the pedal comes up or
   the key is struck again) short of its written length by more than a fifth of it and more than a quarter of a beat. So a half
   note held a beat and a half is let go early, a quarter needs three quarters of a beat, and notes a quarter of a beat or

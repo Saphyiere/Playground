@@ -60,7 +60,7 @@ public sealed class LiveJudge
 
     /// <param name="expected">The notes to be played.</param>
     /// <param name="timeAt">When a beat of the music sounds (beat 0 is bar 1's downbeat), on the system clock: the click's.</param>
-    /// <param name="ornamented">Ids of notes with a trill or mordent, or grace notes before them.</param>
+    /// <param name="ornamented">Ids of notes with a trill or mordent, or grace notes before them, or starting a tremolo.</param>
     /// <param name="rolled">Ids of the notes of chords marked to be rolled.</param>
     public LiveJudge(IEnumerable<ExpectedNote> expected, Func<double, long> timeAt, int beatTicks, double beatNs, double offsetMs, IReadOnlySet<string>? ornamented = null,
         IReadOnlySet<string>? rolled = null)
@@ -109,8 +109,8 @@ public sealed class LiveJudge
             return new LiveMark(right.Slot.Note.Id, kind, midi, error);
         }
 
-        // A key within a tone of an ornamented note, from just before it to its end, is the ornament's.
-        if (ornaments.Any(o => Math.Abs(o.Midi - midi) <= 2 && t >= timeAt(o.Tick / beatTicks) - windowNs && t <= timeAt((o.Tick + o.Length) / beatTicks))) return null;
+        // A key within a tone of an ornamented note, or one of its tremolo's, from just before it to its end, is the ornament's.
+        if (ornaments.Any(o => (Math.Abs(o.Midi - midi) <= 2 || o.TremoloKeys.Contains(midi)) && t >= timeAt(o.Tick / beatTicks) - windowNs && t <= timeAt((o.Tick + o.Length) / beatTicks))) return null;
 
         // Another key: of the notes not yet played, the nearest in time (a chord's notes count as one time), then in pitch. One of
         // the chord's own keys, struck again, isn't a slip.
