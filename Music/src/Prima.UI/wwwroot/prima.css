@@ -8947,8 +8947,8 @@ html[data-accent="violet"] { --pc-accent: #6b4fe0; --pc-on-accent: #ffffff; }
 /* Tokens: Porcelain's colours, then Night's, then what both share (type, corners, the role variables). */
 [data-theme="porcelain"] {
     color-scheme: light;
-    --ground: #f2f2f2;
-    --seam: #e0e0e0;
+    --ground: #ebebec;
+    --seam: #dcdcde;
     --rail: #ffffff;
     --ink: #0b0b0b;
     --ink-muted: #545454;
@@ -8975,34 +8975,36 @@ html[data-accent="violet"] { --pc-accent: #6b4fe0; --pc-on-accent: #ffffff; }
     --disc: #ffffff;
     --disc-detail: #f4f4f1;
     --sheet: #ffffff;
-    --sheet-edge: rgba(25, 25, 30, 0.05);
+    --sheet-edge: rgba(16, 16, 20, 0.07);
 
+    /* Depth (the owner, 30 November 2026, on the tablet: "the buttons are not enough border or drop shadow ... almost too white on
+       white"): a key's shadow traces its edge all round, darkest just under it, so a white key reads on a white card. */
     --pc-ctl-bg: #ffffff;
     --pc-ctl-edge: transparent;
-    --pc-ctl-shadow: 0 1px 2px rgba(25, 25, 30, 0.06), 0 4px 12px rgba(25, 25, 30, 0.07);
+    --pc-ctl-shadow: 0 0 0 1px rgba(16, 16, 20, 0.05), 0 1px 2px rgba(16, 16, 20, 0.16), 0 4px 12px rgba(16, 16, 20, 0.12);
     --pc-sel-bg: #0b0b0b;
     --pc-sel-fg: #ffffff;
     --pc-sel-edge: #0b0b0b;
     --pc-listkey-bg: #0b0b0b;
     --pc-listkey-fg: #ffffff;
     --pc-listkey-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-    --pc-seg-track: #e6e6e6;
+    --pc-seg-track: #dedee1;
     --pc-seg-thumb: #ffffff;
     --pc-seg-fg: #545454;
     --pc-seg-on-fg: #0b0b0b;
-    --pc-seg-shadow: 0 2px 8px rgba(25, 25, 30, 0.12);
+    --pc-seg-shadow: 0 0 0 1px rgba(16, 16, 20, 0.04), 0 1px 2px rgba(16, 16, 20, 0.16), 0 3px 8px rgba(16, 16, 20, 0.10);
     --pc-card-bg: #ffffff;
-    --pc-card-edge: transparent;
-    --pc-card-lift: 0 2px 4px rgba(25, 25, 30, 0.04), 0 12px 32px rgba(25, 25, 30, 0.09);
-    --pc-pop-lift: 0 2px 6px rgba(25, 25, 30, 0.06), 0 16px 40px rgba(25, 25, 30, 0.14);
+    --pc-card-edge: rgba(16, 16, 20, 0.05);
+    --pc-card-lift: 0 1px 3px rgba(16, 16, 20, 0.07), 0 10px 28px rgba(16, 16, 20, 0.11);
+    --pc-pop-lift: 0 0 0 1px rgba(16, 16, 20, 0.06), 0 2px 6px rgba(16, 16, 20, 0.10), 0 18px 44px rgba(16, 16, 20, 0.18);
     --pc-hair: #e6e6e6;
     --pc-rail-fg: #0b0b0b;
     --pc-rail-on-bg: #0b0b0b;
     --pc-rail-on-fg: #ffffff;
     --pc-rail-ring: transparent;
-    --pc-sheet-lift: 0 2px 4px rgba(25, 25, 30, 0.04), 0 16px 40px rgba(25, 25, 30, 0.10);
+    --pc-sheet-lift: 0 1px 3px rgba(16, 16, 20, 0.07), 0 14px 36px rgba(16, 16, 20, 0.12);
     --pc-keys-frame: #1c1c1f;
-    --pc-switch-off: #e0e0e0;
+    --pc-switch-off: #d9d9dc;
     --pc-kicker: var(--accent);
     --pc-primary-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 28%, transparent);
 }
@@ -9230,6 +9232,13 @@ html[data-theme^="porcelain"] .mu-play:active {
 
 html[data-theme^="porcelain"] :is(.mu-btn, .mu-play):disabled {
     opacity: 0.4;
+}
+
+/* A key that looks off but still says why when tapped (Listen without a piano that takes notes) keeps its shape and shadow: its
+   words fade, not the key. */
+html[data-theme^="porcelain"] .mu-btn.mu-btn-off:not(.mu-primary, :disabled) {
+    opacity: 1;
+    color: var(--ink-faint);
 }
 
 /* A list's repeated key (a repertoire card's Practice, Today's pieces) solid too, in black (in Night, the accent); an exercise's
@@ -9499,7 +9508,7 @@ html[data-theme^="porcelain"] .shell > .mu-nav {
     margin: 14px 0 14px 14px;
     border-radius: 28px;
     border-right: 0;
-    box-shadow: var(--pc-card-lift);
+    box-shadow: 0 0 0 1px var(--pc-card-edge), var(--pc-card-lift);
 }
 
 html[data-theme^="porcelain"] .mu-nav {
