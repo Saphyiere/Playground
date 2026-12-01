@@ -52,7 +52,8 @@ public class EngineBarTests
         pieceView.WaitForElement(".play-bar [data-piano=go]");
         // The test piece is for one staff, so it has no hands to choose; the rest are the exercise's.
         Assert.Empty(pieceView.FindAll(".play-bar .hands-choice"));
-        AssertOrder(pieceView, [.. Run.Where(key => !key.Contains("data-hand"))]);
+        // The bar settles as the screen's music and tempo come: its order is waited for, not read in the render before.
+        pieceView.WaitForAssertion(() => AssertOrder(pieceView, [.. Run.Where(key => !key.Contains("data-hand"))]));
         Assert.Equal(["head", "music", "bar", "foot"], Zones(pieceView));
         // A piece's foot: its bars, and the session's clocks with Finish practice.
         Assert.NotNull(pieceView.Find(".play-foot .bar-strip"));
@@ -60,7 +61,7 @@ public class EngineBarTests
 
         var exercise = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
         exercise.WaitForAssertion(() => Assert.NotNull(exercise.FindComponent<PlayAlong>().Instance.Music));
-        AssertOrder(exercise, Run);
+        exercise.WaitForAssertion(() => AssertOrder(exercise, Run));
         Assert.Equal(["head", "music", "bar", "foot"], Zones(exercise));
         // An exercise's foot: what's chosen on its card with Change, and the next one in its section.
         Assert.NotNull(exercise.Find(".play-foot .choice-card .choice-change"));
@@ -70,7 +71,7 @@ public class EngineBarTests
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/scales");
         var scales = host.Context.Render<TechniquePractice>();
         scales.WaitForAssertion(() => Assert.NotNull(scales.FindComponent<PlayAlong>().Instance.Music));
-        AssertOrder(scales, Run);
+        scales.WaitForAssertion(() => AssertOrder(scales, Run));
         Assert.Equal(["head", "music", "bar", "foot"], Zones(scales));
         // Play as everywhere, not Run.
         Assert.Equal("Play", scales.Find(".play-bar [data-piano=go]").FirstChild!.TextContent.Trim());
