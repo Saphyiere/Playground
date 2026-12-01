@@ -83,6 +83,8 @@ public partial class Piece
         // What's this read the music in the key before: its keys, notes and names are read again.
         ForgetMusic();
         StartAt(from);
+        // The owner's writing, done in one key, says so in another (Piece.Pen.cs).
+        if (sheet is not null) await sheet.PenKey(KeyNow.Fifths);
         if (to.Moves) _ = GradeKey(score, to);
     }
 

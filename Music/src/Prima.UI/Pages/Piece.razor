@@ -41,7 +41,13 @@ else
            Practice and on a PDF, and the piano's lamp. *@
         <PageHead Title="@piece.Title" Kicker="@Kicker()" Class="full-hide piece-head" Back="@WayBack" OnBack="Leave"
                   OnAbout="@(plays ? EventCallback.Factory.Create(this, ToggleAbout) : default)" AboutOpen="about"
-                  FullScreen="@(!readingNotes && (Pdf || stage == Stage.Practice))" OnFullScreen="ToggleFullScreen" Lamp="true" />
+                  FullScreen="@(!readingNotes && (Pdf || stage == Stage.Practice))" OnFullScreen="ToggleFullScreen" Lamp="true">
+            @* Pen mode, for writing on the music (Piece.Pen.cs). *@
+            @if (CanPen || penOn)
+            {
+                <PenKey On="penOn" OnToggle="TogglePen" />
+            }
+        </PageHead>
 
         @* What's this's own lines on a piece (Piece.Explain.cs): the key where the music is, and its notes' names over it, none, the
            hard ones to read, or all. *@
@@ -100,6 +106,10 @@ else
                     <button type="button" class="mu-btn piece-finish" data-piano="off" data-explain="finish" @onclick="FinishPractice">Finish practice</button>
                 }
             </text>;
+            // The Pen key on the bar in full screen, where the head is gone; and in pen mode the pen's bar in the play bar's place.
+            RenderFragment penKey = @<PenKey On="penOn" OnToggle="TogglePen" />;
+            RenderFragment penBar = @<PenBar Tool="@penTool" ToolChanged="ChoosePenTool" Brush="@penBrush" BrushChanged="ChoosePenBrush" Tip="@penTip" TipChanged="ChoosePenTip"
+                                             Color="@penColor" ColorChanged="ChoosePenColor" CanUndo="penUndo" CanRedo="penRedo" OnUndo="PenUndo" OnRedo="PenRedo" OnDone="LeavePen" />;
             // About this piece: what's been done of it, its level, where it's from; on its front under the music, with the keys that
             // read a PDF again or take it out of the Library, and where it plays in the music's place, by About in its head.
             RenderFragment<bool> aboutPiece = keys => @<text>
@@ -250,7 +260,8 @@ else
                 {
                     @* The sheet is there from the first, its paper waiting while the music is still being read (no music yet), then
                        while it's laid out; its lines show as they're drawn. *@
-                    <Sheet @ref="sheet" Mei="@SheetMusic" Layout="@(view == View.Pages ? "page" : "scroll")" Page="page" Class="@(HandName is { } hand ? $"piece-sheet hands-{hand}" : "piece-sheet")" Lyrics="Settings.Lyrics" OnPages="Pages" OnPainted="Painted" OnProgress="Progressed" OnBarTapped="@(id => BarOf(id) is { } bar ? Chose(bar) : Task.CompletedTask)" OnSymbolsTapped="SymbolsTapped" NoteLabels="Labels()" />
+                    <Sheet @ref="sheet" Mei="@SheetMusic" Layout="@(view == View.Pages ? "page" : "scroll")" Page="page" Class="@(HandName is { } hand ? $"piece-sheet hands-{hand}" : "piece-sheet")" Lyrics="Settings.Lyrics" OnPages="Pages" OnPainted="Painted" OnProgress="Progressed" OnBarTapped="@(id => BarOf(id) is { } bar ? Chose(bar) : Task.CompletedTask)" OnSymbolsTapped="SymbolsTapped" NoteLabels="Labels()"
+                           OnPenStarted="PenStarted" OnPenSaved="PenSaved" OnPenHistory="PenHistoryChanged" />
                 }
                 @* A PDF's pages turn by its outer thirds too. A notation piece's thirds are its bars, to tap, so it turns by a swipe, ‹ ›
                    or the piano. *@
@@ -491,7 +502,8 @@ else
                        OriginalTempo="originalTempo" OnFullScreen="ToggleFullScreen"
                        Hands="@(twoHands ? AllHands : null)" Hand="@HandOf(handStaff)" HandChanged="h => SetHands(StaffOf(h))"
                        Loop="@(loopTo is not null)" OnLoop="LoopOnBar" LoopOnLabel="Loop: on. The bars chosen go round until you stop" LoopOffLabel="Loop: off. On, it goes round the bar chosen"
-                       OnSlip="SlipStops" OnPass="Passed" Streak="StreakShown" Saying="@lockSaying">
+                       OnSlip="SlipStops" OnPass="Passed" Streak="StreakShown" Saying="@lockSaying"
+                       HeadKeys="@(CanPen || penOn ? penKey : null)" Instead="@(penOn ? penBar : null)">
                 <Tools>
                     @if (view == View.Pages && !playing)
                     {
@@ -923,6 +935,13 @@ else
     {
         if (piece is null) return;
 
+        // Pen mode ends where the screen is no longer for it (the look back, Play, a PDF's notes being read).
+        if (penOn && !CanPen && !playing)
+        {
+            await LeavePen();
+            StateHasChanged();
+        }
+
         // Once: a render while the imports below are awaited mustn't listen to the piano a second time. A tap can land while they're
         // awaited (Practice, as the piece is still opening), and change what's on the page: so nothing more is done in this pass.
         // The page is drawn again, and the next pass does the rest with the page as it is by then.
@@ -1101,6 +1120,8 @@ else
     {
         painted = true;
         repainted?.TrySetResult();
+        // The owner's marks over the music, once it's there (Piece.Pen.cs).
+        StartPenSoon();
     }
 
     private async Task SetView(View to)
@@ -1380,6 +1401,7 @@ else
         // The same go when it's moved to another bar or counted in again after a slip: its time carries on.
         var same = restarting || play?.Continuing == true;
         NewGo(same);
+        await LeavePen();
         (playing, outcome, started, about) = (true, null, same ? started : DateTime.Now, false);
         Unexplain();
         if (stage == Stage.Practice) clock?.RunStarted(DateTimeOffset.Now);

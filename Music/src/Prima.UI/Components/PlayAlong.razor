@@ -26,7 +26,14 @@
 
 @* While a run plays (its count-in too) the bar says so, and nothing new moves on the screen (prima.css, Motion); and from a slip
    until the run counts in again, that it's been cut there. *@
-<section class="reading-bar play-bar piece-bar @BarClass" aria-label="Playing" data-running="@(Running || moving)" data-cut="@(cut is not null ? "" : null)">
+<section class="reading-bar play-bar piece-bar @BarClass @(Instead is not null && !(Running || moving) ? "pen-bar" : null)" aria-label="Playing" data-running="@(Running || moving)" data-cut="@(cut is not null ? "" : null)">
+    @if (Instead is not null && !(Running || moving))
+    {
+        @* The screen's own bar in place of what a run needs, while it's on: the pen's tools in pen mode (PenBar). *@
+        @Instead
+    }
+    else
+    {
     @if (session is { Phase: Phase.CountIn })
     {
         <CountIn Session="session" />
@@ -34,7 +41,7 @@
     @Readouts
     @* The screen's own keys, More, and full screen's key while the head is gone: every bar's start, PlayTools. *@
     <PlayTools Extra="Tools" ShowMore="ShowMore" Running="Running" Metronome="HasMetronome" Ticking="@(ticking is not null)" OnClickAlone="ToggleMetronome" OnClickChanged="ClickChanged"
-               Marks="@(ShowMarks && !Bare)" Music="MoreMusic" ShowFullScreen="ShowFullScreen" OnFullScreen="OnFullScreen">@More</PlayTools>
+               Marks="@(ShowMarks && !Bare)" Music="MoreMusic" ShowFullScreen="ShowFullScreen" OnFullScreen="OnFullScreen" HeadKeys="HeadKeys">@More</PlayTools>
     <span class="play-bar-gap" aria-hidden="true"></span>
     @if (Running || moving)
     {
@@ -165,6 +172,7 @@
         {
             <p class="tempo-pop play-why" role="status">@startNeeds</p>
         }
+    }
     }
 </section>
 @code {
@@ -326,6 +334,14 @@
 
     /// <summary>A screen's own keys, before More (a piece's page turns).</summary>
     [Parameter] public RenderFragment? Tools { get; set; }
+
+    /// <summary>The screen's own keys from its head, on the bar while full screen takes the head away: a piece's Pen.</summary>
+    [Parameter] public RenderFragment? HeadKeys { get; set; }
+
+    /// <summary>
+    /// The screen's own bar in place of what a run needs, while it's given (a piece's pen tools in pen mode); never while a run plays.
+    /// </summary>
+    [Parameter] public RenderFragment? Instead { get; set; }
 
     /// <summary>Full screen's key on the bar while full screen is on, the head and its key gone; on every bar unless a screen has none.</summary>
     [Parameter] public bool ShowFullScreen { get; set; } = true;

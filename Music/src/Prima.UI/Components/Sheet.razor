@@ -299,9 +299,88 @@
     /// <summary>Which of these notes are on the page showing.</summary>
     public async Task<string[]> OnPage(IEnumerable<string> ids) => module is null ? [] : await module.InvokeAsync<string[]>("onPage", element, ids.ToArray());
 
+    // The pen's layer over the music (wwwroot/pen.js): the owner's writing, rings and highlights, each pinned to its bar, staff or
+    // note, and drawn again wherever the music is drawn. A module of its own, loaded when a screen first asks for it.
+    private IJSObjectReference? pen;
+
+    /// <summary>A real pen wrote on the music before pen mode was on: it's on now.</summary>
+    [Parameter] public EventCallback OnPenStarted { get; set; }
+
+    /// <summary>The marks changed: as the pen's layer keeps them, or null when none are left. Saved a moment after the last change.</summary>
+    [Parameter] public EventCallback<string?> OnPenSaved { get; set; }
+
+    /// <summary>Whether there's a change to undo, and one to redo.</summary>
+    [Parameter] public EventCallback<PenHistory> OnPenHistory { get; set; }
+
+    /// <summary>
+    /// The owner's <paramref name="saved"/> marks drawn over the music (null for none), the music in the key of
+    /// <paramref name="fifths"/> (sharps over 0, flats under) and each key's name for writing done in another.
+    /// </summary>
+    public async Task StartPen(string? saved, int fifths, IReadOnlyDictionary<int, string> keyNames)
+    {
+        if (disposed) return;
+        try
+        {
+            pen ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/pen.js");
+            if (disposed) return;
+            self ??= DotNetObjectReference.Create(this);
+            var names = keyNames.ToDictionary(k => k.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), k => k.Value);
+            await pen.InvokeVoidAsync("penStart", element, saved, new { fifths, keyNames = names }, self);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    /// <summary>Pen mode with a <paramref name="tool"/> ("pen", "highlight" or "erase") and its choices, or out of it (null).</summary>
+    public Task UsePen(string? tool, string brush, string tip, string color) => Pen("penUse", tool, new { brush, tip, color });
+
+    /// <summary>The key the music is drawn in now, so writing done in another can say which.</summary>
+    public Task PenKey(int fifths) => Pen("penKey", fifths);
+
+    public Task PenUndo() => Pen("penUndo");
+
+    public Task PenRedo() => Pen("penRedo");
+
+    private async Task Pen(string what, params object?[] args)
+    {
+        if (pen is null || disposed) return;
+        try { await pen.InvokeVoidAsync(what, [element, .. args]); }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public Task PenStarted() => disposed ? Task.CompletedTask : OnPenStarted.InvokeAsync();
+
+    [JSInvokable]
+    public Task PenSaved(string? marks) => disposed ? Task.CompletedTask : OnPenSaved.InvokeAsync(marks);
+
+    [JSInvokable]
+    public Task PenHistory(bool canUndo, bool canRedo) => disposed ? Task.CompletedTask : OnPenHistory.InvokeAsync(new PenHistory(canUndo, canRedo));
+
     public async ValueTask DisposeAsync()
     {
         if (disposed) return;
+        // The pen's marks changed since they were last saved are saved on the way out: its layer hands them back as it ends.
+        var penOwned = pen;
+        pen = null;
+        try
+        {
+            if (penOwned is not null)
+            {
+                try
+                {
+                    var unsaved = await penOwned.InvokeAsync<string?>("penStop", element);
+                    if (unsaved is not null) await OnPenSaved.InvokeAsync(unsaved.Length == 0 ? null : unsaved);
+                }
+                finally { await penOwned.DisposeAsync(); }
+            }
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException)
+        {
+        }
         disposed = true;
         WhatsThis.Changed -= Explained;
         var owned = module;

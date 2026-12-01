@@ -15,7 +15,8 @@
 }
 @if (ShowFullScreen && Full.On)
 {
-    @* The head's keys that full screen takes away: What's this, and full screen's own. *@
+    @* The head's keys that full screen takes away: the screen's own (a piece's Pen), What's this, and full screen's own. *@
+    @HeadKeys
     <WhatsThisKey />
     <FullScreenKey OnFullScreen="OnFullScreen" />
 }
@@ -23,6 +24,9 @@
 @code {
     /// <summary>The screen's own keys, first on the bar: a piece's page turns.</summary>
     [Parameter] public RenderFragment? Extra { get; set; }
+
+    /// <summary>The screen's own keys from its head, on the bar while full screen takes the head away: a piece's Pen.</summary>
+    [Parameter] public RenderFragment? HeadKeys { get; set; }
 
     /// <summary>More, unless the bar is a slim strip (a piece's Play).</summary>
     [Parameter] public bool ShowMore { get; set; } = true;

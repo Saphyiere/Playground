@@ -213,6 +213,11 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
     public List<string> Marks { get; } = [];
     /// <summary>The notes' names sheets were given to print, in order: each note's [id, name], or none.</summary>
     public List<string[][]?> NamesGiven { get; } = [];
+    /// <summary>
+    /// What sheets' pen layers were asked, in order: "penStart" with the marks given (nothing after it for none), "penUse" with its
+    /// tool (nothing after it out of pen mode), "penKey" with the key's fifths, "penUndo", "penRedo".
+    /// </summary>
+    public List<string> Pen { get; } = [];
     /// <summary>What's this turned on (true) and off, in order, and sheets told it had.</summary>
     public List<bool> Explaining { get; } = [];
     public List<bool> SheetsExplaining { get; } = [];
@@ -258,6 +263,10 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
         }
         if (identifier is "showMarks" or "markLive" or "clearMarks") lock (Marks) Marks.Add(identifier);
         if (identifier == "names") lock (NamesGiven) NamesGiven.Add((string[][]?)args![1]);
+        if (identifier is "penStart" or "penUse" or "penKey" or "penUndo" or "penRedo" or "penStop")
+        {
+            lock (Pen) Pen.Add(identifier is "penStart" or "penUse" or "penKey" ? $"{identifier} {args![1]}".TrimEnd() : identifier);
+        }
         if (identifier is "on" or "off") lock (Explaining) Explaining.Add(identifier == "on");
         if (identifier == "explain") lock (SheetsExplaining) SheetsExplaining.Add((bool)args![1]!);
         if (identifier == "cursorStart" && args?.ElementAtOrDefault(7) is { } path)

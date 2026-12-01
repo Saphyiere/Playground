@@ -10402,3 +10402,139 @@ html[data-full] .whats-this {
 :is(.piece-practice, .piece-print, .piece-play) > .piece-about {
     display: none;
 }
+
+/* The owner's marks on the music (pen.js): a layer of their own over the sheet, in its box so it scrolls with it, never taking a
+   tap. Writing in its ink, a highlight laid under the print (multiplied, so black stays black), and a word under writing done in
+   another key. In pen mode, and while a real pen is held over the music, the music doesn't scroll under the pen: two fingers do. */
+.sheet > .pen-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.pen-layer .pen-band {
+    mix-blend-mode: multiply;
+    opacity: 0.5;
+}
+
+.pen-layer .pen-written {
+    fill: var(--sheet-faint, #8a857c);
+    font-family: var(--font-pc-sans, system-ui, sans-serif);
+    font-weight: 600;
+}
+
+.sheet.pen-on,
+.sheet.pen-ready {
+    touch-action: none;
+}
+
+.sheet.pen-on {
+    cursor: crosshair;
+}
+
+/* The pen's bar (PenBar), in the play bar's place in pen mode, from the bar's own parts: the tools drawn as the hands are, the
+   chosen tool's few choices beside them (an ink or a colour is a round swatch, the chosen one ringed; the pen's widths as a
+   choice), then Undo, Redo, and Done where Play was. One row across; upright, the tools with Undo, Redo and Done on the first
+   row, the choices under them. The Pen key in the head is lit, as What's this's is, while pen mode is on. */
+.play-bar.pen-bar {
+    flex-wrap: nowrap;
+}
+
+.pen-choices,
+.pen-end {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pen-swatch {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+}
+
+.pen-swatch > span {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--swatch);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+html[data-theme^="porcelain"] .pen-swatch[aria-pressed="true"] {
+    background: var(--pc-ctl-bg);
+    color: inherit;
+    box-shadow: 0 0 0 2.5px var(--ink);
+}
+
+.pen-widths {
+    margin-left: 4px;
+}
+
+.pen-widths .play-mode-option {
+    padding-inline: 8px;
+    justify-content: center;
+}
+
+.pen-hint {
+    padding-left: 6px;
+    font-family: var(--font-pc-serif, Georgia, serif);
+    font-style: italic;
+    font-size: 17px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+.pen-done {
+    min-width: 92px;
+}
+
+html[data-theme^="porcelain"] .pen-key[aria-pressed="true"] {
+    background: var(--pc-sel-bg);
+    color: var(--pc-sel-fg);
+    box-shadow: none;
+}
+
+@media (orientation: portrait) {
+    .play-bar.pen-bar {
+        flex-wrap: wrap;
+        row-gap: 10px;
+    }
+
+    .pen-bar > .pen-tools {
+        order: 0;
+        margin-left: 0;
+    }
+
+    .pen-bar > .pen-gap {
+        order: 1;
+    }
+
+    .pen-bar > .pen-end {
+        order: 2;
+    }
+
+    .pen-bar > .pen-choices {
+        order: 3;
+        flex-basis: 100%;
+    }
+
+    /* Upright the head is narrow: the Pen key is its pen alone, as What's this is its ?. */
+    .page-head .pen-key > span {
+        display: none;
+    }
+
+    .page-head .pen-key {
+        width: 46px;
+        padding: 0;
+        justify-content: center;
+    }
+}
