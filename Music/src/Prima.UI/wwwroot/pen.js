@@ -1,14 +1,17 @@
-// The pen on the music: the owner's writing, rings and highlights drawn over a piece's sheet, and, in pen mode, the pen (or a
-// finger) writing them. What's kept, and where it's drawn again when the music moves, is ink.js's; this measures the drawn bars
-// and notes, takes the pen's points, draws, and tells the page what to save.
+// The pen on the music: the owner's writing, rings and highlights drawn over a piece's sheet, and, in pen mode, the stylus (or a
+// finger) writing them. What's kept, and where it's drawn again when the music moves, is ink.js's; what a pointer coming down on
+// the music does is pen-input.js's; this measures the drawn bars and notes, takes the points, draws, and tells the page what to
+// save.
 //
-// The marks are drawn on a layer of their own over the music, in the sheet's own box, so they scroll with it and never take a tap:
-// out of pen mode the music's taps (a bar to start at, a drag to loop) work as they always have. In pen mode the layer takes the
-// pen: the music doesn't scroll under it, one finger writes like the pen (a rubber-tipped stylus is a finger to the tablet), and
-// two fingers scroll. A real pen held over the music says so before it touches (where the tablet reports it hovering), so it can
-// write at once without pen mode being turned on first.
+// The marks are drawn on a layer of their own over the music, in the sheet's own box, so they scroll with it and never take a tap.
+// Out of pen mode nothing here takes a pointer, the stylus's included: the music scrolls and its taps (a bar to start at, a drag
+// to loop) work as they always have. In pen mode every pointer on the music is the pen's, and the music doesn't scroll under the
+// stylus. With stylus mode on (it comes on once a stylus is seen, and the page keeps it), only the stylus writes: a finger
+// scrolls the music, and the hand holding the stylus, resting on the screen, does nothing. With it off, a finger writes as the
+// stylus does and two fingers scroll.
 import { barBox } from "./bar-box.js";
 import { barAt, pin, join, ringRound, pinRing, band, place, outline, marksAt, space, tips } from "./ink.js";
+import { comingDown } from "./pen-input.js";
 
 export const inks = { pencil: "#33373f", red: "#d0281c", blue: "#2458d6", green: "#178a4a" };
 export const highlights = { yellow: "#ffd84a", green: "#97e07a", pink: "#ff9fcd", blue: "#8fd1ff" };
@@ -45,8 +48,9 @@ export function measureSheet(sheet) {
 
 // The pen on this sheet: its saved marks, drawn now, and again whenever the music is drawn anew (a new width, the tablet turned,
 // another key: the sheet's parts are put in again) or the sheet changes size. Its names start with pen, as the sheet's module
-// has names of its own. options: { fifths, keyNames: { fifths: name }, writesAtOnce }; dotnet gets PenSaved(json, or null for
-// no marks left), PenHistory(canUndo, canRedo) and PenStarted() (a real pen writing before pen mode was on).
+// has names of its own. options: { fifths, keyNames: { fifths: name }, stylus }; dotnet gets PenSaved(json, or null for no marks
+// left), PenHistory(canUndo, canRedo) and PenStylus() (a stylus seen on the music, or held over it, with stylus mode off: it's on
+// now).
 export function penStart(sheet, saved, options, dotnet) {
     penStop(sheet);
     const layer = document.createElementNS(NS, "svg");
@@ -55,8 +59,12 @@ export function penStart(sheet, saved, options, dotnet) {
     sheet.appendChild(layer);
     let marks = [];
     try { marks = (JSON.parse(saved || "{}").marks ?? []).filter(m => m && m.kind); } catch { marks = []; }
+    // fingers: those down on the music with stylus mode off (writing, or scrolling together); hands: pointers that do nothing
+    // till they're lifted; drag: the finger scrolling the music with stylus mode on; penDown and penAt: the stylus on the music,
+    // and when it was last on it or held over it.
     const pen = { sheet, layer, marks, options: options ?? {}, dotnet, tool: null, brush: "pencil", tip: "fine", color: "yellow",
-        undo: [], redo: [], last: null, stroke: null, fingers: new Map(), ready: false, saveTimer: 0, geometry: null };
+        stylus: !!options?.stylus, undo: [], redo: [], last: null, stroke: null, fingers: new Map(), hands: new Set(), drag: null,
+        fling: 0, penDown: false, penAt: -Infinity, saveTimer: 0, geometry: null };
     pens.set(sheet, pen);
     listen(pen);
     // Drawn again a frame after the music is: its parts put in, or the sheet a new size.
@@ -81,20 +89,39 @@ export function penStop(sheet) {
     pen.pending = false;
     pen.unobserve?.();
     pen.unlisten?.();
+    letGo(pen);
     pen.layer.remove();
-    sheet.classList.remove("pen-on", "pen-ready");
+    sheet.classList.remove("pen-on");
     pens.delete(sheet);
     return unsaved;
 }
 
-// Pen mode: a tool ("pen", "highlight", "erase") and its choices, or null to leave it.
+// Pen mode: a tool ("pen", "highlight", "erase") and its choices ({ brush, tip, color, stylus }), or null to leave it.
 export function penUse(sheet, tool, choices = {}) {
     const pen = pens.get(sheet);
     if (!pen) return;
     pen.tool = tool || null;
-    Object.assign(pen, Object.fromEntries(Object.entries(choices).filter(([, v]) => v != null)));
+    Object.assign(pen, Object.fromEntries(Object.entries(choices ?? {}).filter(([, v]) => v != null)));
     sheet.classList.toggle("pen-on", !!pen.tool);
     sheet.dataset.penTool = pen.tool ?? "";
+    // Out of pen mode, whatever was going on on the music is let go: a stroke begun is dropped.
+    if (!pen.tool) letGo(pen);
+}
+
+// Every pointer on the music let go: a stroke being drawn dropped, a scroll stopped where it is.
+function letGo(pen) {
+    drop(pen);
+    stopFling(pen);
+    pen.drag = null;
+    pen.fingers.clear();
+    pen.hands.clear();
+    pen.penDown = false;
+}
+
+// The stroke being drawn, dropped: nothing's kept of it.
+function drop(pen) {
+    pen.stroke = null;
+    pen.layer.querySelector(".pen-live")?.remove();
 }
 
 // The key the music is drawn in now, for writing done in another to say which it was.
@@ -204,23 +231,55 @@ function live(pen) {
 function listen(pen) {
     const { sheet } = pen;
     const at = e => { const r = sheet.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, e.pointerType === "pen" ? (e.pressure || 0.5) : 0.5]; };
-    const writing = e => !!pen.tool || (pen.ready && e.pointerType === "pen" && pen.options.writesAtOnce !== false);
-    const scroller = () => sheet.closest(".piece-frame-scroll") ?? sheet.parentElement;
+    const swallow = e => { e.preventDefault(); e.stopPropagation(); };
+
+    // The stylus on the music or held over it, in pen mode or out of it. In pen mode the music stops for it where it is: a finger
+    // scrolling it then is the hand holding the stylus, come down before the stylus came near. Seen with stylus mode off,
+    // there's a stylus: the mode comes on (the page keeps it, for every piece), and a finger's writing begun before it came was
+    // the hand too.
+    const stylus = e => {
+        if (e.pointerType !== "pen") return;
+        pen.penAt = performance.now();
+        if (pen.tool) {
+            stopFling(pen);
+            if (pen.drag) { pen.hands.add(pen.drag.id); pen.drag = null; }
+        }
+        if (pen.stylus) return;
+        pen.stylus = true;
+        if (pen.stroke?.type === "touch") { pen.hands.add(pen.stroke.id); drop(pen); }
+        for (const id of pen.fingers.keys()) pen.hands.add(id);
+        pen.fingers.clear();
+        pen.dotnet?.invokeMethodAsync("PenStylus").catch(() => { });
+    };
 
     const down = e => {
-        if (e.button > 0 && e.pointerType === "mouse") return;
-        if (e.pointerType === "touch" && pen.tool) {
-            pen.fingers.set(e.pointerId, [e.clientX, e.clientY]);
-            // A second finger: scroll with both, and the first's stroke wasn't writing.
-            if (pen.fingers.size > 1) { pen.stroke = null; pen.layer.querySelector(".pen-live")?.remove(); e.preventDefault(); e.stopPropagation(); return; }
-        }
-        if (!writing(e)) return;
-        if (pen.stroke && pen.stroke.id !== e.pointerId) { e.preventDefault(); e.stopPropagation(); return; }
-        e.preventDefault();
-        e.stopPropagation();
-        // A pen that writes before pen mode is on turns it on: the bar becomes the pen's.
-        if (!pen.tool) { pen.tool = "pen"; sheet.classList.add("pen-on"); pen.dotnet?.invokeMethodAsync("PenStarted").catch(() => { }); }
+        stylus(e);
+        if (!pen.tool) return;
+        // In pen mode the music's own taps (a bar to start at, a drag to loop) are put away: every pointer on it is the pen's,
+        // and stays the sheet's till it's lifted, wherever it goes.
+        swallow(e);
+        if (e.pointerType === "mouse" && e.button > 0) return;
         try { sheet.setPointerCapture(e.pointerId); } catch { }
+        stopFling(pen);
+        if (e.pointerType === "pen") pen.penDown = true;
+        const what = comingDown(e.pointerType, { penMode: true, stylus: pen.stylus, penDown: pen.penDown, penAt: pen.penAt,
+            at: performance.now(), scrolling: !!pen.drag, fingers: pen.fingers.size });
+        if (what === "hand") { pen.hands.add(e.pointerId); return; }
+        if (what === "scroll") { dragStart(pen, e); return; }
+        if (what === "both") {
+            // A second finger with stylus mode off: the fingers scroll together, and the first's stroke wasn't writing.
+            pen.fingers.set(e.pointerId, [e.clientX, e.clientY]);
+            if (pen.stroke?.type === "touch") drop(pen);
+            return;
+        }
+        // Writing. The stylus coming down while a finger writes takes over from it (the finger was the hand); anything else
+        // coming down while something writes does nothing.
+        if (pen.stroke) {
+            if (pen.stroke.type !== "touch" || e.pointerType === "touch") { pen.hands.add(e.pointerId); return; }
+            pen.hands.add(pen.stroke.id);
+            drop(pen);
+        }
+        if (e.pointerType === "touch") pen.fingers.set(e.pointerId, [e.clientX, e.clientY]);
         const g = pen.geometry ?? measureSheet(sheet);
         const [x, y] = at(e);
         const bar = barAt(g.bars, x, y);
@@ -229,64 +288,114 @@ function listen(pen) {
         live(pen);
     };
     const move = e => {
-        if (e.pointerType === "pen" && e.buttons === 0 && !pen.stroke) hover(e);
+        stylus(e);
+        if (!pen.tool) return;
+        if (pen.hands.has(e.pointerId)) { swallow(e); return; }
+        if (pen.drag?.id === e.pointerId) { swallow(e); dragMove(pen, e); return; }
         if (e.pointerType === "touch" && pen.fingers.size > 1 && pen.fingers.has(e.pointerId)) {
             const [px, py] = pen.fingers.get(e.pointerId);
-            const s = scroller();
+            const s = scroller(sheet);
             s.scrollTop -= (e.clientY - py) / pen.fingers.size;
             s.scrollLeft -= (e.clientX - px) / pen.fingers.size;
             pen.fingers.set(e.pointerId, [e.clientX, e.clientY]);
-            e.preventDefault();
+            swallow(e);
             return;
         }
         if (!pen.stroke || pen.stroke.id !== e.pointerId) return;
-        e.preventDefault();
-        e.stopPropagation();
+        swallow(e);
         const list = e.getCoalescedEvents?.() ?? [];
         for (const ev of list.length ? list : [e]) pen.stroke.points.push(at(ev));
         if (pen.tool === "erase") { const [x, y] = at(e); erase(pen, x, y); }
         if (!pen.frame) pen.frame = requestAnimationFrame(() => { pen.frame = 0; if (pen.stroke) live(pen); });
     };
     const up = e => {
+        if (e.pointerType === "pen") { pen.penDown = false; pen.penAt = performance.now(); }
         pen.fingers.delete(e.pointerId);
+        if (pen.hands.delete(e.pointerId)) { if (pen.tool) swallow(e); return; }
+        if (pen.drag?.id === e.pointerId) { swallow(e); dragEnd(pen, e); return; }
         if (!pen.stroke || pen.stroke.id !== e.pointerId) return;
-        e.preventDefault();
-        e.stopPropagation();
+        swallow(e);
         const stroke = pen.stroke;
-        pen.stroke = null;
-        pen.layer.querySelector(".pen-live")?.remove();
+        drop(pen);
         if (pen.tool !== "erase") finish(pen, stroke);
         else if (pen.erased) { pen.erased = false; changed(pen); }
     };
-    // The palm, or the system taking the touch: the stroke so far is dropped.
+    // The system taking the pointer back (a palm it knows for one, or the stylus coming down over a touch): whatever it was
+    // doing stops, and a stroke so far is dropped.
     const cancel = e => {
+        if (e.pointerType === "pen") { pen.penDown = false; pen.penAt = performance.now(); }
         pen.fingers.delete(e.pointerId);
-        if (pen.stroke?.id === e.pointerId) { pen.stroke = null; pen.layer.querySelector(".pen-live")?.remove(); }
+        pen.hands.delete(e.pointerId);
+        if (pen.drag?.id === e.pointerId) pen.drag = null;
+        if (pen.stroke?.id === e.pointerId) drop(pen);
     };
-    // A real pen held over the music: ready to write when it touches, the music kept still under it.
-    let readyTimer = 0;
-    const hover = () => {
-        if (pen.options.writesAtOnce === false) return;
-        pen.ready = true;
-        sheet.classList.add("pen-ready");
-        clearTimeout(readyTimer);
-        readyTimer = setTimeout(() => { pen.ready = false; sheet.classList.remove("pen-ready"); }, 1200);
-    };
-    const click = e => { if (pen.tool || pen.justWrote) { e.preventDefault(); e.stopPropagation(); pen.justWrote = false; } };
+    // In pen mode a tap on the music is nothing, and a hand left resting on it opens no menu.
+    const click = e => { if (pen.tool) swallow(e); };
+    const menu = e => { if (pen.tool) e.preventDefault(); };
 
     sheet.addEventListener("pointerdown", down, true);
     sheet.addEventListener("pointermove", move, true);
     sheet.addEventListener("pointerup", up, true);
     sheet.addEventListener("pointercancel", cancel, true);
     sheet.addEventListener("click", click, true);
+    sheet.addEventListener("contextmenu", menu, true);
     pen.unlisten = () => {
-        clearTimeout(readyTimer);
         sheet.removeEventListener("pointerdown", down, true);
         sheet.removeEventListener("pointermove", move, true);
         sheet.removeEventListener("pointerup", up, true);
         sheet.removeEventListener("pointercancel", cancel, true);
         sheet.removeEventListener("click", click, true);
+        sheet.removeEventListener("contextmenu", menu, true);
     };
+}
+
+const scroller = sheet => sheet.closest(".piece-frame-scroll") ?? sheet.parentElement;
+
+// A finger scrolling the music with stylus mode on, as a finger scrolls it out of pen mode: it follows the finger once the finger
+// has moved a little (a hand settling on the screen doesn't move it), and goes on a little, slowing, when it's let go moving.
+const slop = 8;
+
+function dragStart(pen, e) {
+    pen.drag = { id: e.pointerId, from: [e.clientX, e.clientY], x: e.clientX, y: e.clientY, t: e.timeStamp, vx: 0, vy: 0, moving: false };
+}
+
+function dragMove(pen, e) {
+    const d = pen.drag;
+    if (!d.moving) {
+        if (Math.hypot(e.clientX - d.from[0], e.clientY - d.from[1]) < slop) return;
+        Object.assign(d, { moving: true, x: e.clientX, y: e.clientY, t: e.timeStamp });
+        return;
+    }
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, dt = Math.max(1, e.timeStamp - d.t);
+    const s = scroller(pen.sheet);
+    s.scrollLeft -= dx;
+    s.scrollTop -= dy;
+    Object.assign(d, { vx: 0.8 * dx / dt + 0.2 * d.vx, vy: 0.8 * dy / dt + 0.2 * d.vy, x: e.clientX, y: e.clientY, t: e.timeStamp });
+}
+
+function dragEnd(pen, e) {
+    const d = pen.drag;
+    pen.drag = null;
+    // Held still before it was let go, it stays where it is.
+    if (!d?.moving || e.timeStamp - d.t > 60 || Math.hypot(d.vx, d.vy) < 0.3) return;
+    const s = scroller(pen.sheet);
+    let { vx, vy } = d, last = performance.now();
+    const step = now => {
+        const dt = Math.min(40, Math.max(0, now - last));
+        last = now;
+        s.scrollLeft -= vx * dt;
+        s.scrollTop -= vy * dt;
+        const slowing = Math.pow(0.997, dt);
+        vx *= slowing;
+        vy *= slowing;
+        pen.fling = Math.hypot(vx, vy) > 0.03 ? requestAnimationFrame(step) : 0;
+    };
+    pen.fling = requestAnimationFrame(step);
+}
+
+function stopFling(pen) {
+    if (pen.fling) cancelAnimationFrame(pen.fling);
+    pen.fling = 0;
 }
 
 // A stroke done: a highlight, a ring round a note, more of the writing just done, or new writing.
@@ -296,7 +405,6 @@ function finish(pen, stroke) {
     if (points.length === 0 || !bars.length) return;
     const id = `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const fifths = pen.options.fifths ?? null;
-    pen.justWrote = true;
     remember(pen);
     if (pen.tool === "highlight") {
         const b = band(points, bars, { id, color: pen.color });

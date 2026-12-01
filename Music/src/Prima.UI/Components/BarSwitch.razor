@@ -1,0 +1,33 @@
+@*
+    A switch on a bar: a chip with its picture and its word, lit while it's on. The same key wherever a bar has one (Loop on the
+    play bar and a drill's, Stylus on the pen's); what it turns on is the screen's.
+*@
+<div class="play-mode bar-switch @Class">
+    <button type="button" role="switch" class="play-mode-option" data-piano="off" data-explain="@Explain" data-action="@Action" aria-checked="@(On ? "true" : "false")" aria-label="@(On ? OnLabel : OffLabel)" @onclick="() => Changed.InvokeAsync(!On)">
+        @Icon@Word
+    </button>
+</div>
+
+@code {
+    [Parameter] public bool On { get; set; }
+
+    /// <summary>Asked with what it's to be: the screen sets it.</summary>
+    [Parameter] public EventCallback<bool> Changed { get; set; }
+
+    /// <summary>Its picture, drawn before its word.</summary>
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    [Parameter, EditorRequired] public string Word { get; set; } = "";
+
+    /// <summary>What it says to a screen reader, lit and not: what it does on this screen.</summary>
+    [Parameter, EditorRequired] public string OnLabel { get; set; } = "";
+
+    [Parameter, EditorRequired] public string OffLabel { get; set; } = "";
+
+    /// <summary>Its What's this entry.</summary>
+    [Parameter] public string? Explain { get; set; }
+
+    [Parameter] public string? Action { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

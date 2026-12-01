@@ -1231,7 +1231,8 @@ a {
     margin-left: 0;
 }
 
-.play-loop .play-mode-option {
+/* A switch on a bar (BarSwitch: Loop, the pen's Stylus): its picture beside its word. */
+.bar-switch .play-mode-option {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -9325,14 +9326,14 @@ html[data-theme^="porcelain"] .settings-tab {
     min-height: 38px;
 }
 
-/* On or off (a setting's switch, not Loop): a track and its knob; its words stay for a screen reader. */
-html[data-theme^="porcelain"] .play-mode:not(.play-loop):has(> [role="switch"]) {
+/* On or off (a setting's switch, not a bar's): a track and its knob; its words stay for a screen reader. */
+html[data-theme^="porcelain"] .play-mode:not(.bar-switch):has(> [role="switch"]) {
     padding: 0;
     border-radius: 0;
     background: none;
 }
 
-html[data-theme^="porcelain"] .play-mode:not(.play-loop) > .play-mode-option[role="switch"] {
+html[data-theme^="porcelain"] .play-mode:not(.bar-switch) > .play-mode-option[role="switch"] {
     position: relative;
     width: 52px;
     height: 30px;
@@ -9344,7 +9345,7 @@ html[data-theme^="porcelain"] .play-mode:not(.play-loop) > .play-mode-option[rol
     box-shadow: none;
 }
 
-html[data-theme^="porcelain"] .play-mode:not(.play-loop) > .play-mode-option[role="switch"]::before {
+html[data-theme^="porcelain"] .play-mode:not(.bar-switch) > .play-mode-option[role="switch"]::before {
     content: "";
     position: absolute;
     top: 3px;
@@ -9357,12 +9358,12 @@ html[data-theme^="porcelain"] .play-mode:not(.play-loop) > .play-mode-option[rol
     transition: transform 0.18s ease;
 }
 
-html[data-theme^="porcelain"] .play-mode:not(.play-loop) > .play-mode-option[role="switch"][aria-checked="true"] {
+html[data-theme^="porcelain"] .play-mode:not(.bar-switch) > .play-mode-option[role="switch"][aria-checked="true"] {
     background: var(--accent);
     box-shadow: none;
 }
 
-html[data-theme^="porcelain"] .play-mode:not(.play-loop) > .play-mode-option[role="switch"][aria-checked="true"]::before {
+html[data-theme^="porcelain"] .play-mode:not(.bar-switch) > .play-mode-option[role="switch"][aria-checked="true"]::before {
     transform: translateX(22px);
 }
 
@@ -9767,14 +9768,15 @@ html[data-theme^="porcelain"] .play-more .more-head {
     color: var(--on-screen);
 }
 
-/* Loop: a white chip, black once it's on (in Night, tinted in the accent), as the toggles are; not a track with nothing chosen. */
-html[data-theme^="porcelain"] .play-loop {
+/* A bar's switch (Loop, the pen's Stylus): a white chip, black once it's on (in Night, tinted in the accent), as the toggles
+   are; not a track with nothing chosen. */
+html[data-theme^="porcelain"] .bar-switch {
     padding: 0;
     border-radius: 16px;
     background: none;
 }
 
-html[data-theme^="porcelain"] .play-loop > .play-mode-option {
+html[data-theme^="porcelain"] .bar-switch > .play-mode-option {
     min-height: 46px;
     padding: 0 16px;
     border: 1px solid var(--pc-ctl-edge);
@@ -9784,7 +9786,7 @@ html[data-theme^="porcelain"] .play-loop > .play-mode-option {
     box-shadow: var(--pc-ctl-shadow);
 }
 
-html[data-theme^="porcelain"] .play-loop > .play-mode-option[aria-checked="true"] {
+html[data-theme^="porcelain"] .bar-switch > .play-mode-option[aria-checked="true"] {
     border-color: var(--pc-sel-edge);
     background: var(--pc-sel-bg);
     color: var(--pc-sel-fg);
@@ -10405,7 +10407,8 @@ html[data-full] .whats-this {
 
 /* The owner's marks on the music (pen.js): a layer of their own over the sheet, in its box so it scrolls with it, never taking a
    tap. Writing in its ink, a highlight laid under the print (multiplied, so black stays black), and a word under writing done in
-   another key. In pen mode, and while a real pen is held over the music, the music doesn't scroll under the pen: two fingers do. */
+   another key. Out of pen mode the music scrolls as ever, under a stylus too. In pen mode it doesn't scroll by itself under
+   anything: pen.js scrolls it for a finger (with Stylus on) or two (with it off). */
 .sheet > .pen-layer {
     position: absolute;
     inset: 0;
@@ -10427,8 +10430,7 @@ html[data-full] .whats-this {
     font-weight: 600;
 }
 
-.sheet.pen-on,
-.sheet.pen-ready {
+.sheet.pen-on {
     touch-action: none;
 }
 
@@ -10438,8 +10440,9 @@ html[data-full] .whats-this {
 
 /* The pen's bar (PenBar), in the play bar's place in pen mode, from the bar's own parts: the tools drawn as the hands are, the
    chosen tool's few choices beside them (an ink or a colour is a round swatch, the chosen one ringed; the pen's widths as a
-   choice), then Undo, Redo, and Done where Play was. One row across; upright, the tools with Undo, Redo and Done on the first
-   row, the choices under them. The Pen key in the head is lit, as What's this's is, while pen mode is on. */
+   choice), then Stylus (a bar's switch, as Loop is), Undo, Redo, and Done where Play was. One row across; upright, the tools
+   with Stylus, Undo, Redo and Done on the first row, the choices under them. The Pen key in the head is lit, as What's this's
+   is, while pen mode is on. */
 .play-bar.pen-bar {
     flex-wrap: nowrap;
 }

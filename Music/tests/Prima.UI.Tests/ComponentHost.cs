@@ -217,7 +217,8 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
     public List<string[][]?> NamesGiven { get; } = [];
     /// <summary>
     /// What sheets' pen layers were asked, in order: "penStart" with the marks given (nothing after it for none), "penUse" with its
-    /// tool (nothing after it out of pen mode), "penKey" with the key's fifths, "penUndo", "penRedo".
+    /// tool (nothing after it out of pen mode), each of those two ending " (stylus)" with stylus mode on; "penKey" with the key's
+    /// fifths, "penUndo", "penRedo".
     /// </summary>
     public List<string> Pen { get; } = [];
     /// <summary>What's this turned on (true) and off, in order, and sheets told it had.</summary>
@@ -268,7 +269,11 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
         if (identifier == "names") lock (NamesGiven) NamesGiven.Add((string[][]?)args![1]);
         if (identifier is "penStart" or "penUse" or "penKey" or "penUndo" or "penRedo" or "penStop")
         {
-            lock (Pen) Pen.Add(identifier is "penStart" or "penUse" or "penKey" ? $"{identifier} {args![1]}".TrimEnd() : identifier);
+            var asked = identifier is "penStart" or "penUse" or "penKey" ? $"{identifier} {args![1]}".TrimEnd() : identifier;
+            // Stylus mode, given with the marks or with the tool's choices: said after them.
+            if (identifier is "penStart" or "penUse" && JsonSerializer.SerializeToElement(args![2]).TryGetProperty("stylus", out var stylus) && stylus.ValueKind == JsonValueKind.True)
+                asked += " (stylus)";
+            lock (Pen) Pen.Add(asked);
         }
         if (identifier is "on" or "off") lock (Explaining) Explaining.Add(identifier == "on");
         if (identifier == "explain") lock (SheetsExplaining) SheetsExplaining.Add((bool)args![1]!);

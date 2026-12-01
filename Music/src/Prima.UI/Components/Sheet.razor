@@ -303,8 +303,8 @@
     // note, and drawn again wherever the music is drawn. A module of its own, loaded when a screen first asks for it.
     private IJSObjectReference? pen;
 
-    /// <summary>A real pen wrote on the music before pen mode was on: it's on now.</summary>
-    [Parameter] public EventCallback OnPenStarted { get; set; }
+    /// <summary>A stylus was seen on the music, or held over it, with stylus mode off: the pen's layer has turned it on.</summary>
+    [Parameter] public EventCallback OnPenStylus { get; set; }
 
     /// <summary>The marks changed: as the pen's layer keeps them, or null when none are left. Saved a moment after the last change.</summary>
     [Parameter] public EventCallback<string?> OnPenSaved { get; set; }
@@ -314,9 +314,10 @@
 
     /// <summary>
     /// The owner's <paramref name="saved"/> marks drawn over the music (null for none), the music in the key of
-    /// <paramref name="fifths"/> (sharps over 0, flats under) and each key's name for writing done in another.
+    /// <paramref name="fifths"/> (sharps over 0, flats under) and each key's name for writing done in another; with
+    /// <paramref name="stylus"/>, stylus mode is on (in pen mode only the stylus writes).
     /// </summary>
-    public async Task StartPen(string? saved, int fifths, IReadOnlyDictionary<int, string> keyNames)
+    public async Task StartPen(string? saved, int fifths, IReadOnlyDictionary<int, string> keyNames, bool stylus)
     {
         if (disposed) return;
         try
@@ -325,15 +326,18 @@
             if (disposed) return;
             self ??= DotNetObjectReference.Create(this);
             var names = keyNames.ToDictionary(k => k.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), k => k.Value);
-            await pen.InvokeVoidAsync("penStart", element, saved, new { fifths, keyNames = names }, self);
+            await pen.InvokeVoidAsync("penStart", element, saved, new { fifths, keyNames = names, stylus }, self);
         }
         catch (JSDisconnectedException)
         {
         }
     }
 
-    /// <summary>Pen mode with a <paramref name="tool"/> ("pen", "highlight" or "erase") and its choices, or out of it (null).</summary>
-    public Task UsePen(string? tool, string brush, string tip, string color) => Pen("penUse", tool, new { brush, tip, color });
+    /// <summary>
+    /// Pen mode with a <paramref name="tool"/> ("pen", "highlight" or "erase") and its choices, or out of it (null); with
+    /// <paramref name="stylus"/>, only the stylus writes in it.
+    /// </summary>
+    public Task UsePen(string? tool, string brush, string tip, string color, bool stylus) => Pen("penUse", tool, new { brush, tip, color, stylus });
 
     /// <summary>The key the music is drawn in now, so writing done in another can say which.</summary>
     public Task PenKey(int fifths) => Pen("penKey", fifths);
@@ -352,7 +356,7 @@
     }
 
     [JSInvokable]
-    public Task PenStarted() => disposed ? Task.CompletedTask : OnPenStarted.InvokeAsync();
+    public Task PenStylus() => disposed ? Task.CompletedTask : OnPenStylus.InvokeAsync();
 
     [JSInvokable]
     public Task PenSaved(string? marks) => disposed ? Task.CompletedTask : OnPenSaved.InvokeAsync(marks);

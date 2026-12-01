@@ -546,9 +546,16 @@ a PDF plays out; this is what came of it.
 - **Writing on the music** (pen mode): a notation piece's **Pen** key, in its head beside What's this (on the bar in full
   screen), turns the play bar into the pen's: **Pen**, **Highlight** and **Erase**, the chosen one's few choices beside them (the
   pen's inks, pencil grey first, then red, blue and green, and fine or bold; the highlighter's yellow, green, pink and blue),
-  then **Undo**, **Redo**, and **Done** where Play was. The pen writes with its pressure, and so does a finger (a rubber-tipped
-  stylus is a finger to the tablet); two fingers scroll the music meanwhile. A real pen held over the music writes at once, and
-  pen mode comes on with it. Each mark is pinned to the music, never to the screen: writing to the bar it's written in (where
+  then **Stylus**, **Undo**, **Redo**, and **Done** where Play was. Nothing writes out of pen mode, the stylus included: there
+  the stylus scrolls the music and taps it as a finger does (the owner, 30 November 2026: "we should only ever write in
+  write/pen mode. never anytime else"). In pen mode the stylus writes with its pressure, and the music doesn't scroll under it.
+  **Stylus** is a switch, as Loop is: on, only the stylus writes, and a finger scrolls the music (going on a little when it's
+  let go moving) and presses the bar's keys; a finger that comes down on the music while the stylus is on it, or held just over
+  it, or within half a second of it, is the hand holding the stylus and does nothing, nor does a second finger while one
+  scrolls. It comes on by itself the first time Prima sees a stylus on the music or over it, in pen mode or out of it, and it's
+  kept for every piece (the owner, 30 November 2026: "we need to have a stylus mode … I want to be able to touch things with my
+  finger while I'm writing"). Off, a finger writes as the stylus does (a rubber-tipped stylus is a finger to the tablet), and
+  two fingers scroll. Each mark is pinned to the music, never to the screen: writing to the bar it's written in (where
   across it, and how far above or below its staff, in the staff's own spaces), keeping its shape whatever the bar's width, and
   a stroke written a moment after near it goes with it, so a word stays a word; a line drawn across bar lines is cut at each,
   every part going with its bar, so it breaks like a slur where the bars do; a ring drawn round one note goes with that note,
@@ -1435,7 +1442,7 @@ Everything lives in one SQLite file on the tablet, with the music imported and w
 - **Marks**: the owner's writing, rings and highlights on a piece's music, one row a piece (`PieceMarks`), as the pen's layer
   keeps them (JSON: each mark's kind, bar, staff, where across the bar, its strokes' points in staff spaces with the pen's
   pressure, its ink or colour, and the key it was written in; a ring its note's id). A piece taken out of the Library keeps
-  them, so they're there again if it comes back.
+  them, so they're there again if it comes back. Stylus mode is a setting for every piece (`Pen.Stylus`, "on" or none).
 - **Excerpts**: each piece's 2-, 4- and 8-bar stretches with their levels, how often each was read, and when last.
 - **Exercises**: each one's runs are attempts under its id, with the key and hands and, for a family, what was chosen of its
   variations (a Done away from the keys is one too); and the key, hands, tempo and variations each was last played in. An

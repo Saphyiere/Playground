@@ -27,8 +27,9 @@ public static class Explanations
         ["full-screen"] = ("Full screen", ["Only the music and the bar: the rail, the head and the foot go, and the tablet's own bars. Tap again to have them back."]),
         ["lamp"] = ("The piano's lamp", ["Lit while the piano is plugged in and Prima hears it; hollow when it isn't."]),
         ["whats-this"] = ("What's this", ["Tap anything marked to see what it is, on the music or the screen. Tap ? again to play."]),
-        ["pen"] = ("Pen", ["Write on the music: with the pen, or a finger. Your writing stays with its bar, across or upright and in another key. Tap Pen again, or Done, to play."]),
+        ["pen"] = ("Pen", ["Write on the music, with the stylus (or a finger, with Stylus off). Only here: out of pen mode nothing writes, and the stylus scrolls and taps as a finger does. Your writing stays with its bar, across or upright and in another key. Tap Pen again, or Done, to play."]),
         ["pen-tools"] = ("The pen's tools", ["Pen writes; Highlight lays colour over a staff for the bars you drag along; Erase rubs out what you touch. Undo and Redo go back and forth through what you did."]),
+        ["pen-stylus"] = ("Stylus", ["On, only the stylus writes, and a finger scrolls the music. While the stylus is on the music or just over it, a touch there is your hand resting, and does nothing. It comes on by itself once Prima sees a stylus. Off, a finger writes too, and two fingers scroll."]),
 
         // The play bar.
         ["more"] = ("More", ["The rest of what a run can do, opened over the music: the click, the music's view, and what to do after a run. Its lamp is lit while the click goes on its own."]),

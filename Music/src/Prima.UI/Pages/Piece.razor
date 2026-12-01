@@ -109,7 +109,8 @@ else
             // The Pen key on the bar in full screen, where the head is gone; and in pen mode the pen's bar in the play bar's place.
             RenderFragment penKey = @<PenKey On="penOn" OnToggle="TogglePen" />;
             RenderFragment penBar = @<PenBar Tool="@penTool" ToolChanged="ChoosePenTool" Brush="@penBrush" BrushChanged="ChoosePenBrush" Tip="@penTip" TipChanged="ChoosePenTip"
-                                             Color="@penColor" ColorChanged="ChoosePenColor" CanUndo="penUndo" CanRedo="penRedo" OnUndo="PenUndo" OnRedo="PenRedo" OnDone="LeavePen" />;
+                                             Color="@penColor" ColorChanged="ChoosePenColor" Stylus="penStylus" StylusChanged="ChooseStylus"
+                                             CanUndo="penUndo" CanRedo="penRedo" OnUndo="PenUndo" OnRedo="PenRedo" OnDone="LeavePen" />;
             // About this piece: what's been done of it, its level, where it's from; on its front under the music, with the keys that
             // read a PDF again or take it out of the Library, and where it plays in the music's place, by About in its head.
             RenderFragment<bool> aboutPiece = keys => @<text>
@@ -261,7 +262,7 @@ else
                     @* The sheet is there from the first, its paper waiting while the music is still being read (no music yet), then
                        while it's laid out; its lines show as they're drawn. *@
                     <Sheet @ref="sheet" Mei="@SheetMusic" Layout="@(view == View.Pages ? "page" : "scroll")" Page="page" Class="@(HandName is { } hand ? $"piece-sheet hands-{hand}" : "piece-sheet")" Lyrics="Settings.Lyrics" OnPages="Pages" OnPainted="Painted" OnProgress="Progressed" OnBarTapped="@(id => BarOf(id) is { } bar ? Chose(bar) : Task.CompletedTask)" OnSymbolsTapped="SymbolsTapped" NoteLabels="Labels()"
-                           OnPenStarted="PenStarted" OnPenSaved="PenSaved" OnPenHistory="PenHistoryChanged" />
+                           OnPenStylus="StylusSeen" OnPenSaved="PenSaved" OnPenHistory="PenHistoryChanged" />
                 }
                 @* A PDF's pages turn by its outer thirds too. A notation piece's thirds are its bars, to tap, so it turns by a swipe, ‹ ›
                    or the piano. *@
