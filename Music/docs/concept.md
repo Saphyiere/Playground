@@ -75,7 +75,8 @@ is in, or, on a staff that prints one of its own, that only that staff has it. *
 with the screen's own lines: on a piece its **key** where the music is ("E major · 4 sharps, F♯ C♯ G♯ D♯. It ends on E."; "D
 major or B minor" where nothing says which; a key its signature doesn't write says so, as Bach's French Suite in C minor,
 written with two flats), and **Note names**: **Off**, the **hard ones**, or **All**, kept for every piece. Each name is over
-its note (under it on a lower staff, as fingering is printed), in the same blue on a halo of the paper, a chord's stacked; it
+its note (under it on a lower staff, as fingering is printed), in the same blue on a halo of the paper, a chord's stacked, a
+key two voices share named once, and a note the file hides not at all; it
 has its octave where the note is two or more ledger lines off its staff or under an 8va ("C7"). The hard ones are the notes two
 or more ledger lines off the staff (middle C's one isn't), under an 8va, sharp or flat by one earlier in the bar or a tie, a
 key signature's sharps and flats where it has three or more, and double sharps and flats: about one note in seven of a piece.
@@ -988,6 +989,11 @@ the next time it starts, as of when it happened.
 - A tremolo is played as written: a note or chord struck again and again, or two struck in turn (Für Elise's left-hand A's
   from bar 61), its first strike on its beat. Its keys struck again until it ends are part of it, neither slips nor extra, and
   how long it's held isn't judged; the second of two in turn isn't timed on its own, as no strike lands on its written beat.
+- What's printed is what's played. A key two voices or both hands share at one moment, often printed as one head, is struck
+  once: that key answers every copy, marked alike as you play and after, and a slip on it is a slip on each (May, Lovely May
+  shares eighteen). A note the file hides for its own playback (a grace note or an ornament written out for the computer, a
+  hidden voice's copy of a printed note) isn't played, named or explained: before, Wait for me waited for good on one in 107
+  pieces, Träumerei among them. Notes printed small are played.
 - Held notes: a note is let go early when it sounds (its key down, or the damper pedal holding it until the pedal comes up or
   the key is struck again) short of its written length by more than a fifth of it and more than a quarter of a beat. So a half
   note held a beat and a half is let go early, a quarter needs three quarters of a beat, and notes a quarter of a beat or

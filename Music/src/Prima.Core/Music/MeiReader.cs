@@ -434,6 +434,7 @@ public static class MeiReader
             {
                 Ottava = sounds - octave,
                 Spelling = spelling,
+                Hidden = (string?)note.Attribute("visible") == "false" || holder != note && (string?)holder.Attribute("visible") == "false",
                 Finger = fingers.TryGetValue(id, out var finger) ? finger : null,
                 TieToNext = tie is "i" or "m" || tied.Any(t => t.Start == id),
                 TiedFromPrevious = tie is "t" or "m" || tied.Any(t => t.End == id),

@@ -34,23 +34,31 @@ public sealed record NamedNote(string Id, int Bar, int Staff, Spelled Plays, Cle
 
     /// <summary>The key signature its staff prints there: the score's, or the staff's own (<see cref="Score.StaffKeys"/>).</summary>
     public Key Signature { get; init; } = new(0);
+
+    /// <summary>
+    /// Another voice's note on the same key at the same moment on its staff, printed with that one (one head, or two side by side):
+    /// the first's name stands for both.
+    /// </summary>
+    public bool Doubled { get; init; }
 }
 
 /// <summary>
 /// A piece's notes as a reader meets them, for printing their names over the music: every note that's played (not the end of a
-/// tie, which isn't struck again; grace notes too), and what can make each hard to read, so a choice of "the hard ones" can be
-/// made of them.
+/// tie, which isn't struck again, nor a note the file hides; grace notes too), and what can make each hard to read, so a choice
+/// of "the hard ones" can be made of them.
 /// </summary>
 public static class NoteNames
 {
-    /// <summary>Every tone that's struck, in the score's order, with its name and what makes it hard.</summary>
+    /// <summary>Every tone that's struck and printed, in the score's order, with its name and what makes it hard.</summary>
     public static IReadOnlyList<NamedNote> Of(Score score)
     {
         var keys = score.WithSignatures().Select(s => s.Key).ToList();
         var named = new List<NamedNote>();
-        foreach (var (bar, staff, _, tone, clef) in score.TonesWithClefs())
+        // The keys named at each moment on each staff, for another voice's note on one of them.
+        var heads = new HashSet<(int Bar, int Staff, int Start, int Midi, bool Grace)>();
+        foreach (var (bar, staff, notes, tone, clef) in score.TonesWithClefs())
         {
-            if (tone.TiedFromPrevious) continue;
+            if (tone.TiedFromPrevious || tone.Hidden) continue;
 
             var ledgers = Ledgers(tone.Written, clef);
             var hard = (ledgers > 0 ? Hard.LedgerLines : Hard.None)
@@ -62,7 +70,11 @@ public static class NoteNames
                     Spelling.Carried or Spelling.Tied => Hard.Carried,
                     _ => Hard.None,
                 };
-            named.Add(new NamedNote(tone.Id, bar, staff, tone.Pitch, clef, ledgers, hard) { Signature = score.StaffKey(bar, staff) ?? keys[bar] });
+            named.Add(new NamedNote(tone.Id, bar, staff, tone.Pitch, clef, ledgers, hard)
+            {
+                Signature = score.StaffKey(bar, staff) ?? keys[bar],
+                Doubled = !heads.Add((bar, staff, notes.Start, tone.Pitch.Midi, notes.Grace)),
+            });
         }
         return named;
     }

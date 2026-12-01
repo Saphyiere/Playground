@@ -211,6 +211,8 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
     public List<JsonElement> CursorPaths { get; } = [];
     /// <summary>What sheets were asked to do with their marks, in order: showMarks, markLive, clearMarks.</summary>
     public List<string> Marks { get; } = [];
+    /// <summary>The notes marked as they're played (markLive), by id, in order.</summary>
+    public List<string> MarkedLive { get; } = [];
     /// <summary>The notes' names sheets were given to print, in order: each note's [id, name], or none.</summary>
     public List<string[][]?> NamesGiven { get; } = [];
     /// <summary>
@@ -262,6 +264,7 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
             if (DrawsPieces && options.GetProperty("layout").GetString() != "line" && args[3] is DotNetObjectReference<Prima.UI.Components.Sheet> sheet) await sheet.Value.Progress(1, 1, "done");
         }
         if (identifier is "showMarks" or "markLive" or "clearMarks") lock (Marks) Marks.Add(identifier);
+        if (identifier == "markLive") lock (MarkedLive) MarkedLive.AddRange(JsonSerializer.SerializeToElement(args![1]).EnumerateArray().Select(m => m.GetProperty("id").GetString()!));
         if (identifier == "names") lock (NamesGiven) NamesGiven.Add((string[][]?)args![1]);
         if (identifier is "penStart" or "penUse" or "penKey" or "penUndo" or "penRedo" or "penStop")
         {

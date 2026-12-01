@@ -146,6 +146,40 @@ public class WhatsThisTests
     }
 
     [Fact]
+    public async Task OnlyWhatsPrintedIsNamedOrExplained()
+    {
+        // Two voices on one B4 (printed once), the left hand's G4 under the right hand's (printed on each staff), and a note the
+        // file hides for its playback.
+        await using var host = new ComponentHost();
+        var piece = (await host.AddPiece()) with { Id = "shared", Title = "Study" };
+        const string mei = """
+            <mei xmlns="http://www.music-encoding.org/ns/mei"><music><body><mdiv><score><scoreDef key.sig="0" meter.count="4" meter.unit="4"><staffGrp>
+            <staffDef n="1" lines="5" clef.shape="G" clef.line="2"/><staffDef n="2" lines="5" clef.shape="F" clef.line="4"/></staffGrp></scoreDef>
+            <section><measure xml:id="m1" n="1">
+            <staff n="1"><layer n="1"><note xml:id="b1" pname="b" oct="4" dur="4"/><note xml:id="d5" pname="d" oct="5" dur="4"/><note xml:id="e5" pname="e" oct="5" dur="2"/></layer>
+            <layer n="2"><note xml:id="b2" pname="b" oct="4" dur="2"/><note xml:id="g4" pname="g" oct="4" dur="2"/></layer>
+            <layer n="3"><note xml:id="h" pname="f" oct="5" dur="4" visible="false"/><space dur="2" dots="1"/></layer></staff>
+            <staff n="2"><layer n="1"><note xml:id="c3" pname="c" oct="3" dur="2"/><note xml:id="g4l" pname="g" oct="4" dur="2"/></layer></staff>
+            </measure></section></score></mdiv></body></music></mei>
+            """;
+        await host.Store.SavePieceAsync(piece, mei, []);
+        await host.Store.StartSessionAsync(piece.Id, "custom", DateTimeOffset.Now);
+        var view = Open(host, piece.Id);
+        view.WaitForElement(".sheet");
+        await Tap(view, ".page-head .whats-this-key");
+        view.WaitForElement(".whats-this-key-name");
+
+        await Tap(view, "[data-names=all]");
+        view.WaitForAssertion(() => Assert.Equal(["b1", "c3", "d5", "e5", "g4", "g4l"], view.FindComponent<Sheet>().Instance.NoteLabels!.Select(l => l.Id).Order()));
+
+        // A tap on the shared B4 says the note; then one on the hidden note says nothing, and the card goes.
+        await TapMusic(view, new SheetSymbol("b2", "note", null));
+        view.WaitForAssertion(() => Assert.Equal("B4", view.Find(".explain-card-name").TextContent.Trim()));
+        await TapMusic(view, new SheetSymbol("h", "note", null));
+        view.WaitForAssertion(() => Assert.Null(host.Context.Services.GetRequiredService<WhatsThis>().Card));
+    }
+
+    [Fact]
     public async Task AStaffWithASignatureOfItsOwnIsSaidByIt()
     {
         // Four sharps over four flats, as Bartók's first Bagatelle prints them: the left hand's notes and its key signature are

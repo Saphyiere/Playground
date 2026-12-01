@@ -245,12 +245,20 @@ public static class PassageScorer
         }
         if (rolled is { Count: > 0 }) notes = [.. notes.OrderBy(p => p.At)];
 
+        // A key two voices or both hands share at one moment is struck once: the key answers every copy of it, and a slip on it is
+        // a slip on each.
+        var copies = Enumerable.Range(0, expected.Count).GroupBy(i => (expected[i].Tick, expected[i].Midi)).Where(g => g.Count() > 1)
+            .SelectMany(g => g.Select(i => (i, Others: g.Where(o => o != i).ToList()))).ToDictionary(x => x.i, x => x.Others);
+        IEnumerable<int> CopiesOf(int ei) => copies.TryGetValue(ei, out var others) ? others : [];
         var matched = new Dictionary<int, int>();
         foreach (var pitch in expected.Select(e => e.Midi).Distinct())
         {
-            var e = Enumerable.Range(0, expected.Count).Where(i => expected[i].Midi == pitch).OrderBy(i => times[i]).ToList();
+            var moments = Enumerable.Range(0, expected.Count).Where(i => expected[i].Midi == pitch).GroupBy(i => expected[i].Tick).OrderBy(g => g.Key).Select(g => g.ToList()).ToList();
             var p = Enumerable.Range(0, notes.Count).Where(i => notes[i].Note.Midi == pitch).ToList();
-            foreach (var (ei, pi) in Grading.Align([.. e.Select(i => times[i])], [.. p.Select(i => notes[i].At)], window)) matched[e[ei]] = p[pi];
+            foreach (var (mi, pi) in Grading.Align([.. moments.Select(m => times[m[0]])], [.. p.Select(i => notes[i].At)], window))
+            {
+                foreach (var ei in moments[mi]) matched[ei] = p[pi];
+            }
         }
 
         // Left-over played notes near a missed note are wrong notes, closest in time first, then nearest in pitch.
@@ -268,6 +276,7 @@ public static class PassageScorer
 
             wrong[ei] = pi;
             usedPlayed.Add(pi);
+            foreach (var copy in CopiesOf(ei)) wrong.TryAdd(copy, pi);
         }
 
         // Keys around an ornament (a trill's, a mordent's, grace notes before a note) are part of it: neither slips nor extra. So
@@ -292,6 +301,11 @@ public static class PassageScorer
             wrong[ei] = pi;
             corrected.Add(ei);
             usedPlayed.Add(pi);
+            foreach (var copy in CopiesOf(ei))
+            {
+                wrong[copy] = pi;
+                corrected.Add(copy);
+            }
         }
         // The key that put it right was played for it, so it isn't extra; its timing isn't graded.
         foreach (var ei in corrected) matched.Remove(ei);

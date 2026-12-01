@@ -398,6 +398,8 @@
     private Score? indexedScore;
     private IReadOnlyList<ExpectedNote>? indexedNotes;
     private Dictionary<string, ExpectedNote> notes = [];
+    // The run's notes on a key another voice or the other hand shares at that moment: one key answers them all, marked alike.
+    private Dictionary<string, string[]> copies = [];
     private TaskCompletionSource? savedCompletion;
     private readonly Dictionary<string, SheetMark> drawn = [];
     private readonly List<PlayedNote> heard = [];
@@ -644,6 +646,8 @@
         {
             indexedNotes = sourceNotes;
             notes = sourceNotes.ToDictionary(n => n.Id);
+            copies = sourceNotes.GroupBy(n => (n.Tick, n.Midi)).Where(g => g.Count() > 1)
+                .SelectMany(g => g.Select(n => (n.Id, Others: g.Where(o => o.Id != n.Id).Select(o => o.Id).ToArray()))).ToDictionary(x => x.Id, x => x.Others);
             barOf = sourceNotes.GroupBy(n => n.WrittenId).ToDictionary(g => g.Key, g => g.First().Bar);
         }
         // Counted in again after a cut, the marks so far stay (the slip's among them), each note taking its new mark as it's
@@ -1188,7 +1192,9 @@
     {
         if (marks.Count == 0 || playing is not { } music || SheetOf() is not { } sheet) return;
 
-        var shown = marks.Select(m => MarkOf(music, m.Id, m.Kind, m.Played, m.ErrorPercent)).ToList();
+        // A key's copies in another voice or hand are marked as it is.
+        var shown = marks.SelectMany(m => copies.TryGetValue(m.Id, out var others) ? [m, .. others.Select(o => m with { Id = o })] : new[] { m })
+            .DistinctBy(m => m.Id).Select(m => MarkOf(music, m.Id, m.Kind, m.Played, m.ErrorPercent)).ToList();
         foreach (var mark in shown) drawn[mark.Id] = mark;
         // With the marks as you play off, they're kept all the same and shown when the run ends.
         if (Settings.LiveMarks && !Bare) await sheet.MarkLive(shown);

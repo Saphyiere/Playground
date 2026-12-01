@@ -261,7 +261,7 @@ app.MapGet("/keys/answer", async (bool? right, int? apart, StandInPlayer player)
 app.MapGet("/names/{id}", async (string id, string? which, string? say, PrimaStore store) =>
 {
     if (await store.GetMeiAsync(id) is not { } mei) return Results.NotFound();
-    var notes = NoteNames.Of(MeiReader.Read(mei)).Where(n => which switch
+    var notes = NoteNames.Of(MeiReader.Read(mei)).Where(n => !n.Doubled).Where(n => which switch
     {
         "all" => true,
         "ledgers1" => n.Ledgers >= 1,

@@ -355,6 +355,7 @@ public static class MeiWriter
                 xml.WriteStartElement("chord", Ns);
                 xml.WriteAttributeString("id", XmlNs, chord.Id);
                 WriteDuration(xml, Written(chord));
+                if (chord.Tones.All(t => t.Hidden)) xml.WriteAttributeString("visible", "false");
                 WriteNoteFlags(xml, chord);
                 foreach (var tone in chord.Tones.OrderBy(t => t.Pitch.Midi)) WriteNote(xml, tone, chord, key, accidentals, inChord: true, onTheLine);
                 xml.WriteEndElement();
@@ -371,6 +372,7 @@ public static class MeiWriter
         xml.WriteAttributeString("pname", printed.Step.ToString().ToLowerInvariant());
         xml.WriteAttributeString("oct", printed.Octave.ToString(CultureInfo.InvariantCulture));
         if (tone.Ottava != 0) xml.WriteAttributeString("oct.ges", tone.Pitch.Octave.ToString(CultureInfo.InvariantCulture));
+        if (tone.Hidden) xml.WriteAttributeString("visible", "false");
         if (onTheLine) xml.WriteAttributeString("loc", "0");
         if (!inChord)
         {

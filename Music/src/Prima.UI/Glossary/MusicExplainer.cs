@@ -18,6 +18,7 @@ public sealed class MusicExplainer(string mei, Score? read = null, params string
     private IReadOnlyList<KeyStretch>? keys;
     private IReadOnlyList<NamedNote>? notes;
     private Dictionary<string, NamedNote>? byId;
+    private HashSet<string>? hidden;
     private List<string>? measureIds;
 
     /// <summary>The music as a score; none where it can't be read as one (a rhythm alone, say).</summary>
@@ -83,6 +84,9 @@ public sealed class MusicExplainer(string mei, Score? read = null, params string
     /// </summary>
     public ExplainCard? Tapped(IReadOnlyList<SheetSymbol> near, Action<ExplainCard> show, KeyStretch? here = null)
     {
+        // A note the file hides isn't printed, nor what Verovio draws on it: there's nothing there to explain.
+        hidden ??= Score is { } read ? [.. read.Bars.SelectMany(b => b.Voices).SelectMany(v => v.Events.OfType<Notes>()).SelectMany(n => n.Tones).Where(t => t.Hidden).Select(t => t.Id)] : [];
+        near = [.. near.Where(s => !hidden.Contains(s.Kind == "note" ? s.Id : s.Within ?? ""))];
         if (near.Count == 0) return null;
 
         document ??= XDocument.Parse(mei);

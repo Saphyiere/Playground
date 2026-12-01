@@ -28,8 +28,9 @@ public sealed record LiveMark(string Id, LiveKind Kind, int? Played, double Erro
 /// A key goes to the nearest note of that key within the window (the scorer's: 40% of a beat, 0.12 to 0.30 s). With none of that
 /// key there, the nearest note not yet played is marked wrong, and stays wrong: the right key a moment later is taken as putting
 /// it right, so it isn't held against the next note, but the slip counts. A key around an ornament (a trill's, a mordent's, grace
-/// notes before a note) is part of it, and a key of a chord's note struck again is only extra. A note whose window passes with
-/// nothing played is missed. Times are the click's, asked for as each key comes (they settle once its audio is running), with the
+/// notes before a note) is part of it, and a key of a chord's note struck again is only extra. A key two voices or both hands
+/// share at one moment answers every copy of the note (marked as the one returned), and a slip on one is on each. A note whose
+/// window passes with nothing played is missed. Times are the click's, asked for as each key comes (they settle once its audio is running), with the
 /// timing calibration's offset taken off what's played. As the summary does, a right note's timing is judged with the run's lean
 /// taken off: its average so far, over the right notes before it, so a steady habit of playing a little early isn't marked
 /// early as you play and then in time after. A chord marked to be rolled is timed by its first key: the others follow it, each
@@ -91,7 +92,9 @@ public sealed class LiveJudge
         var right = near.Where(n => n.Slot.Note.Midi == midi).OrderBy(n => Math.Abs(n.Error)).FirstOrDefault();
         if (right.Slot is not null)
         {
-            open.Remove(right.Slot);
+            // A key two voices or both hands share at one moment is struck once: it answers every copy of the note, which the
+            // caller marks as this one.
+            open.RemoveAll(s => s == right.Slot || s.Note.Tick == right.Slot.Note.Tick && s.Note.Midi == midi);
             // A rolled chord's keys after its first take that one's timing.
             double raw = right.Error;
             if (rolled.Contains(right.Slot.Note.Id))
@@ -118,7 +121,7 @@ public sealed class LiveJudge
             .OrderBy(n => Math.Round(Math.Abs(n.Error) / (beatNs / 8))).ThenBy(n => Math.Abs(n.Slot.Note.Midi - midi)).FirstOrDefault();
         if (meant.Slot is null) return null;
 
-        meant.Slot.WrongKey = midi;
+        foreach (var slot in open.Where(s => s == meant.Slot || s.Note.Tick == meant.Slot.Note.Tick && s.Note.Midi == meant.Slot.Note.Midi)) slot.WrongKey = midi;
         return new LiveMark(meant.Slot.Note.Id, LiveKind.Wrong, midi, meant.Error / beatNs * 100);
     }
 

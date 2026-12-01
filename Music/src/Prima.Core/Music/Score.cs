@@ -56,6 +56,12 @@ public sealed record Tone(string Id, Spelled Pitch)
     /// <summary>Where its sharp, flat or natural comes from, as a piece's file prints it (<see cref="MeiReader"/>); plain otherwise.</summary>
     public Spelling Spelling { get; init; }
 
+    /// <summary>
+    /// Not printed: a note the file hides (MEI's visible="false"), for its playback alone (a grace note or an ornament written out
+    /// for the computer to play, a hidden voice's copy of a printed note). It isn't played, named or explained.
+    /// </summary>
+    public bool Hidden { get; init; }
+
     /// <summary>The note as printed, so its place on the staff: the pitch, moved back by the octave line it's under.</summary>
     public Spelled Written => Pitch with { Octave = Pitch.Octave - Ottava };
 }
@@ -286,8 +292,9 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
 
     /// <summary>
     /// The notes to play, in order: one per tone that starts sounding (a tie's later notes and grace notes aren't played again,
-    /// nor the second of a tremolo's two, which its first stands for), timed in ticks from the downbeat of the first full bar, so
-    /// a pickup's notes come before 0.
+    /// nor the second of a tremolo's two, which its first stands for, nor a note the file hides), timed in ticks from the downbeat
+    /// of the first full bar, so a pickup's notes come before 0. Two voices' notes on one key at one moment (or both hands') are
+    /// each here: one key struck answers them all (<see cref="Scoring.PassageScorer"/>).
     /// </summary>
     public IReadOnlyList<ExpectedNote> Expected()
     {
@@ -321,10 +328,10 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
                     // the whole of their time, its keys and the second's struck again until it ends.
                     if (notesEvent.Tremolo?.Kind == TremoloKind.Second) continue;
                     var turn = notesEvent.Tremolo?.Kind == TremoloKind.First && i + 1 < struck.Count && struck[i + 1].Tremolo?.Kind == TremoloKind.Second ? struck[i + 1] : null;
-                    IReadOnlyList<int> tremoloKeys = notesEvent.Tremolo is null ? [] : [.. notesEvent.Tones.Concat(turn?.Tones ?? []).Select(t => t.Pitch.Midi).Distinct()];
+                    IReadOnlyList<int> tremoloKeys = notesEvent.Tremolo is null ? [] : [.. notesEvent.Tones.Concat(turn?.Tones ?? []).Where(t => !t.Hidden).Select(t => t.Pitch.Midi).Distinct()];
                     var tick = barStart + notesEvent.Start;
                     var slur = slurs.FirstOrDefault(s => s.Voice == (voice.Staff, voice.Layer) && s.From <= tick && tick <= s.To).StartId;
-                    foreach (var tone in notesEvent.Tones.Where(t => !t.TiedFromPrevious))
+                    foreach (var tone in notesEvent.Tones.Where(t => !t.TiedFromPrevious && !t.Hidden))
                     {
                         // A tied note sounds for all its tied notes together.
                         var sounding = notesEvent.Length + (turn?.Length ?? 0) + (tone.TieToNext ? TiedLength(bar, voice, notesEvent, tone) : 0);
