@@ -198,6 +198,17 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
     public IReadOnlyList<(int Bar, int Staff, Clef Clef)> StaffClefs { get; init; } = [];
 
     /// <summary>
+    /// The staves that print a key signature of their own, other than the score's (<see cref="Key"/> and the bars' <see
+    /// cref="Bar.NewKey"/>, which are the top staff's): from a bar, as an index into <see cref="Bars"/>, that staff's own, or none
+    /// where it prints the score's again. Bartók's first Bagatelle has four flats under four sharps. A staff's notes are read in
+    /// the signature it prints.
+    /// </summary>
+    public IReadOnlyList<(int Bar, int Staff, Key? Key)> StaffKeys { get; init; } = [];
+
+    /// <summary>The key signature a staff prints of its own at a bar (an index into <see cref="Bars"/>), or none where it prints the score's.</summary>
+    public Key? StaffKey(int bar, int staff) => StaffKeys.LastOrDefault(k => k.Staff == staff && k.Bar <= bar).Key;
+
+    /// <summary>
     /// Every note's tones, each with the clef it's printed in and its bar's index: a staff's clef from the start (<see
     /// cref="StaffClefs"/>, else treble over bass) changed by its staff definitions and by any clef change at or before the note,
     /// in any of the staff's voices.
@@ -602,7 +613,24 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
         }
 
         var (firstBar, lastBar) = (taken[0].Bar.Number, taken[^1].Bar.Number);
-        return this with { Key = taken[0].Key, Meter = taken[0].Meter, Bars = bars, Marks = Within(Marks), FileMarks = Within(FileMarks) };
+        // What the staves' definitions set, and where the file states a key's mode, as from the excerpt's first bar.
+        var at = Bars.ToList().FindIndex(b => b.Number >= first && b.Number <= last);
+        var keyFrom = Enumerable.Range(0, at + 1).Last(i => i == 0 || Bars[i].NewKey is not null);
+        return this with
+        {
+            Key = taken[0].Key,
+            Meter = taken[0].Meter,
+            Bars = bars,
+            Marks = Within(Marks),
+            FileMarks = Within(FileMarks),
+            StaffClefs = From(StaffClefs),
+            StaffKeys = From(StaffKeys),
+            StatedModes = [.. StatedModes.Contains(keyFrom) ? [0] : Array.Empty<int>(), .. StatedModes.Where(i => i > at && i < at + taken.Count).Select(i => i - at)],
+        };
+
+        // Each staff's setting in force at the first bar, then those set within the excerpt, by its own bars.
+        List<(int Bar, int Staff, T Set)> From<T>(IReadOnlyList<(int Bar, int Staff, T Set)> sets) =>
+            [.. sets.Where(s => s.Bar <= at).GroupBy(s => s.Staff).Select(g => (0, g.Key, g.Last().Set)), .. sets.Where(s => s.Bar > at && s.Bar < at + taken.Count).Select(s => (s.Bar - at, s.Staff, s.Set))];
 
         // The marks on these bars; a span that runs in or out is cut at their edges, from or to the edge's note.
         List<Mark> Within(IEnumerable<Mark> source)

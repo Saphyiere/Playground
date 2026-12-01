@@ -8,14 +8,14 @@ namespace Prima.Core.Music;
 /// Reads MEI into a score: Prima's own (from <see cref="MeiWriter"/>) and the MEI Verovio makes from an imported MusicXML,
 /// Humdrum or ABC file, keeping every id. It reads bars in written order with their repeat signs and endings (which
 /// <see cref="Score.PlayOrder"/> follows), staves and layers, notes, chords and rests through beams, tuplets and grace groups,
-/// durations by value or by ticks, ties (as attributes or tie elements), accidentals as written or implied (by the key, by an
-/// earlier one in the bar, or marked as gestural), and key, metre and clef changes, a key's mode where the file says it
-/// (<see cref="Score.StatedModes"/>). A note under an 8va, 15ma or 8vb line is read
-/// at the octave it sounds (its oct.ges, which Verovio writes from MusicXML), keeping the one it's printed in as the tone's
-/// <see cref="Tone.Ottava"/>; the line itself Verovio engraves. A note without a pitch, like a drum part's, isn't played: it takes
-/// its time as an unseen rest, and the drum part's own marks aren't read. A piece's slurs, dynamics, hairpins, pedal
-/// marks and ornaments are read as its <see cref="Score.FileMarks"/>, for judging how it's played; Verovio engraves them from
-/// the MEI itself.
+/// durations by value or by ticks, ties (as attributes or tie elements), accidentals as written or implied (by the key signature
+/// the note's staff prints, by an earlier one in the bar, or marked as gestural), and key, metre and clef changes, a key's mode
+/// where the file says it (<see cref="Score.StatedModes"/>), and a staff's own key signature (<see cref="Score.StaffKeys"/>). A
+/// note under an 8va, 15ma or 8vb line is read at the octave it sounds (its oct.ges, which Verovio writes from MusicXML),
+/// keeping the one it's printed in as the tone's <see cref="Tone.Ottava"/>; the line itself Verovio engraves. A note without a
+/// pitch, like a drum part's, isn't played: it takes its time as an unseen rest, and the drum part's own marks aren't read. A
+/// piece's slurs, dynamics, hairpins, pedal marks and ornaments are read as its <see cref="Score.FileMarks"/>, for judging how
+/// it's played; Verovio engraves them from the MEI itself.
 /// </summary>
 public static class MeiReader
 {
@@ -28,8 +28,21 @@ public static class MeiReader
         var score = document.Descendants(Mei + "score").First();
         var title = document.Descendants(Mei + "title").FirstOrDefault()?.Value.Trim();
         var firstDef = score.Element(Mei + "scoreDef");
-        var opening = ReadKey(firstDef);
+        // The score's key is its definition's own, or else its top staff's.
+        var topStaff = (int?)firstDef?.Descendants(Mei + "staffDef").FirstOrDefault()?.Attribute("n") ?? 1;
+        var opening = ReadKey(firstDef, topStaff, opening: true);
         var key = opening?.Key ?? new Key(0);
+        // Each staff's notes are read in the key signature it prints, as Verovio engraves it and MeiTranspose moves it: its own,
+        // where its staff definition gives one, or else the one the score's definition gives every staff, or none. That can be
+        // another than the score's: Bartók's first Bagatelle has four flats under four sharps, and one Ave Maria's left hand
+        // has no signature, its flats written out, under two flats.
+        var staffNumbers = firstDef?.Descendants(Mei + "staffDef").Select(s => (int?)s.Attribute("n")).OfType<int>().ToHashSet() ?? [];
+        Key? everyStaff = KeyIn(firstDef)?.Key;
+        var ownKeys = new Dictionary<int, Key>();
+        foreach (var (staff, own) in StaffKeys(firstDef)) ownKeys[staff] = own;
+        // Where a staff's signature differs from the score's, from which bar, and none where it's the score's again.
+        var staffKeys = new List<(int Bar, int Staff, Key? Key)>();
+        var differing = new Dictionary<int, Key?>();
         var meter = ReadMeter(firstDef) ?? new Meter(4, 4);
         var ppq = Ppq(firstDef) ?? 0;
         var (startKey, startMeter) = (key, meter);
@@ -64,10 +77,27 @@ public static class MeiReader
             if (element.Name == Mei + "scoreDef")
             {
                 staffClefs.AddRange(StaffClefs(element).Select(c => (bars.Count, c.Staff, c.Clef)));
-                if (ReadKey(element) is { } k) (newKey, key, newStated) = (k.Key, k.Key, k.Stated);
+                if (ReadKey(element, topStaff) is { } k) (newKey, key, newStated) = (k.Key, k.Key, k.Stated);
+                // A key for the whole score is every staff's, but where a staff gives its own with it.
+                if (KeyIn(element) is { } all)
+                {
+                    everyStaff = all.Key;
+                    ownKeys.Clear();
+                }
+                foreach (var (staff, own) in StaffKeys(element)) ownKeys[staff] = own;
+                staffNumbers.UnionWith(element.Descendants(Mei + "staffDef").Select(s => (int?)s.Attribute("n")).OfType<int>());
                 if (ReadMeter(element) is { } m) newMeter = meter = m;
                 ppq = Ppq(element) ?? ppq;
                 continue;
+            }
+
+            foreach (var staff in staffNumbers)
+            {
+                var printed = ownKeys.TryGetValue(staff, out var own) ? own : everyStaff ?? new Key(0);
+                Key? apart = printed.Fifths != key.Fifths ? printed : null;
+                if (apart?.Fifths == differing.GetValueOrDefault(staff)?.Fifths) continue;
+                staffKeys.Add((bars.Count, staff, apart));
+                differing[staff] = apart;
             }
 
             var voices = new List<Voice>();
@@ -78,7 +108,7 @@ public static class MeiReader
                 var accidentals = new Dictionary<(Step, int), int>();
                 foreach (var layer in staff.Elements(Mei + "layer"))
                 {
-                    var reader = new LayerReader(key, ppq, accidentals, tied, fingers);
+                    var reader = new LayerReader(ownKeys.TryGetValue(staffNumber, out var own) ? own : everyStaff ?? new Key(0), ppq, accidentals, tied, fingers);
                     reader.ReadChildren(layer, 1, 1);
                     voices.Add(new Voice(staffNumber, reader.Events, (int?)layer.Attribute("n") ?? 1));
                     length = Math.Max(length, reader.Tick);
@@ -185,7 +215,7 @@ public static class MeiReader
             }
         }
 
-        return new Score(startKey, startMeter, bars) { Title = string.IsNullOrEmpty(title) ? null : title, RhythmOnly = staffCount == 1, FileMarks = fileMarks, StatedModes = stated, StaffClefs = staffClefs };
+        return new Score(startKey, startMeter, bars) { Title = string.IsNullOrEmpty(title) ? null : title, RhythmOnly = staffCount == 1, FileMarks = fileMarks, StatedModes = stated, StaffClefs = staffClefs, StaffKeys = staffKeys };
     }
 
     /// <summary>The MEI with its bars numbered as <see cref="Read"/> numbers them, so the bar numbers printed are the ones Prima says.</summary>
@@ -232,21 +262,39 @@ public static class MeiReader
 
     private static int? Ppq(XElement? def) => (int?)def?.Attribute("ppq") ?? (int?)def?.Descendants(Mei + "staffDef").FirstOrDefault()?.Attribute("ppq");
 
-    // A key signature, and its mode where the file says it (key.mode, or the keySig's own mode, as Verovio writes MusicXML's
-    // <mode>): minor, or major otherwise. The signature is MEI 4's key.sig, MEI 5's keysig (the Open Hymnal's hymns), or a keySig.
-    private static (Key Key, bool Stated)? ReadKey(XElement? def)
+    // A scoreDef's key for the score: its own, which every staff prints, or else its top staff's (a lower staff's own is that
+    // staff's alone, StaffKeys); at the opening, failing those, the first staff's that has one.
+    private static (Key Key, bool Stated)? ReadKey(XElement? def, int topStaff, bool opening = false)
     {
-        static string? Sig(XElement? e) => (string?)e?.Attribute("key.sig") ?? (string?)e?.Attribute("keysig");
-        var sig = Sig(def) ?? (string?)def?.Descendants(Mei + "keySig").FirstOrDefault()?.Attribute("sig") ?? Sig(def?.Descendants(Mei + "staffDef").FirstOrDefault());
+        var staves = def?.Descendants(Mei + "staffDef").ToList() ?? [];
+        return KeyIn(def) ?? KeyIn(staves.FirstOrDefault(s => (int?)s.Attribute("n") == topStaff))
+            ?? (opening ? staves.Select(KeyIn).FirstOrDefault(k => k is not null) : null);
+    }
+
+    // The key signatures a scoreDef's staff definitions give their own staves, by staff.
+    private static IEnumerable<(int Staff, Key Key)> StaffKeys(XElement? def)
+    {
+        foreach (var staff in def?.Descendants(Mei + "staffDef") ?? [])
+        {
+            if ((int?)staff.Attribute("n") is { } n && KeyIn(staff) is { } own) yield return (n, own.Key);
+        }
+    }
+
+    // The key signature an element gives (a scoreDef every staff, a staffDef its own staff): MEI 4's key.sig, MEI 5's keysig (as
+    // the Open Hymnal's hymns have it), or a keySig in it, with its mode where the file says it (key.mode, or the keySig's own
+    // mode, as Verovio writes MusicXML's <mode>): minor, or major otherwise. A "mixed" signature, of single accidentals, isn't read.
+    private static (Key Key, bool Stated)? KeyIn(XElement? element)
+    {
+        var keySig = element?.Element(Mei + "keySig");
+        var sig = (string?)element?.Attribute("key.sig") ?? (string?)element?.Attribute("keysig") ?? (string?)keySig?.Attribute("sig");
         if (sig is null) return null;
 
-        var mode = (string?)def?.Attribute("key.mode") ?? (string?)def?.Descendants(Mei + "keySig").FirstOrDefault(k => k.Attribute("mode") is not null)?.Attribute("mode")
-            ?? (string?)def?.Descendants(Mei + "staffDef").FirstOrDefault(s => s.Attribute("key.mode") is not null)?.Attribute("key.mode");
-        var (minor, stated) = (mode == "minor", mode is "major" or "minor");
-        if (sig is "0" or "") return (new Key(0, minor), stated);
-
-        var count = int.Parse(sig[..^1], CultureInfo.InvariantCulture);
-        return (new Key(sig.EndsWith('f') ? -count : count, minor), stated);
+        var mode = (string?)element!.Attribute("key.mode") ?? (string?)keySig?.Attribute("mode");
+        var minor = mode == "minor";
+        if (sig is "0" or "") return (new Key(0, minor), mode is "major" or "minor");
+        return sig.Length > 1 && sig[^1] is 's' or 'f' && int.TryParse(sig[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var count) && count <= 7
+            ? (new Key(sig[^1] == 'f' ? -count : count, minor), mode is "major" or "minor")
+            : null;
     }
 
     // The clefs a scoreDef's staff definitions set, by staff: clef.shape, or a clef element in the staffDef. F is the bass clef;

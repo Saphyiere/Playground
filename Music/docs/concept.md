@@ -71,7 +71,7 @@ least 44 px each way, the nearest winning; a beam's, a slur's or a hairpin's box
 it comes first), and where several things are as near the card asks which; a chord's notes as near as each other are named
 together. A note says the key it plays ("F♯5"), where it's printed, and why it's sharp or flat (the key signature, its own
 sign, or one earlier in the bar, which lasts to the bar line); a key signature says its sharps or flats and the key the music
-is in. **More about it** opens the glossary's entry in place, its picture engraved. A small panel by the key says what to do,
+is in, or, on a staff that prints one of its own, that only that staff has it. **More about it** opens the glossary's entry in place, its picture engraved. A small panel by the key says what to do,
 with the screen's own lines: on a piece its **key** where the music is ("E major · 4 sharps, F♯ C♯ G♯ D♯. It ends on E."; "D
 major or B minor" where nothing says which; a key its signature doesn't write says so, as Bach's French Suite in C minor,
 written with two flats), and **Note names**: **Off**, the **hard ones**, or **All**, kept for every piece. Each name is over
@@ -952,7 +952,8 @@ the next time it starts, as of when it happened.
 - A note counts if its pitch is right and it lands within a timing window around its place. The research used ±0.25 s; here the
   window scales with tempo.
 - Its pitch is the key it sounds: under an 8va, 15ma or 8vb line, an octave or two from where it's printed (a piece's file gives
-  both). A wrong key shows beside the printed note as far from it as the keys are apart, both named as they sound, and a tapped
+  both), and sharp or flat by the key signature its own staff prints, which can be another than the staff above's (Bartók's
+  first Bagatelle has four flats under four sharps; a staff that prints none has none). A wrong key shows beside the printed note as far from it as the keys are apart, both named as they sound, and a tapped
   note is named by its key and placed where it's printed. Levels read the print, so a passage under an 8va line has the ledger
   lines it's printed with.
 - Timing is a share of the beat: under about 5% is in time, 5–10% is audible, over 10% is off. These bands are the research's

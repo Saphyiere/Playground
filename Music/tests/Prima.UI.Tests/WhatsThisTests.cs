@@ -146,6 +146,43 @@ public class WhatsThisTests
     }
 
     [Fact]
+    public async Task AStaffWithASignatureOfItsOwnIsSaidByIt()
+    {
+        // Four sharps over four flats, as Bartók's first Bagatelle prints them: the left hand's notes and its key signature are
+        // said by its own.
+        await using var host = new ComponentHost();
+        const string mei = """
+            <mei xmlns="http://www.music-encoding.org/ns/mei"><music><body><mdiv><score><scoreDef meter.count="4" meter.unit="4"><staffGrp>
+            <staffDef n="1" lines="5" clef.shape="G" clef.line="2"><keySig sig="4s" mode="minor"/></staffDef>
+            <staffDef n="2" lines="5" clef.shape="F" clef.line="4"><keySig sig="4f" mode="minor"/></staffDef></staffGrp></scoreDef>
+            <section><measure xml:id="m1" n="1"><staff xml:id="m1s1" n="1"><layer n="1"><note xml:id="g5" pname="g" oct="5" dur="1"/></layer></staff>
+            <staff xml:id="m1s2" n="2"><layer n="1"><note xml:id="b2" pname="b" oct="2" dur="1"/></layer></staff></measure></section></score></mdiv></body></music></mei>
+            """;
+        var view = host.Context.Render(b =>
+        {
+            b.OpenComponent<WhatsThisLayer>(0);
+            b.CloseComponent();
+            b.OpenComponent<Sheet>(1);
+            b.AddAttribute(2, nameof(Sheet.Mei), mei);
+            b.CloseComponent();
+        });
+        await view.InvokeAsync(() => host.Context.Services.GetRequiredService<WhatsThis>().SetAsync(true));
+        Task TapMusic(SheetSymbol symbol) => view.InvokeAsync(() => view.FindComponent<Sheet>().Instance.SymbolsTapped([symbol]));
+
+        await TapMusic(new SheetSymbol("b2", "note", null));
+        view.WaitForAssertion(() => Assert.Equal("B♭2", view.Find(".explain-card-name").TextContent.Trim()));
+        Assert.Contains("It's flat by the key signature: 4 flats, B♭ E♭ A♭ D♭.", view.FindAll(".explain-card p").Select(p => p.TextContent.Trim()));
+        await TapMusic(new SheetSymbol("ks2", "keySig", "m1") { Staff = "m1s2" });
+        view.WaitForAssertion(() => Assert.Equal("Key signature: 4 flats", view.Find(".explain-card-name").TextContent.Trim()));
+        Assert.Equal(["B♭ E♭ A♭ D♭: every B, E, A and D is played flat, in every octave, unless a note is marked otherwise.", "Only this staff has it: the top staff has 4 sharps."],
+            view.FindAll(".explain-card p").Select(p => p.TextContent.Trim()));
+        // The top staff's is the music's.
+        await TapMusic(new SheetSymbol("ks1", "keySig", "m1") { Staff = "m1s1" });
+        view.WaitForAssertion(() => Assert.Equal("Key signature: 4 sharps", view.Find(".explain-card-name").TextContent.Trim()));
+        Assert.Contains("The music here is in C♯ minor.", view.FindAll(".explain-card p").Select(p => p.TextContent.Trim()));
+    }
+
+    [Fact]
     public async Task ATapOnAControlSaysWhatItDoesAndLeavingTheScreenTurnsItOff()
     {
         await using var host = new ComponentHost();

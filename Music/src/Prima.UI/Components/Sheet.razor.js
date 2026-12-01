@@ -1503,6 +1503,7 @@ function explainAt(element, state, x, y) {
         id: symbol.dataset.id ?? "",
         kind: kindOf(symbol),
         within: symbol.parentElement?.closest(".sheet-music .note[data-id], .sheet-music .chord[data-id], .sheet-music .measure[data-id]")?.dataset.id ?? null,
+        staff: symbol.closest(".sheet-music .measure > .staff[data-id]")?.dataset.id ?? null,
         away,
         left: r.left, top: r.top, right: r.right, bottom: r.bottom,
     }));

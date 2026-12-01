@@ -31,6 +31,9 @@ public sealed record NamedNote(string Id, int Bar, int Staff, Spelled Plays, Cle
 {
     /// <summary>The note's name without its octave: "F♯".</summary>
     public string Letter => Plays.Step + Plays.Alter switch { 2 => "𝄪", 1 => "♯", -1 => "♭", -2 => "𝄫", _ => "" };
+
+    /// <summary>The key signature its staff prints there: the score's, or the staff's own (<see cref="Score.StaffKeys"/>).</summary>
+    public Key Signature { get; init; } = new(0);
 }
 
 /// <summary>
@@ -59,7 +62,7 @@ public static class NoteNames
                     Spelling.Carried or Spelling.Tied => Hard.Carried,
                     _ => Hard.None,
                 };
-            named.Add(new NamedNote(tone.Id, bar, staff, tone.Pitch, clef, ledgers, hard));
+            named.Add(new NamedNote(tone.Id, bar, staff, tone.Pitch, clef, ledgers, hard) { Signature = score.StaffKey(bar, staff) ?? keys[bar] });
         }
         return named;
     }
@@ -67,14 +70,14 @@ public static class NoteNames
     /// <summary>
     /// Whether a note is one of "the hard ones" to read: two or more ledger lines from its staff (middle C's one is learnt early),
     /// under an octave line, a sharp or flat carried through the bar or over a tie, a key signature's sharp or flat where the
-    /// signature has three or more (<paramref name="fifths"/>, the signature in force), or a double sharp or flat. Its own
-    /// single sharp, flat or natural is printed right in front of it, and isn't. Over the bundle and the owner's collection, that
-    /// names about one note in seven of a piece (half of a piece in five sharps).
+    /// signature (its staff's, <see cref="NamedNote.Signature"/>) has three or more, or a double sharp or flat. Its own single
+    /// sharp, flat or natural is printed right in front of it, and isn't. Over the bundle and the owner's collection, that names
+    /// about one note in seven of a piece (half of a piece in five sharps).
     /// </summary>
-    public static bool IsHard(NamedNote note, int fifths) =>
+    public static bool IsHard(NamedNote note) =>
         note.Ledgers >= 2
         || (note.Hard & (Hard.OctaveLine | Hard.Carried)) != 0
-        || note.Hard.HasFlag(Hard.Signature) && Math.Abs(fifths) >= 3
+        || note.Hard.HasFlag(Hard.Signature) && Math.Abs(note.Signature.Fifths) >= 3
         || Math.Abs(note.Plays.Alter) == 2;
 
     /// <summary>

@@ -97,11 +97,11 @@ public class NoteNamesTests
         var doubled = Note(new Spelled(Step.F, 2, 5), 0, Hard.Accidental);
 
         // Middle C's one ledger line isn't hard; two, or an 8va, is, and says its octave.
-        Assert.Equal((false, "C"), (NoteNames.IsHard(middleC, 0), NoteNames.Label(middleC)));
-        Assert.Equal((true, "C7"), (NoteNames.IsHard(high, 0), NoteNames.Label(high)));
+        Assert.Equal((false, "C"), (NoteNames.IsHard(middleC), NoteNames.Label(middleC)));
+        Assert.Equal((true, "C7"), (NoteNames.IsHard(high), NoteNames.Label(high)));
         // The signature's sharp is hard with three or more; a sharp printed beside the note isn't, one carried through the bar is.
-        Assert.Equal((false, true, "F♯"), (NoteNames.IsHard(fSharp, 2), NoteNames.IsHard(fSharp, 4), NoteNames.Label(fSharp)));
-        Assert.Equal((false, true, true), (NoteNames.IsHard(written, 0), NoteNames.IsHard(carried, 0), NoteNames.IsHard(doubled, 0)));
+        Assert.Equal((false, true, "F♯"), (NoteNames.IsHard(fSharp with { Signature = new Key(2) }), NoteNames.IsHard(fSharp with { Signature = new Key(4) }), NoteNames.Label(fSharp)));
+        Assert.Equal((false, true, true), (NoteNames.IsHard(written), NoteNames.IsHard(carried), NoteNames.IsHard(doubled)));
         Assert.Equal("F𝄪", NoteNames.Label(doubled));
     }
 
@@ -121,5 +121,55 @@ public class NoteNamesTests
         Assert.Equal((Clef.Treble, 0), (named["c"].Clef, named["c"].Ledgers));
         Assert.Equal((Clef.Bass, 1), (named["d"].Clef, named["d"].Ledgers));
         Assert.Equal((Clef.Bass, 2), (named["e"].Clef, named["e"].Ledgers));
+    }
+
+    [Fact]
+    public void EachStaffIsReadInTheSignatureItPrints()
+    {
+        // Four sharps over four flats, as Bartók's first Bagatelle: the right hand's F is F♯, the left hand's B is B♭ and its F is
+        // F. A key for the whole score after it is every staff's: one sharp, so the left hand's F is F♯ and its B is B.
+        var mei = Mei("", """<staffDef n="1" lines="5" clef.shape="G" clef.line="2"><keySig sig="4s" mode="minor"/></staffDef><staffDef n="2" lines="5" clef.shape="F" clef.line="4"><keySig sig="4f" mode="minor"/></staffDef>""", """
+            <measure n="1"><staff n="1"><layer n="1"><note xml:id="a" pname="f" oct="5" dur="1"/></layer></staff>
+            <staff n="2"><layer n="1"><note xml:id="b" pname="b" oct="2" dur="2"/><note xml:id="c" pname="f" oct="3" dur="2"/></layer></staff></measure>
+            <scoreDef><keySig sig="1s"/></scoreDef>
+            <measure n="2"><staff n="1"><layer n="1"><note xml:id="d" pname="f" oct="5" dur="1"/></layer></staff>
+            <staff n="2"><layer n="1"><note xml:id="e" pname="b" oct="2" dur="2"/><note xml:id="f" pname="f" oct="3" dur="2"/></layer></staff></measure>
+            """);
+        var score = MeiReader.Read(mei);
+        var named = NoteNames.Of(score).ToDictionary(n => n.Id);
+
+        Assert.Equal((new Spelled(Step.F, 1, 5), 4, Hard.Signature), (named["a"].Plays, named["a"].Signature.Fifths, named["a"].Hard));
+        Assert.Equal((new Spelled(Step.B, -1, 2), -4, Hard.Signature), (named["b"].Plays, named["b"].Signature.Fifths, named["b"].Hard));
+        Assert.Equal((new Spelled(Step.F, 0, 3), -4, Hard.None), (named["c"].Plays, named["c"].Signature.Fifths, named["c"].Hard));
+        // The score's key is the top staff's; the left hand's is its own until the key for every staff.
+        Assert.Equal(new Key(4, Minor: true), score.Key);
+        Assert.Equal((null, new Key(-4, Minor: true), null), (score.StaffKey(0, 1), score.StaffKey(0, 2), score.StaffKey(1, 2)));
+        Assert.Equal(1, score.Bars[1].NewKey?.Fifths);
+        Assert.Equal((new Spelled(Step.F, 1, 3), new Spelled(Step.B, 0, 2), 1), (named["f"].Plays, named["e"].Plays, named["f"].Signature.Fifths));
+        // Four flats are as hard to read as four sharps.
+        Assert.True(NoteNames.IsHard(named["b"]));
+        // An excerpt of the first bar keeps the left hand's own.
+        Assert.Equal(-4, score.Excerpt(1, 1).StaffKey(0, 2)?.Fifths);
+    }
+
+    [Fact]
+    public void AStaffWithoutASignaturePrintsNone()
+    {
+        // Two flats in the right hand and none in the left, its flats written out (an Ave Maria's): the left hand's unmarked B is
+        // B, the right hand's B♭. A key change on the left hand's staff alone is its own, and leaves the score's key as it was.
+        var mei = Mei("", """<staffDef n="1" lines="5" clef.shape="G" clef.line="2"><keySig sig="2f"/></staffDef><staffDef n="2" lines="5" clef.shape="F" clef.line="4"/>""", """
+            <measure n="1"><staff n="1"><layer n="1"><note xml:id="a" pname="b" oct="4" dur="1"/></layer></staff>
+            <staff n="2"><layer n="1"><note xml:id="b" pname="b" oct="2" dur="1"/></layer></staff></measure>
+            <scoreDef><staffGrp><staffDef n="2"><keySig sig="2s"/></staffDef></staffGrp></scoreDef>
+            <measure n="2"><staff n="1"><layer n="1"><note xml:id="c" pname="f" oct="5" dur="1"/></layer></staff>
+            <staff n="2"><layer n="1"><note xml:id="d" pname="f" oct="3" dur="1"/></layer></staff></measure>
+            """);
+        var score = MeiReader.Read(mei);
+        var named = NoteNames.Of(score).ToDictionary(n => n.Id);
+
+        Assert.Equal((new Spelled(Step.B, -1, 4), new Spelled(Step.B, 0, 2)), (named["a"].Plays, named["b"].Plays));
+        Assert.Equal((-2, 0, 2), (score.Key.Fifths, score.StaffKey(0, 2)?.Fifths, score.StaffKey(1, 2)?.Fifths));
+        Assert.Null(score.Bars[1].NewKey);
+        Assert.Equal((new Spelled(Step.F, 0, 5), new Spelled(Step.F, 1, 3)), (named["c"].Plays, named["d"].Plays));
     }
 }

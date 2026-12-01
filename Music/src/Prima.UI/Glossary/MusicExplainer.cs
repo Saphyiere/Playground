@@ -115,12 +115,18 @@ public sealed class MusicExplainer(string mei, Score? read = null, params string
         var entry = GlossaryLookup.Find(document, symbol);
         if (symbol.Kind == "keySig" && (BarOf(symbol.Within) is { } bar ? KeyAt(bar) : here ?? KeyAt(0)) is { } key)
         {
-            var letters = key.Signature.Accidentals.Select(a => a.Step.ToString()).ToList();
-            List<string> lines = key.Fifths == 0
+            // A staff can print a signature of its own, other than the music's (the top staff's): Bartók's first Bagatelle has
+            // four flats under four sharps.
+            var own = BarOf(symbol.Within) is { } at && StaffOf(symbol.Staff) is { } staff ? Score?.StaffKey(at, staff) : null;
+            var signature = own ?? key.Signature;
+            var letters = signature.Accidentals.Select(a => a.Step.ToString()).ToList();
+            List<string> lines = signature.Fifths == 0
                 ? ["No sharps or flats: the white keys, unless a note is marked."]
-                : [$"{string.Join(" ", key.Signature.Accidentals.Select(a => Letter(a.Step, a.Alter)))}: every {string.Join(", ", letters.SkipLast(1))}{(letters.Count > 1 ? " and " : "")}{letters[^1]} is played {(key.Fifths > 0 ? "sharp" : "flat")}, in every octave, unless a note is marked otherwise."];
-            lines.Add($"The music here is in {KeyName(key)}.{(key.Sure ? "" : " It doesn't say which.")}");
-            return new ExplainCard($"Key signature: {(key.Fifths == 0 ? "No sharps or flats" : Count(key.Signature))}", lines, left, top, right, bottom) { EntryId = entry?.Id ?? "key-signature" };
+                : [$"{string.Join(" ", signature.Accidentals.Select(a => Letter(a.Step, a.Alter)))}: every {string.Join(", ", letters.SkipLast(1))}{(letters.Count > 1 ? " and " : "")}{letters[^1]} is played {(signature.Fifths > 0 ? "sharp" : "flat")}, in every octave, unless a note is marked otherwise."];
+            lines.Add(own is null
+                ? $"The music here is in {KeyName(key)}.{(key.Sure ? "" : " It doesn't say which.")}"
+                : $"Only this staff has it: the top staff has {(key.Fifths == 0 ? "no sharps or flats" : Count(key.Signature))}.");
+            return new ExplainCard($"Key signature: {(signature.Fifths == 0 ? "No sharps or flats" : Count(signature))}", lines, left, top, right, bottom) { EntryId = entry?.Id ?? "key-signature" };
         }
         var noteId = symbol.Kind == "note" ? symbol.Id : symbol.Kind is "accid" or "artic" or "dots" or "fing" ? symbol.Within : null;
         if (noteId is not null && NoteSaid(noteId) is { } said)
@@ -142,6 +148,10 @@ public sealed class MusicExplainer(string mei, Score? read = null, params string
         var index = measureIds.IndexOf(id);
         return index < 0 ? null : index;
     }
+
+    // A staff by the MEI id of its part of a bar: its number.
+    private int? StaffOf(string? id) => id is null ? null
+        : (int?)(document ??= XDocument.Parse(mei)).Descendants().FirstOrDefault(e => e.Name.LocalName == "staff" && (string?)e.Attribute(XNamespace.Xml + "id") == id)?.Attribute("n");
 
     // The chord by its id, where it is one.
     private Notes? ChordOf(string id) => Score?.Bars.SelectMany(b => b.Voices).SelectMany(v => v.Events.OfType<Notes>()).FirstOrDefault(n => n.Id == id && n.Tones.Count > 1);
@@ -169,7 +179,7 @@ public sealed class MusicExplainer(string mei, Score? read = null, params string
         var lines = new List<string>();
         if (place is not null) lines.Add(char.ToUpperInvariant(place[0]) + place[1..]);
         var sign = note.Plays.Alter switch { 2 => "double sharp", 1 => "sharp", -1 => "flat", -2 => "double flat", _ => "natural" };
-        if (note.Hard.HasFlag(Hard.Signature) && KeyAt(note.Bar) is { } key) lines.Add($"It's {sign} by the key signature: {key.Signature.Signature}.");
+        if (note.Hard.HasFlag(Hard.Signature)) lines.Add($"It's {sign} by the key signature: {note.Signature.Signature}.");
         else if (note.Hard.HasFlag(Hard.Carried)) lines.Add($"It's {sign} by the sign before it in the bar, which lasts to the bar line.");
         else if (note.Hard.HasFlag(Hard.Accidental)) lines.Add($"It's {sign} by its own sign.");
         return (note.Plays.ToString(), lines);

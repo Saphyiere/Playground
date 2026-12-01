@@ -9,6 +9,9 @@ namespace Prima.UI.Components;
 /// </summary>
 public sealed record SheetSymbol(string Id, string Kind, string? Within)
 {
+    /// <summary>The MEI id of the staff it's printed on, in its bar, where it's on one: a key signature is that staff's.</summary>
+    public string? Staff { get; init; }
+
     public double Away { get; init; }
 
     public double Left { get; init; }

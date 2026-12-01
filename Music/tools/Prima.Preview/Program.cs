@@ -261,16 +261,14 @@ app.MapGet("/keys/answer", async (bool? right, int? apart, StandInPlayer player)
 app.MapGet("/names/{id}", async (string id, string? which, string? say, PrimaStore store) =>
 {
     if (await store.GetMeiAsync(id) is not { } mei) return Results.NotFound();
-    var score = MeiReader.Read(mei);
-    var fifths = score.WithSignatures().Select(s => s.Key.Fifths).ToList();
-    var notes = NoteNames.Of(score).Where(n => which switch
+    var notes = NoteNames.Of(MeiReader.Read(mei)).Where(n => which switch
     {
         "all" => true,
         "ledgers1" => n.Ledgers >= 1,
         "ledgers2" => n.Ledgers >= 2,
         "ledgers3" => n.Ledgers >= 3,
         "signature" => n.Hard.HasFlag(Hard.Signature),
-        _ => NoteNames.IsHard(n, fifths[n.Bar]),
+        _ => NoteNames.IsHard(n),
     });
     return Results.Json(notes.Select(n => new[] { n.Id, say switch { "letters" => n.Letter, "octaves" => $"{n.Letter}{n.Plays.Octave}", _ => NoteNames.Label(n) } }));
 });

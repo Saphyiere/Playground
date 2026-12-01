@@ -45,8 +45,7 @@ public partial class Piece
         if (choice is not ("hard" or "all") || score is null || Pdf || Explainer is not { } music) return null;
         if (labelled is { } made && made.Choice == choice) return made.Labels;
 
-        var fifths = score.WithSignatures().Select(s => s.Key.Fifths).ToList();
-        List<NoteLabel> labels = [.. music.Notes.Where(n => choice == "all" || NoteNames.IsHard(n, fifths[n.Bar])).Select(n => new NoteLabel(n.Id, NoteNames.Label(n)))];
+        List<NoteLabel> labels = [.. music.Notes.Where(n => choice == "all" || NoteNames.IsHard(n)).Select(n => new NoteLabel(n.Id, NoteNames.Label(n)))];
         labelled = (choice, labels);
         return labels;
     }
