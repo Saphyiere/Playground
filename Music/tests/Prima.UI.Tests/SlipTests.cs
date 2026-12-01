@@ -74,14 +74,13 @@ public class SlipTests
         await Play(view, piano, clock, first, 9, wrong: 8);
 
         // The run stops there: what was played up to the slip is the part, as a run stopped at bar 3, and nothing has finished.
-        view.WaitForAssertion(() => Assert.Single(parts));
+        await Until(() => parts.Count == 1);
         var part = parts[0];
         Assert.Equal((3, true, true), (part.Bar, part.Stopped, part.Slipped));
         Assert.Equal((8, 9), (part.InTime!.Right, part.InTime.Expected));
         Assert.Contains(part.Marks, m => m is { Id: "b3a", Kind: "wrong" });
         // Counted in again from bar 2, the same go: the marks so far stay on the music.
-        view.WaitForAssertion(() => Assert.NotSame(first, registry.Current));
-        var second = registry.Current!;
+        var second = await Next(registry, first);
         Assert.Equal(12, second.Expected.Count);
         Assert.Equal(clears, host.Browser.Marks.Count(m => m == "clearMarks"));
         Assert.Empty(finished);
@@ -117,9 +116,9 @@ public class SlipTests
         await view.InvokeAsync(() => view.Instance.Start());
         var run = host.Context.Services.GetRequiredService<SessionRegistry>().Current!;
         await Play(view, piano, clock, run, 6, wrong: 5);
-        view.WaitForAssertion(() => Assert.Single(parts));
+        await Until(() => parts.Count == 1);
         // The bar still says a run plays, through the moment's pause.
-        Assert.Contains(view.FindAll(".play-bar button"), b => b.TextContent.Trim() == "Stop");
+        view.WaitForAssertion(() => Assert.Contains(view.FindAll(".play-bar button"), b => b.TextContent.Trim() == "Stop"));
 
         await view.InvokeAsync(view.Instance.StopAndSaveAsync).WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         await Until(() => finished.Count == 1);
@@ -154,13 +153,13 @@ public class SlipTests
         await view.InvokeAsync(() => bar.Instance.Start());
         var first = registry.Current!;
         await Play(bar, piano, clock, first, 9, wrong: 8);
-        // A moment later it counts in again from bar 2, and plays on to the end.
-        view.WaitForAssertion(() => Assert.NotSame(first, registry.Current), TimeSpan.FromSeconds(10));
-        var second = registry.Current!;
+        // A moment later it counts in again from bar 2, and plays on to the end. Waited for by the run itself: the page isn't drawn
+        // again as the new run starts, and a wait that checks only as it's drawn waited on whatever else happened to draw it.
+        var second = await Next(registry, first);
         Assert.Equal(12, second.Expected.Count);
         await Play(bar, piano, clock, second, 12);
         clock.NowNs = second.TimeAt(second.Expected.Max(e => e.Beat + e.Beats) + 2);
-        view.WaitForAssertion(() => Assert.False(bar.Instance.Running));
+        await Until(() => !bar.Instance.Running);
 
         // One run, from bar 1 to the end, with the slip in bar 3; the piece still starts from bar 1.
         List<PieceRun> runs = [];
