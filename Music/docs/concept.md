@@ -1245,26 +1245,27 @@ Prima writes each one's notes itself, in the key and for the hands you choose.
 | Pedal | The pedal by itself, and changed on each chord |
 | Ways to practice anything | Slow enough to be right, hands separately then together, small sections, fixing a mistake at once, the metronome ladder, mixing things up, sleeping on it, recording yourself, the hard bit first, when to stop |
 
-There are four kinds. One **played at the piano** (47 of them, and Hanon's sixty studies) **is a piece** (the owner, 3
-December 2026: "exercises ARE pieces ... playing pieces and playing exercises should be THE EXACT SAME THING"): a score file
-in the library, stored as the Library's pieces are and opened on a piece's page (`library/exercise-…`), so it has whatever a
-piece has and nothing else: Practice and Play through, a bar tapped to loop, the pen, What's this, another key (More's Key, as
-for any piece), When I slip, the review, its practice history. What comes to pieces comes to it by itself. Each is written in
-its first key with both hands' parts, at the tempo it starts at; where it's played in minor keys, its minor form is a piece of
-its own, and so is each of a family's variations other than its usual one, all of an exercise's filed under its name as their
-work. A piece's **About** lists the other pieces of its work (**In this work**: a collection's other movements, an exercise's
-other forms, Hanon's other studies), and an exercise's About has its words too: what you do, how, what to notice, what it
-trains, and the lesson its idea is from. Hanon's studies are credited as their edition asks; Prima's own ask for none. The
-Library doesn't list them and Remove library leaves them; the Exercises key is lit on their pages, and a card on the
-Exercises opens its exercise's piece. They're in `Music/library/exercises` with a manifest of their own, written from the
-exercises' music by the Library tool (`dotnet run --project Music/tools/Prima.Library -- exercises`) and checked by a test
-against what the music writes now; Prima stores them once a run, all again when they've been written again. One **away from
-the keys** (sitting, the warm-ups, the pedal by itself) has nothing for Prima to follow: you do it and press Done, once a day.
-A **way to practice** is a few lines to read. And a **drill** opens the drill: all twelve are the Drills type, and the three
-technique drills are in the sections they belong to as well.
+There are four kinds. One **played at the piano** (47 of them, and Hanon's sixty studies) is practised on **practice mode**,
+the piece's practice screen, with the exercise's own options in it (the owner, 3 December 2026: "for exercises, we have
+exercises options on top of practice mode, but it should look blended together ... You should just be able to inject options";
+the page 'Prima Exercise Options' mocked it up, and they picked A). Its screen hosts practice mode (`Piece`, its host slots in
+`Piece.Host.cs`) and gives it the music its options write; practice mode plays that as any piece's, with all it has: a bar tapped
+to loop, the strip of bars, the pen, What's this, When I slip, the review, its history, the session's clocks, and whatever it
+gets later. The exercise's own options are what it injects, as before: its card on the foot's left (the key on a small keyboard,
+a family's choices, Through the keys) with **Change** over the music, its key on the bar in full screen (where the foot goes,
+as the head's keys go onto it), and its way on at the foot's right (the next in its section; a routine's keys; Hanon's course's
+study, Cycle keys and Next study). More's Key on an exercise is its own key, written there with its fingering; its hands and
+tempo are practice mode's, kept with its piece, starting as it was last played. Each exercise is also a score file in the library
+(`Music/library/exercises`, one for each, with its own manifest), stored as the Library's pieces are, so it has a piece's
+place for its runs, its writing and where it was left; the Library doesn't list them and Remove library leaves them; a piece
+of them opened by itself goes to its exercise's screen. The Library tool writes them from the exercises' music (`dotnet run
+--project Music/tools/Prima.Library -- exercises`) and a test checks the files are what the music writes now; Prima stores them
+once a run, all again when they've been written again. In a routine a run is kept as the routine's activity, as before; else as
+the piece's. One **away from the keys** (sitting, the warm-ups, the pedal by itself) has nothing for Prima to follow: you do it and
+press Done, once a day. A **way to practice** is a few lines to read. And a **drill** opens the drill: all twelve are the Drills
+type, and the three technique drills are in the sections they belong to as well.
 
-Opened from a routine, or in Hanon's courses (Complete Hanon, Through the Keys), an exercise that's played is still on a page
-of its own for now, as below, until they open pieces too. An exercise's page has the way back at its head, by the name of where it was opened from (Exercises, Today), as a piece's
+An exercise's page has the way back at its head, by the name of where it was opened from (Exercises, Today), as a piece's
 has; a technique drill's and a drill's have it too, and the metronome's goes back to Tools. One that's played is the practice
 screen every screen with music is ([Playing to a tempo](#playing-to-a-tempo)): the head, its music, a run's review, the play bar
 with the hands it's written for (Left, Right, Both, one tap each), and the foot, with a card on its left saying what's chosen
@@ -1280,15 +1281,13 @@ is the harmonic one, and one shape up a minor scale keeps to the scale as its si
 an octave starts where it stays near its staff in every key. **Through the keys**, beside the key, plays them all one after
 another as one piece of music: from the key showing on through the list and round to the one before it, each key's music
 without its close so one runs into the next, its signature where it starts and its name over its first note, and the last
-key's close to end on. The play bar's **Loop** (see [Playing to a tempo](#playing-to-a-tempo)) takes an exercise round and
-round without its close, or the whole run through the keys round again. It opens as you last played it, at the tempo you
-left it, its music in a piece's paper frame, drawn the way a piece's is, taking the rest of the screen and all that scrolls.
-Its words are **About**, in its head, shown in the music's place as a piece's About is: what you do in a line, how, what to
-notice, what it trains and, for one whose idea
-is from a lesson, a link to the lesson at that exercise's place in it; then what's been done of it (how many times and on how
-many days, when last, and the fastest clean run In time), **Add to a routine**, which puts it in one of your routines or a new
-one (as a card's + does). The next in its section is at the foot's right (in a routine, the routine's time, Skip and Next are
-there instead). One to read or to do away from the keys is its words, the next in its section at their end.
+key's close to end on. It loops as a piece does (practice mode's: a bar tapped, Loop, the strip of bars), through the keys
+too. It opens as you last played it, at the tempo you left it, in practice mode as it is (not full screen), its music in a
+piece's paper frame, taking the rest of the screen and all that scrolls. Its words are in **About**, in its head, practice mode's
+About with them added: what you do in a line, how, what to notice, what it trains and, for one whose idea is from a lesson, a
+link to the lesson at that exercise's place in it; and **Add to a routine**, which puts it in one of your routines or a new one
+(as a card's + does). The next in its section is at the foot's right (in a routine, the routine's time, Skip and Next are there
+instead). One to read or to do away from the keys is its words, what's been done of it and the next in its section at their end.
 
 A **family** is a main exercise and the side ones a few choices make of it. Its Change has a row for each **variation**,
 every option a key: an interval drawn as its two notes on a staff, a touch as its slur or its dots, a count (quick notes,

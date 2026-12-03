@@ -7,17 +7,18 @@ using Prima.Core.Music;
 namespace Prima.Core.Tests;
 
 /// <summary>
-/// The written exercises as the pieces they are (the owner, 3 December 2026: "exercises ARE pieces ... it should be a literal
-/// musicXML file ... playing pieces and playing exercises should be THE EXACT SAME THING"): every exercise played from its music
-/// is a piece with an id of its own, a score file in the library written at the tempo the exercise starts at.
+/// The written exercises as the pieces they are (the owner, 3 December 2026: "exercises ARE pieces ... playing pieces and playing
+/// exercises should be THE EXACT SAME THING"): every exercise played from its music is a piece of its own, a score file in the
+/// library written at the tempo the exercise starts at, whose own options (its key, through the keys, a family's variations)
+/// write its music on its screen.
 /// </summary>
 public class ExercisePiecesTests
 {
     [Fact]
-    public void Every_exercise_played_from_its_music_is_a_piece_with_an_id_of_its_own()
+    public void Every_exercise_played_from_its_music_is_one_piece_with_an_id_of_its_own()
     {
-        Assert.All(Exercises.All.Where(e => e.Kind == ExerciseKind.Played), e => Assert.NotNull(ExercisePieces.Find(ExercisePieces.IdOf(e)!)));
-        Assert.Equal(ExercisePieces.All.Count, ExercisePieces.All.Select(p => p.Id).Distinct().Count());
+        var played = Exercises.All.Where(e => e.Kind == ExerciseKind.Played).ToList();
+        Assert.Equal(played.Select(ExercisePieces.IdOf), ExercisePieces.All.Select(p => p.Id));
         Assert.All(ExercisePieces.All, p => Assert.Same(p, ExercisePieces.Find(p.Id)));
         Assert.All(ExercisePieces.All, p => Assert.True(ExercisePieces.Is(p.Id)));
 
@@ -27,23 +28,19 @@ public class ExercisePiecesTests
         Assert.Null(ExercisePieces.Find("exercise-bench"));
         Assert.False(ExercisePieces.Is("pdmx-QmZLmH4rC6AGdK4MYd4L7bhADET4o9wRSjoVWYJRoW6mrV"));
 
-        // Hanon's studies by their numbers; a family's every variation, and a minor form where it's played in minor keys.
-        Assert.Equal("exercise-hanon-01", ExercisePieces.IdOf(Hanon.All[0]));
-        Assert.Equal(("Hanon No. 1 · The opening third", ExercisePieces.HanonComposer, ExercisePieces.HanonWork),
-            ExercisePieces.Find("exercise-hanon-01") is { } first ? (first.Title, first.Composer, first.Work) : default);
-        var bounce = Exercises.Find("bounce")!;
-        Assert.Equal(ExerciseFamilies.Of("bounce")!.Every().Count(), ExercisePieces.All.Count(p => p.Exercise == bounce));
-        Assert.All(ExercisePieces.All.Where(p => p.Exercise == bounce), p => Assert.Equal(bounce.Name, p.Work));
-        var minor = ExercisePieces.Find("exercise-five-minor")!;
-        Assert.Equal((new Key(0, true), "Five-finger pattern · minor"), (minor.Key, minor.Title));
-        Assert.Null(ExercisePieces.Find("exercise-chromatic-minor"));
+        // Hanon's studies by their numbers, in his book; Prima's own under their names, a family at its usual.
+        var first = ExercisePieces.Find("exercise-hanon-01")!;
+        Assert.Equal(("Hanon No. 1 · The opening third", ExercisePieces.HanonComposer, ExercisePieces.HanonWork), (first.Title, first.Composer, first.Work));
+        var bounce = ExercisePieces.Find("exercise-bounce")!;
+        Assert.Equal(("Bounced double notes", ExercisePieces.Composer, "Bounced double notes"), (bounce.Title, bounce.Composer, bounce.Work));
+        Assert.Equal(new Key(0), bounce.Key);
     }
 
     [Theory]
     [InlineData("exercise-five", 2)]
     [InlineData("exercise-waltz", 1)]
     [InlineData("exercise-hanon-05", 2)]
-    [InlineData("exercise-bounce-interval-third-quick-1", 2)]
+    [InlineData("exercise-bounce", 2)]
     public void Each_is_written_with_its_hands_parts_at_the_tempo_its_exercise_starts_at(string id, int staves)
     {
         var piece = ExercisePieces.Find(id)!;
@@ -55,7 +52,7 @@ public class ExercisePiecesTests
     }
 
     // The library's exercises are written by the Library tool from here (dotnet run --project Music/tools/Prima.Library --
-    // exercises): an exercise changed or added without running it again would open on the tablet as it was, or not at all.
+    // exercises): an exercise changed or added without running it again would be stored on the tablet as it was, or not at all.
     [Fact]
     public void The_librarys_exercises_are_these_pieces_as_their_music_is_written_now()
     {

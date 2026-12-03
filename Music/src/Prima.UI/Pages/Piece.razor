@@ -109,6 +109,8 @@ else
             </text>;
             // The Pen key on the bar in full screen, where the head is gone; and in pen mode the pen's bar in the play bar's place.
             RenderFragment penKey = @<PenKey On="penOn" OnToggle="TogglePen" />;
+            // On the bar in full screen: the pen's key, and the host's own (an exercise's key).
+            RenderFragment headKeys = @<text>@if (CanPen || penOn) { @penKey }@BarKeys</text>;
             RenderFragment penBar = @<PenBar Tool="@penTool" ToolChanged="ChoosePenTool" Brush="@penBrush" BrushChanged="ChoosePenBrush" Tip="@penTip" TipChanged="ChoosePenTip"
                                              Color="@penColor" ColorChanged="ChoosePenColor" Stylus="penStylus" StylusChanged="ChooseStylus"
                                              CanUndo="penUndo" CanRedo="penRedo" OnUndo="PenUndo" OnRedo="PenRedo" OnDone="LeavePen" />;
@@ -155,34 +157,8 @@ else
                         <li>Imported @piece.Added.ToLocalTime().ToString("d MMMM", CultureInfo.InvariantCulture)@(file is null ? "" : $" from {file}").</li>
                     }
                 </ul>
-                @* One of the written exercises: the catalogue's words for it, what you do and what to notice. *@
-                @if (Prima.Core.Generation.ExercisePieces.Find(piece.Id)?.Exercise is { } exercise)
-                {
-                    <p class="exercise-does">@exercise.Does</p>
-                    @if (exercise.How.Count > 0)
-                    {
-                        <h3 class="section-title">How to play</h3>
-                        <ol class="exercise-steps">
-                            @foreach (var step in exercise.How)
-                            {
-                                <li>@step</li>
-                            }
-                        </ol>
-                    }
-                    @if (exercise.Notice.Length > 0)
-                    {
-                        <h3 class="section-title">What to notice</h3>
-                        <p class="exercise-notice">@exercise.Notice</p>
-                    }
-                    @if (Prima.Core.Generation.ExerciseFocus.Of(exercise.Id) is { Count: > 0 } trains)
-                    {
-                        <p class="control-note exercise-trains">Trains @string.Join(", ", trains.Select(f => f.Name.ToLowerInvariant())).</p>
-                    }
-                    @if (Prima.Core.Generation.ExerciseFamilies.LessonOf(exercise.Id) is { } lesson)
-                    {
-                        <p class="control-note exercise-lesson">The idea is from a lesson by @lesson.By, <a href="@lesson.Url" target="_blank" rel="noopener">“@lesson.Title”</a> The words and the notes here are Prima's.</p>
-                    }
-                }
+                @* A host's own words (an exercise's: what you do, how, what to notice). *@
+                @AboutHost
                 @* The other pieces of its work, to go on to: a collection's other movements, an exercise's other forms. *@
                 @if (others.Count > 0)
                 {
@@ -276,6 +252,10 @@ else
 
         @* About this piece covers the music, which stays drawn beneath (hidden, not removed, so it needn't be engraved again). While
            a piece plays it scrolls in its frame, the line being played kept in the frame's upper third (data-follow). *@
+        @if (Note is not null && stage == Stage.Practice)
+        {
+            <p class="section-note full-hide host-note">@Note</p>
+        }
         <div class="piece-stage @(readingNotes || stage == Stage.LookBack ? "piece-stage-gone" : "")">
             <div class="piece-frame @(Pdf ? "pdf-frame" : "sheet-frame") @(view == View.Scroll && !Pdf ? "piece-frame-scroll" : "") @(about ? "piece-frame-hidden" : "")" @ref="frame"
                  data-follow="@(view == View.Scroll && !Pdf ? "" : null)" @onpointerdown="Down" @onpointerup="Up">
@@ -343,7 +323,11 @@ else
                     </div>
                 </section>
             }
-            @if (loopTo == from && !playing && !about && !explain && stage == Stage.Practice)
+            @if (!about)
+            {
+                @Over
+            }
+            @if (loopTo == from && !playing && !about && !explain && stage == Stage.Practice && Over is null)
             {
                 <p class="explain-hint">Looping bar @from: tap another bar to loop to it, or drag a handle.</p>
             }
@@ -547,8 +531,8 @@ else
                        OriginalTempo="originalTempo" OnFullScreen="ToggleFullScreen"
                        Hands="@(twoHands ? AllHands : null)" Hand="@HandOf(handStaff)" HandChanged="h => SetHands(StaffOf(h))"
                        Loop="@(loopTo is not null)" OnLoop="LoopOnBar" LoopOnLabel="Loop: on. The bars chosen go round until you stop" LoopOffLabel="Loop: off. On, it goes round the bar chosen"
-                       OnSlip="SlipStops" OnPass="Passed" Streak="StreakShown" Saying="@lockSaying"
-                       HeadKeys="@(CanPen || penOn ? penKey : null)" Instead="@(penOn ? penBar : null)">
+                       OnSlip="SlipStops" OnPass="Passed" Streak="StreakShown" Saying="@lockSaying" Ask="Ask" Again="Again" NextMusic="NextMusic"
+                       HeadKeys="@(CanPen || penOn || BarKeys is not null ? headKeys : null)" Instead="@(penOn ? penBar : null)">
                 <Tools>
                     @if (view == View.Pages && !playing)
                     {
@@ -580,15 +564,28 @@ else
                     @printKey
                 </MoreMusic>
                 <More>
-                    @* The key it's played in: one on the piano's octave, named as it's written, or As written. *@
+                    @* The key it's played in: one on the piano's octave, named as it's written, or As written. A host that writes its
+                       music in a key (an exercise) has it written there, and it's the host's own key. *@
                     <div class="more-group more-key" role="group" aria-label="Key">
                         <h3 class="more-head">Key</h3>
-                        <div class="control-row change-key-row">
-                            <KeyPiano Keys="keysOffered" Value="KeyNow" ValueChanged="ChooseKey" Disabled="playing" />
-                            <span class="key-piano-name">@KeyNow.Name</span>
-                            <button type="button" class="mu-toggle" data-action="as-written" data-piano="off" aria-pressed="@On(!transposed.Moves)" disabled="@playing" @onclick="() => ChooseKey(OwnKey)"><span class="mu-led"></span>As written</button>
-                        </div>
-                        <p class="section-note">@KeyNote()</p>
+                        @if (HostKey is { } host)
+                        {
+                            <div class="control-row change-key-row">
+                                <KeyPiano Keys="host.Offered" Value="host.Now" ValueChanged="host.Choose" Disabled="playing" />
+                                <span class="key-piano-name">@host.Name(host.Now)</span>
+                                <button type="button" class="mu-toggle" data-action="as-written" data-piano="off" aria-pressed="@On(host.Now == host.Own)" disabled="@playing" @onclick="() => host.Choose(host.Own)"><span class="mu-led"></span>As written</button>
+                            </div>
+                            <p class="section-note">Tap a key to have it written there, fingering and all: the music, Listen and the marks follow.</p>
+                        }
+                        else
+                        {
+                            <div class="control-row change-key-row">
+                                <KeyPiano Keys="keysOffered" Value="KeyNow" ValueChanged="ChooseKey" Disabled="playing" />
+                                <span class="key-piano-name">@KeyNow.Name</span>
+                                <button type="button" class="mu-toggle" data-action="as-written" data-piano="off" aria-pressed="@On(!transposed.Moves)" disabled="@playing" @onclick="() => ChooseKey(OwnKey)"><span class="mu-led"></span>As written</button>
+                            </div>
+                            <p class="section-note">@KeyNote()</p>
+                        }
                     </div>
                     @* When I slip: what a wrong or missed note does to a run, kept for the piece (Piece.Slips.cs). *@
                     <SlipChoice Way="slipWay" WayChanged="SetSlipWay" />
@@ -618,10 +615,13 @@ else
             </PlayAlong>
             <PlayFoot>
                 <What>
-                    @* Every bar, a cell each, drawn and dragged by bars.js: tap one to start there, drag along them to loop them. *@
+                    @* The host's own first (an exercise's card), then every bar, a cell each, drawn and dragged by bars.js: tap one to
+                       start there, drag along them to loop them. *@
+                    @FootWhat
                     <div class="bar-strip" @ref="strip" role="group" aria-label="The bars: tap one to start there, or drag along them to loop them"></div>
                 </What>
                 <WayOn>
+                    @FootOn
                     @if (clock is not null)
                     {
                         <PracticeStrip Clock="clock" OnFinish="FinishPractice" OnTick="Ticked" />
@@ -792,11 +792,24 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        // An exercise is practised on its own screen, which hosts this one with its options: opened here by itself (a link from
+        // its history, say), it goes there.
+        if (HostMusic is null && Prima.Core.Generation.ExercisePieces.Find(Id) is { } written)
+        {
+            Nav.NavigateTo($"exercises/{Uri.EscapeDataString(written.Exercise.Id)}", replace: true);
+            return;
+        }
         piece = await Store.GetPieceAsync(Id);
         // One of the written exercises, opened before they were stored this run (from the Exercises list at once): once they are.
         if (piece is null && Prima.Core.Generation.ExercisePieces.Is(Id))
         {
             await Prep.EnsureExercisesAsync();
+            piece = await Store.GetPieceAsync(Id);
+        }
+        // A host's piece the Library hasn't got even so: kept now, as the host has it (Piece.Host.cs).
+        if (piece is null && HostPiece is { } given && given.Id == Id)
+        {
+            await Store.SavePieceAsync(given, HostMusic, []);
             piece = await Store.GetPieceAsync(Id);
         }
         if (piece is null)
@@ -840,13 +853,16 @@ else
         {
             // The music is the piece's only once its view is known (below): the sheet is drawn once, in that view. Set first, it was
             // drawn as pages while the rest was read, then again as the scroll, a long piece's engraving done twice over.
-            var text = await Store.GetMeiAsync(Id);
+            // A host's music (an exercise's, as its options write it) in place of the piece's own (Piece.Host.cs).
+            var (hosted, isHosted) = HostOpening();
+            var text = hosted ?? await Store.GetMeiAsync(Id);
             if (text is not null)
             {
                 // Read away from the screen's thread: a long piece takes a moment.
                 (score, lyrics) = await Task.Run(() => (MeiReader.Read(text), SongWords.Has(text)));
-                // In the key chosen for it, when one is: its music moved there before anything is read from it (Piece.Key.cs).
-                (text, score) = await InItsKey(text, score);
+                // In the key chosen for it, when one is: its music moved there before anything is read from it (Piece.Key.cs). A
+                // host writes its music in its key itself.
+                if (!isHosted) (text, score) = await InItsKey(text, score);
                 expected = score.Expected();
                 // The piece's own tempo, as its score marks it (an imported MIDI file's, or a PDF's MIDI's), in its first metre's beats
                 // as the tempo is (♩. in 6/8).
@@ -854,25 +870,26 @@ else
                 originalTempo = (score.MainTempo() ?? midi?.MarkedTempo) is { } quarters ? Math.Round(quarters * Ticks.Quarter / opening.BeatTicks) : null;
                 // It opens at its own tempo until one has been set for this piece (the play bar's, a step's, the metronome's): only a
                 // score that marks none starts at 72.
-                if (piece.Tempo is null && originalTempo is { } own) tempo = Math.Clamp(own, 20, 240);
+                if (piece.Tempo is null && (DefaultTempo ?? originalTempo) is { } own) tempo = Math.Clamp(own, 20, 240);
                 // A bar number met again (a second ending, say) keeps its first place.
                 barStarts = score.BarStarts().GroupBy(b => b.Bar.Number).ToDictionary(g => g.Key, g => g.First().Start);
                 twoHands = expected.Select(n => n.Staff).Distinct().Order().SequenceEqual([1, 2]);
                 // Kept for each piece: the view (the whole piece in one scroll unless it was Pages) and the hand.
                 var stored = await Store.GetSettingsAsync();
                 view = stored.GetValueOrDefault(ViewKey) == "pages" ? View.Pages : View.Scroll;
-                handStaff = twoHands ? stored.GetValueOrDefault(HandsKey) switch { "right" => 1, "left" => 2, _ => null } : null;
+                handStaff = twoHands ? stored.GetValueOrDefault(HandsKey) switch { "right" => 1, "left" => 2, _ => DefaultHands is { } hands ? StaffOf(hands) : null } : null;
                 slipWay = SlipWayOf(stored.GetValueOrDefault(SlipKey));
+                TakeAsked();
                 StartAt(FirstBar);
                 latestRun = (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).MaxBy(r => (r.At, r.Id));
                 // A session left going is paused, to carry on or finish; one left until another day (played before today, and longer
                 // ago than a pause: not one played on past midnight) is finished as of the last thing played in it, and the piece
                 // opens on its front.
-                if ((await Store.GetSessionsAsync(Id)).LastOrDefault(s => s.Finished is null) is { } open)
+                if (Sessions && (await Store.GetSessionsAsync(Id)).LastOrDefault(s => s.Finished is null) is { } open)
                 {
                     if (PracticeClock.LeftUntilAnotherDay(open.LastPlayed, DateTimeOffset.Now)) await Store.SaveSessionAsync(open with { Paused = true, Finished = open.LastPlayed });
-                    // Practiced full screen, as Practice is: the page goes full screen as soon as it can.
-                    else (session, clock, counted, covered, stage, fullScreen) = (open, new PracticeClock(DateTimeOffset.Now, open.Playing, open.Idle, paused: true, lastPlayed: open.LastPlayed), open.Playing, true, Stage.Practice, true);
+                    // Practiced full screen, as Practice is: the page goes full screen as soon as it can. A host's screen opens as it is.
+                    else (session, clock, counted, covered, stage, fullScreen) = (open, new PracticeClock(DateTimeOffset.Now, open.Playing, open.Idle, paused: true, lastPlayed: open.LastPlayed), open.Playing, true, Stage.Practice, !OpensInPractice || fullScreen);
                 }
             }
             mei = text;
@@ -901,17 +918,26 @@ else
         }
         await Store.SetPieceAsync(Id);
         loading = false;
+        await OpenInPractice();
+        if (HostMusic is not null) await HandsChanged.InvokeAsync(HandOf(handStaff));
+    }
+
+    // A host's music given again, and its panel (Piece.Host.cs).
+    protected override Task OnParametersSetAsync()
+    {
+        TakeOver();
+        return TakeHostMusic(HostMusic);
     }
 
     // ——— Opening ———
 
     // The way back, by the name of where it goes: the list the piece was opened from, as that list named itself ("Ludwig van
     // Beethoven", "Uploaded pieces"), and otherwise the Library.
-    private string WayBack => Navigation.PreviousName ?? "Library";
+    private string WayBack => Navigation.PreviousName ?? BackName ?? "Library";
 
     // Back to the list the piece was opened from, as it was left. Opened from anywhere else (or first, as Prima started), the
     // way back says Library and goes there: back to it if it was open on the way here, and otherwise in this screen's place.
-    private Task Leave() => Navigation.PreviousName is not null ? Navigation.BackAsync(Place.Last) : Navigation.ReturnToAsync("library");
+    private Task Leave() => Navigation.PreviousName is not null ? Navigation.BackAsync(BackRoute ?? Place.Last) : Navigation.ReturnToAsync(BackRoute ?? "library");
 
     // The music the sheet is given: none while it's still being read, nor until the page has the shape it's going to have. A
     // piece left in Practice opens in Practice again, full screen, which the page can only show once its scripts are loaded:
@@ -1083,7 +1109,7 @@ else
 
     private string Kicker() => stage == Stage.LookBack && session is not null
         ? $"Practiced · {session.Started.LocalDateTime.ToString("dddd d MMMM", CultureInfo.InvariantCulture)}"
-        : string.Join(" · ", new[] { piece!.Composer, piece.Work }.Where(s => !string.IsNullOrEmpty(s)));
+        : OwnKicker;
 
     private string LevelText() => LevelNow is { } level ? (piece!.IsPdf && mei is null ? $"~{level}" : $"{level}") : "–";
 
@@ -1234,6 +1260,7 @@ else
     {
         tempo = Math.Clamp(bpm, 20, 240);
         await Store.SetPieceAsync(Id, tempo: tempo);
+        await TempoSet.InvokeAsync(tempo);
     }
 
 
@@ -1345,7 +1372,7 @@ else
         finally { restarting = false; }
     }
 
-    private string HandsKey => $"Library.Hands.{Id}";
+    private string HandsKey => HandsKeyOf(Id);
 
     private string? HandName => handStaff switch { 1 => "right", 2 => "left", _ => null };
 
@@ -1365,6 +1392,7 @@ else
         handStaff = staff;
         StartAt(from);
         await Store.SetSettingAsync(HandsKey, HandName);
+        await HandsChanged.InvokeAsync(HandOf(handStaff));
     }
 
     // A tap inside a loop cues that bar. At rest a tap outside extends the loop, and its handles resize it.
@@ -1461,6 +1489,8 @@ else
         await LeavePen();
         (playing, outcome, started, about) = (true, null, same ? started : DateTime.Now, false);
         Unexplain();
+        await PlayingChanged.InvokeAsync(true);
+        await OnRunStarting.InvokeAsync();
         if (stage == Stage.Practice) clock?.RunStarted(DateTimeOffset.Now);
         if (stage == Stage.Play) played = null;
         if (view == View.Scroll) return;
@@ -1487,11 +1517,15 @@ else
             (previousFigure, lastFigure) = (lastFigure, timed.InTimeAccuracy);
         }
         (playing, outcome) = (false, how);
+        await PlayingChanged.InvokeAsync(false);
         if (stage == Stage.Practice) clock?.RunEnded(DateTimeOffset.Now);
         if (stage == Stage.Play) played = how;
-        // Stopped before a key that could be judged (in the count-in, or with nothing played): there's no run to keep.
+        // Stopped before a key that could be judged (in the count-in, or with nothing played): there's no run to keep. A host that
+        // keeps its runs itself (a routine) is given it instead.
         var kept = keep && how is not { InTime: null, Wait: null or { Notes: 0 } };
-        if (kept) await Keep(how);
+        if (kept && KeepRun is not null) await KeepRun(how);
+        else if (kept) await Keep(how);
+        if (kept) await OnRun.InvokeAsync(how);
         if (stage != Stage.Practice) return;
 
         // A loop waiting after each pass: this pass with those before it, for the bar and the summary (each pass is kept as its own
@@ -1508,7 +1542,7 @@ else
             finishAfterRun = false;
             await FinishPractice();
         }
-        else if (Settings.AfterRun == "review" && kept)
+        else if (Settings.AfterRun == "review" && kept && KeepRun is null)
         {
             reviewed = [.. (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).Where(r => r.Id == lastRun)];
             review = SessionReview.Of(reviewed, LastBar);
@@ -1553,7 +1587,8 @@ else
         var id = await Store.StartSessionAsync(Id, way, now);
         (session, clock, counted, covered, ticks, stage) = (new PracticeSession(id, Id, now, TimeSpan.Zero, TimeSpan.Zero, false, now, way, null), new PracticeClock(now), TimeSpan.Zero, false, 0, Stage.Practice);
         StartAt(from);
-        if (!fullScreen) await ToggleFullScreen();
+        // Full screen, as Practice is; a host's screen (an exercise's) opens in Practice as it is, as it always has.
+        if (!fullScreen && !OpensInPractice) await ToggleFullScreen();
     }
 
     // Each second the strip counts: the session kept every half minute, and the page covered as it pauses (or uncovered as a key
@@ -1659,7 +1694,7 @@ else
         (stage, covered) = (Stage.Practice, false);
         await KeepSession(reopen: true);
         StartAt(from);
-        if (!fullScreen) await ToggleFullScreen();
+        if (!fullScreen && !OpensInPractice) await ToggleFullScreen();
     }
 
     // Done: back to the piece's front, the session over.

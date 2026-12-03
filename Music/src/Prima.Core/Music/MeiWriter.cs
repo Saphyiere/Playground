@@ -212,6 +212,8 @@ public static class MeiWriter
     private static void WriteSignature(XmlWriter xml, Key? key, Meter? meter)
     {
         if (key is { } k) xml.WriteAttributeString("key.sig", k.Fifths == 0 ? "0" : $"{Math.Abs(k.Fifths)}{(k.Fifths > 0 ? "s" : "f")}");
+        // A minor key says so, as MeiReader reads it back: the signature alone is its relative major's too.
+        if (key is { Minor: true }) xml.WriteAttributeString("key.mode", "minor");
         if (meter is not { } m) return;
 
         xml.WriteAttributeString("meter.count", m.Count.ToString(CultureInfo.InvariantCulture));

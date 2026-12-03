@@ -86,7 +86,7 @@ public class RcmTechniqueRoutineTests
         var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "broken-inversions"));
 
         view.WaitForAssertion(() => Assert.Equal(150, view.FindComponent<PlayAlong>().Instance.Tempo));
-        Assert.Equal($"{today.Played}. RCM Level 1 asks at least ♩ 50 in triplets: ♩ 150 in this music's beat.", view.Find(".rcm-asks").TextContent);
+        Assert.Equal($"{today.Played}. RCM Level 1 asks at least ♩ 50 in triplets: ♩ 150 in this music's beat.", view.WaitForElement(".rcm-asks").TextContent);
         Assert.Equal(today.Key, view.FindComponent<PlayAlong>().Instance.Music!.Score.Key);
         // It leaves the exercise as you last left it elsewhere.
         Assert.Null(await host.Store.GetTrackAsync<ExerciseChoice>("exercise:broken-inversions"));

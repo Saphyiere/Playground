@@ -4,8 +4,27 @@
 @*
     What's chosen, at a glance, above the play bar: the key lit on a small keyboard and named, the hands drawn, then the rest (the
     form, the octaves, a family's own choices) as a word each with its picture, and Change, which opens them over the music.
-    While a run plays nothing can be changed.
+    While a run plays nothing can be changed. Compact, it's the key alone, as one key that opens Change: on the bar in full screen,
+    where the foot isn't.
 *@
+@if (Compact && Key is { } compactKey)
+{
+    <button type="button" class="mu-btn choice-card-compact" data-piano="off" aria-expanded="@(Open ? "true" : "false")" aria-label="@($"{KeyName ?? compactKey.Name}: change it")" disabled="@Disabled" @onclick="() => OnChange.InvokeAsync()">
+        <span class="mini-keys" aria-hidden="true">
+            @foreach (var pc in WhitePcs)
+            {
+                <i class="@(pc == compactKey.TonicPitchClass ? "on" : null)"></i>
+            }
+            @foreach (var (pc, at) in Blacks)
+            {
+                <b class="@(pc == compactKey.TonicPitchClass ? "on" : null)" style="--at: @at"></b>
+            }
+        </span>
+        <strong class="exercise-key">@(KeyName ?? compactKey.Name)</strong>
+    </button>
+}
+else
+{
 <div class="choice-card">
     @if (Key is { } key)
     {
@@ -54,6 +73,7 @@
         <span>Change</span>
     </button>
 </div>
+}
 
 @code {
     /// <summary>The key, on the small keyboard and by name; none for a screen without one.</summary>
@@ -77,6 +97,9 @@
     [Parameter] public EventCallback OnChange { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The key alone, as one key that opens Change: on the bar in full screen, where the foot isn't.</summary>
+    [Parameter] public bool Compact { get; set; }
 
     private static readonly int[] WhitePcs = [0, 2, 4, 5, 7, 9, 11];
     private static readonly (int Pc, int At)[] Blacks = [(1, 1), (3, 2), (6, 4), (8, 5), (10, 6)];

@@ -2,13 +2,10 @@ using Prima.Core.Music;
 
 namespace Prima.Core.Generation;
 
-/// <summary>
-/// A written exercise as one of the pieces it is: its id and title, the exercise it is, which of a family's variations it is
-/// (null for one that isn't a family's), whether it's the minor form, its key, and what writes its music.
-/// </summary>
-public sealed record ExercisePiece(string Id, string Title, Exercise Exercise, FamilyChoice? Form, bool Minor, Key Key, Func<Score> Music)
+/// <summary>A written exercise as the piece it is: its id and title, the exercise it is, the key it's written in, and what writes its music.</summary>
+public sealed record ExercisePiece(string Id, string Title, Exercise Exercise, Key Key, Func<Score> Music)
 {
-    /// <summary>What it's filed under: the exercise's name, which every form of it shares, or Hanon's book.</summary>
+    /// <summary>What it's filed under: the exercise's name, or Hanon's book.</summary>
     public string Work => Exercise.HanonNumber is null ? Exercise.Name : ExercisePieces.HanonWork;
 
     /// <summary>Who wrote it: Hanon, for his studies; Prima, for its own.</summary>
@@ -17,12 +14,11 @@ public sealed record ExercisePiece(string Id, string Title, Exercise Exercise, F
 
 /// <summary>
 /// The written exercises as the pieces they are. Each is a score file in the library (Music/library/exercises, with its manifest),
-/// stored and opened as every piece is, so whatever a piece can do an exercise does: a bar tapped to loop, the pen, What's this,
-/// another key, When I slip, the review. The Library tool writes the files once from here: Hanon's sixty studies as his edition
-/// has them, and Prima's own exercises from their music in their first key with both hands' parts. A family's variations other
-/// than its usual one, and the minor form of one played in minor keys, are pieces of their own, all of an exercise's under its
-/// name as their work. Its other keys are the piece's Key, as for any piece. The catalogue (<see cref="Exercises"/>) keeps the
-/// rest: sections, levels, what each trains and its words.
+/// stored as every piece is, one for each exercise: Hanon's sixty studies as his edition has them, and Prima's own as their music
+/// is written in their first key with both hands' parts (a family's at its usual). The Library tool writes the files from here.
+/// An exercise is practised on its own screen, which hosts the piece's practice screen (practice mode) with the exercise's own
+/// options: its key, Through the keys and a family's variations write its music there, and practice mode plays that as it
+/// plays any piece's, with all it has. The catalogue (<see cref="Exercises"/>) keeps the rest: sections, levels, words.
 /// </summary>
 public static class ExercisePieces
 {
@@ -39,21 +35,10 @@ public static class ExercisePieces
     /// <summary>Whether a piece is one of the exercises, by its id.</summary>
     public static bool Is(string pieceId) => pieceId.StartsWith(Prefix, StringComparison.Ordinal);
 
-    /// <summary>The piece an exercise opens as: its usual form, in its first key; null for one that isn't played from music.</summary>
+    /// <summary>The piece an exercise is; null for one that isn't played from music.</summary>
     public static string? IdOf(Exercise exercise) => exercise.Kind == ExerciseKind.Played ? Prefix + exercise.Id : null;
 
-    /// <summary>
-    /// A form's id: the exercise's, then each of a family's variations set to other than its usual ("-interval-sixth"), then
-    /// "-minor" for its minor form.
-    /// </summary>
-    public static string IdOf(Exercise exercise, FamilyChoice? form, bool minor)
-    {
-        var family = ExerciseFamilies.Of(exercise.Id);
-        var changed = family is null || form is null ? [] : family.Variations.Where(v => form[v.Key] != v.UsualKey).Select(v => $"-{v.Key}-{form[v.Key]}");
-        return Prefix + exercise.Id + string.Concat(changed) + (minor ? "-minor" : "");
-    }
-
-    /// <summary>Every exercise piece, in the catalogue's order: each played exercise's forms, Hanon's studies last.</summary>
+    /// <summary>Every exercise piece, in the catalogue's order, Hanon's studies last.</summary>
     public static IReadOnlyList<ExercisePiece> All => all.Value;
 
     /// <summary>An exercise piece by its id.</summary>
@@ -69,32 +54,22 @@ public static class ExercisePieces
         {
             if (exercise.HanonNumber is int number)
             {
-                yield return new(IdOf(exercise)!, exercise.Name, exercise, null, false, new Key(0), () => WithTempo(Hanon.Printed(number), exercise.Tempo));
+                yield return new(IdOf(exercise)!, exercise.Name, exercise, new Key(0), () => WithTempo(Hanon.Printed(number), exercise.Tempo));
                 continue;
             }
 
             var family = ExerciseFamilies.Of(exercise.Id);
-            IEnumerable<FamilyChoice?> forms = family is null ? [null] : [.. family.Every()];
-            foreach (var form in forms)
-            {
-                var keys = family is null || form is null ? Exercises.KeysOf(exercise) : family.KeysOf(exercise, form);
-                foreach (var minor in new[] { false, true })
-                {
-                    if (keys.Where(k => k.Minor == minor).Take(1).ToList() is not [var key]) continue;
-
-                    var named = family is null || form is null || form.Chosen.All(c => family.Variations.First(v => v.Key == c.Key).UsualKey == c.Value)
-                        ? exercise.Name : $"{exercise.Name} · {family.Facts(form, HandUse.Together)}";
-                    var title = minor ? $"{named} · minor" : named;
-                    yield return new(IdOf(exercise, form, minor), title, exercise, form, minor, key, () =>
-                        WithTempo(family is not null && form is not null ? family.Music(key, HandUse.Together, form) : exercise.Music!(key, HandUse.Together), exercise.Tempo));
-                }
-            }
+            var key = (family is null ? Exercises.KeysOf(exercise) : family.KeysOf(exercise, family.Usual))[0];
+            yield return new(IdOf(exercise)!, exercise.Name, exercise, key, () =>
+                WithTempo(family is null ? exercise.Music!(key, HandUse.Together) : family.Music(key, HandUse.Together, family.Usual), exercise.Tempo));
         }
     }
 
-    // The exercise's tempo, unprinted, at its first bar, in quarter notes a minute as a score keeps it: so the piece opens at
-    // the tempo the exercise starts at, as a piece opens at its own.
-    private static Score WithTempo(Score score, double beatsPerMinute)
+    /// <summary>
+    /// A score with an exercise's tempo, unprinted, at its first bar, in quarter notes a minute as a score keeps it: so practice
+    /// mode opens it at the tempo the exercise starts at, as it opens a piece at its own.
+    /// </summary>
+    public static Score WithTempo(Score score, double beatsPerMinute)
     {
         if (score.Bars.Count == 0 || score.Bars[0].Tempos.Count > 0) return score;
         var perMinute = beatsPerMinute * score.Meter.BeatTicks / Ticks.Quarter;

@@ -72,9 +72,9 @@ public class ExerciseFamilyUiTests
         Assert.Equal("G major", again.Find(".exercise-key").TextContent);
         Assert.Equal([67, 79], Opening(again));
         // The lesson its idea is from, and what it trains, are among its words: About in its head shows them in the music's place.
-        Assert.Empty(again.FindAll(".exercise-words"));
+        Assert.Empty(again.FindAll(".piece-about-panel"));
         await Tap(again, ".page-head [data-action=about]");
-        again.WaitForElement(".piece-options.exercise-words");
+        again.WaitForElement(".piece-about-panel .exercise-steps");
         Assert.Contains("piece-frame-hidden", again.Find(".piece-frame").ClassList);
         Assert.StartsWith("https://www.youtube.com/watch?v=8QI_InPpq0s", again.Find(".exercise-lesson a").GetAttribute("href"));
         Assert.Equal("Trains arm and wrist, double notes.", again.Find(".exercise-trains").TextContent);
@@ -122,7 +122,7 @@ public class ExerciseFamilyUiTests
         Assert.Empty(plain.FindAll("[data-variation]"));
         Assert.NotEmpty(plain.FindAll(".change-panel .key-piano"));
         await Tap(plain, ".page-head [data-action=about]");
-        plain.WaitForElement(".exercise-words");
+        plain.WaitForElement(".piece-about-panel .exercise-steps");
         Assert.Empty(plain.FindAll(".exercise-lesson"));
         Assert.Equal("Trains finger strength, evenness.", plain.Find(".exercise-trains").TextContent);
     }

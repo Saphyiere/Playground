@@ -15,7 +15,8 @@ namespace Prima.UI.Tests;
 /// exercises, and the issue is that they do the exact same thing", "we need to go for simple first, and then have the ability
 /// to do the advanced stuff in like a very clean, sleek way", "a left, right, and both, so that you can just click the one you
 /// want", and on the wireframes' C, the bar under the music: "the change, the next, the practice ... the one practice screen
-/// for all of it".
+/// for all of it". And 3 December 2026, the exercise screen as practice mode with its own options in it: "for exercises, we have
+/// exercises options on top of practice mode, but it should look blended together".
 /// </summary>
 public class EngineBarTests
 {
@@ -63,9 +64,13 @@ public class EngineBarTests
         exercise.WaitForAssertion(() => Assert.NotNull(exercise.FindComponent<PlayAlong>().Instance.Music));
         exercise.WaitForAssertion(() => AssertOrder(exercise, Run));
         Assert.Equal(["head", "music", "bar", "foot"], Zones(exercise));
-        // An exercise's foot: what's chosen on its card with Change, and the next one in its section.
+        // An exercise's foot: what's chosen on its card with Change, and the next one in its section; and practice mode's, its bars
+        // and the session's clocks, as a piece's: it's the piece's practice screen.
         Assert.NotNull(exercise.Find(".play-foot .choice-card .choice-change"));
         Assert.NotNull(exercise.Find(".play-foot [data-action=exercise-next]"));
+        Assert.NotNull(exercise.Find(".play-foot .bar-strip"));
+        Assert.NotNull(exercise.Find(".play-foot .practice-strip"));
+        Assert.NotNull(exercise.FindComponent<Piece>());
         exercise.Dispose();
 
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/scales");
@@ -82,7 +87,7 @@ public class EngineBarTests
         var again = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
         again.WaitForElement(".play-bar [data-piano=go]");
         Assert.Equal("scroll", again.FindComponent<Sheet>().Instance.Layout);
-        Assert.NotNull(again.Find(".practice-page .piece-frame.sheet-frame.piece-frame-scroll[data-follow]"));
+        Assert.NotNull(again.Find(".exercise-played .piece-frame.sheet-frame.piece-frame-scroll[data-follow]"));
     }
 
     [Fact]
@@ -120,14 +125,14 @@ public class EngineBarTests
         view.WaitForAssertion(() => Assert.Equal("right", Lit()));
         Assert.Equal(["Left", "Right", "Both"], view.FindAll(".hands-choice .hands-choice-word").Select(w => w.TextContent));
 
-        // Kept with the exercise, and the music is the hand's: both hands' notes on two staves.
-        var kept = await host.Store.GetTrackAsync<ExerciseChoice>("exercise:five");
-        for (var i = 0; i < 50 && kept?.Hands != HandUse.Right; i++)
+        // Kept with the exercise's piece, as a piece's hand is, and the music is the hand's: both hands' notes on two staves.
+        string? kept = null;
+        for (var i = 0; i < 50 && kept != "right"; i++)
         {
-            await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
-            kept = await host.Store.GetTrackAsync<ExerciseChoice>("exercise:five");
+            kept = (await host.Store.GetSettingsAsync()).GetValueOrDefault(Piece.HandsKeyOf("exercise-five"));
+            if (kept != "right") await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
         }
-        Assert.Equal(HandUse.Right, kept!.Hands);
+        Assert.Equal("right", kept);
         await Tap(view, ".hands-choice [data-hand=both]");
         view.WaitForAssertion(() => Assert.True(view.FindComponent<PlayAlong>().Instance.Music!.Notes.Select(n => n.Staff).Distinct().Count() == 2));
         // Change has the key and the variations; the hands are the bar's.
@@ -162,9 +167,11 @@ public class EngineBarTests
         // On again, and the screen left: the next has its rail and head back.
         await Tap(view, ".page-head [aria-label='Full screen']");
         view.WaitForAssertion(() => Assert.Equal([true, false, true], host.Browser.Fullscreen));
-        var key = view.FindComponents<FullScreenKey>().First().Instance;
-        await view.InvokeAsync(key.Dispose);
-        await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+        // In full screen the foot goes, and the exercise's key comes onto the bar, where it opens Change.
+        view.WaitForElement(".play-bar .choice-card-compact");
+        await Tap(view, ".play-bar .choice-card-compact");
+        view.WaitForElement(".change-panel");
+        await host.Context.DisposeComponentsAsync();
         Assert.Equal([true, false, true, false], host.Browser.Fullscreen);
         Assert.Equal([false, true, false, true], host.Bars.Shown);
     }
@@ -180,10 +187,13 @@ public class EngineBarTests
         Assert.Empty(view.FindAll(".play-bar .play-more"));
         Assert.Empty(view.FindAll(".play-bar .play-click-alone"));
 
+        // More is a piece's: the click and the music, then the key (the exercise's own, written in it), When I slip, after a run
+        // and the other hand.
         await Tap(view, "[data-action=more]");
         var more = view.WaitForElement(".play-more");
-        Assert.Equal(["The click", "The music"], more.QuerySelectorAll(".more-head").Select(h => h.TextContent));
-        Assert.Equal(["The click alone", "Tablet", "Piano", "Wood", "Beep", "Show cursor", "Mark notes as I play", "Done"], more.QuerySelectorAll("button").Select(b => b.TextContent.Trim()));
+        Assert.Equal(["The click", "The music", "Key", "When I slip", "After a run", "The other hand"], more.QuerySelectorAll(".more-head").Select(h => h.TextContent));
+        Assert.Contains("The click alone", more.QuerySelectorAll("button").Select(b => b.TextContent.Trim()));
+        Assert.Equal("true", more.QuerySelector("[data-action=as-written]")!.GetAttribute("aria-pressed"));
 
         // The click alone, lit on More's key while it goes, stopped by a run.
         await Tap(view, ".play-click-alone");
@@ -205,12 +215,14 @@ public class EngineBarTests
         var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
         view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlayAlong>().Instance.Music));
         view.WaitForElement(".page-head [data-action=about]");
-        Assert.Empty(view.FindAll(".exercise-words"));
+        Assert.Empty(view.FindAll(".piece-about-panel"));
+        // In About, the piece's: what it is, and the exercise's own words, how to play and what to notice.
         await Tap(view, ".page-head [data-action=about]");
-        view.WaitForElement(".piece-stage .exercise-words");
+        view.WaitForElement(".piece-stage .piece-about-panel .exercise-steps");
+        Assert.Contains(Exercises.Find("five")!.Notice, view.Find(".piece-about-panel").TextContent);
         Assert.Contains("piece-frame-hidden", view.Find(".piece-frame").ClassList);
         Assert.Equal("true", view.Find(".page-head [data-action=about]").GetAttribute("aria-pressed"));
         await Tap(view, ".page-head [data-action=about]");
-        view.WaitForAssertion(() => Assert.Empty(view.FindAll(".exercise-words")));
+        view.WaitForAssertion(() => Assert.Empty(view.FindAll(".piece-about-panel")));
     }
 }

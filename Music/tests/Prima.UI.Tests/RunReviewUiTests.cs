@@ -17,8 +17,9 @@ namespace Prima.UI.Tests;
 /// </summary>
 public class RunReviewUiTests
 {
+    // An exercise's screen is practice mode: its run is reviewed and kept as its piece's is, a piece's history and all.
     [Fact]
-    public async Task An_exercises_run_keeps_the_detailed_panels_collapsed()
+    public async Task An_exercises_run_is_reviewed_and_kept_as_its_pieces()
     {
         var clock = new StopwatchClock();
         var piano = new StandInKeyboard(clock);
@@ -27,18 +28,16 @@ public class RunReviewUiTests
         player.Plug(true);
         await host.Store.SaveTrackAsync("exercise:five", new ExerciseChoice(0, false, HandUse.Right, 72));
         var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
+        view.WaitForAssertion(() => Assert.True(view.FindComponent<PlayAlong>().Instance is { Mode: PlayMode.InTime, Music: not null }));
         var bar = view.FindComponent<PlayAlong>();
-        view.WaitForAssertion(() => Assert.True(bar.Instance.Mode == PlayMode.InTime && bar.Instance.Music is not null));
 
         // Every note right, on the beat, each key held into the next.
         await view.InvokeAsync(() => bar.Instance.Start());
         await view.InvokeAsync(() => player.Perform(new(Right: 1, Lean: 0, Spread: 2, Hold: 1.05)));
 
-        view.WaitForElement(".review-did");
-        Assert.Empty(view.FindAll(".sum-details"));
-
-        await view.Find(".sum-more").ClickAsync(new MouseEventArgs());
-        view.WaitForAssertion(() => Assert.Equal(3, view.FindAll(".sum-details .sum-panel").Count));
+        view.WaitForElement(".summary");
+        var runs = await host.Store.GetPieceRunsAsync("exercise-five");
+        Assert.Single(runs);
     }
 
     [Fact]

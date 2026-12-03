@@ -102,8 +102,7 @@
                     {
                         var was = Done(exercise);
                         <div class="ex-card-at">
-                        @* One played from its music is a piece, and opens as one; a drill opens its own screen, the rest their words. *@
-                        <a class="ex-card" href="@(exercise.Route ?? (ExercisePieces.IdOf(exercise) is { } piece ? $"library/{piece}" : $"exercises/{exercise.Id}"))" data-exercise="@exercise.Id">
+                        <a class="ex-card" href="@(exercise.Route ?? $"exercises/{exercise.Id}")" data-exercise="@exercise.Id">
                             @if (exercise.ToPlay)
                             {
                                 <ExerciseShape Exercise="exercise" Label="@($"How {exercise.Name} goes")" />
@@ -189,7 +188,7 @@
     {
         // What an exercise's or a drill's way back says.
         Navigation.Name("Exercises");
-        // The written exercises are pieces, stored once a run: ready by the time one is tapped, and opened as it's stored if not.
+        // The written exercises are pieces too, stored once a run: ready by the time one is opened (and waited for if not).
         _ = Prep.EnsureExercisesAsync();
         done = await Store.GetDoneAsync("exercise", [.. Exercises.All.Where(e => e.Route is not null).Select(e => KindOf(e.Route!))]);
         played = [.. (await Store.GetDoneAsync("piece")).Where(d => d.SetId is { } id && ExercisePieces.Is(id))];

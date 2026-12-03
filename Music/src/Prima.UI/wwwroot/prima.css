@@ -5862,6 +5862,12 @@ html[data-full] .piece .summary {
     gap: 20px;
 }
 
+/* One that's played is practice mode's page (Piece) inside: no box of its own, so the page fits the screen and full screen fills
+   it as a piece's does. */
+.exercise.exercise-played {
+    display: contents;
+}
+
 .exercise-does {
     margin: 0;
     max-width: 640px;
@@ -5962,10 +5968,6 @@ html[data-full] .piece .summary {
 .practice-page > .summary-figures {
     max-height: 40%;
     overflow-y: auto;
-}
-
-.exercise-played .exercise-words {
-    max-width: none;
 }
 
 /* ——— Practice and Play ——— */
@@ -8136,6 +8138,26 @@ button.up-artist {
     background: var(--accent-2);
 }
 
+/* The card's key alone, on the bar in full screen where the foot isn't: a tap opens Change. */
+.choice-card-compact {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 6px 14px;
+}
+
+.choice-card-compact .mini-keys {
+    --wk: 8px;
+    height: 28px;
+}
+
+.choice-card-compact .exercise-key {
+    font-family: var(--mu-name);
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 /* Change, over the music (which stays drawn underneath), as the options cover it. */
 .change-panel {
     position: absolute;
@@ -10198,9 +10220,10 @@ html[data-theme^="porcelain"] .pause-title {
     flex: 1 1 420px;
 }
 
+/* The strip takes the room beside what's on its left (an exercise's card), or a row of its own where that's too little. */
 .play-foot .bar-strip {
     flex: 1 1 auto;
-    min-width: 0;
+    min-width: min(100%, 240px);
 }
 
 .play-foot .practice-strip {

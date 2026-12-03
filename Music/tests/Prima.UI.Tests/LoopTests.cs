@@ -147,55 +147,55 @@ public class LoopTests
         Assert.Equal([60, 62, 64, 66], how.Judged.Select(k => k.Midi));
     }
 
+    // An exercise's screen is practice mode with its options: through the keys is the exercise's, and it loops as a piece does
+    // (the owner, 3 December 2026: "the piece itself should get updated to be every single key ... looping and all that stuff
+    // should be the same").
     [Fact]
-    public async Task An_exercise_goes_through_its_keys_and_its_loop_is_printed_as_a_repeat()
+    public async Task An_exercise_goes_through_its_keys_and_loops_as_a_piece_does()
     {
         await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true));
         var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
         view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlayAlong>().Instance.Music));
         PlayMusic Music() => view.FindComponent<PlayAlong>().Instance.Music!;
+        // The keys' names over the music, as it's engraved, in order.
+        string[] Named() => [.. System.Text.RegularExpressions.Regex.Matches(view.FindComponent<Sheet>().Instance.Mei, "<dir [^>]*>([^<]+)</dir>").Select(m => m.Groups[1].Value)];
 
-        // As it opens: the pattern's two bars and its close, the two bars the ones that go round.
+        // As it opens: the pattern's two bars and its close.
         Assert.Equal(3, Music().Score.Bars.Count);
-        Assert.Equal([0, 1], Music().Round);
-        Assert.DoesNotContain("rptstart", view.FindComponent<Sheet>().Instance.Mei);
 
         // Through the keys: every key's two bars one after another, and the last key's close; kept for the exercise.
         await Choosing.Tap(view, ".exercise-through");
         view.WaitForAssertion(() => Assert.Equal(Technique.Order.Count * 2 + 1, Music().Score.Bars.Count));
-        Assert.Equal(Technique.Order.Select(k => k.Name), Music().Score.Marks.Where(m => m.Kind == MarkKind.Text).Select(m => m.Text));
+        Assert.Equal(Technique.Order.Select(k => k.Name), Named());
         Assert.True((await host.Store.GetTrackAsync<ExerciseChoice>("exercise:five"))!.Through);
         Assert.Contains("Through the keys", Choosing.Facts(view));
         // From another key, it starts there and comes round to the key before.
         await Choosing.ChooseKey(view, "A minor");
-        view.WaitForAssertion(() => Assert.Equal("A minor", Music().Score.Marks.First(m => m.Kind == MarkKind.Text).Text));
-        Assert.Equal("C major", Music().Score.Marks.Last(m => m.Kind == MarkKind.Text).Text);
+        view.WaitForAssertion(() => Assert.Equal("A minor", Named()[0]));
+        Assert.Equal("C major", Named()[^1]);
 
-        // Loop: the sheet has the repeat's signs round all but the close, which are the bars the run goes round.
-        await view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs());
-        view.WaitForAssertion(() => Assert.Contains("rptstart", view.FindComponent<Sheet>().Instance.Mei));
-        var printed = MeiReader.Read(view.FindComponent<Sheet>().Instance.Mei);
-        Assert.True(printed.Bars[0].RepeatStart && printed.Bars[^2].RepeatEnd);
-        Assert.Equal(Enumerable.Range(0, Technique.Order.Count * 2), Music().Round);
+        // Loop is practice mode's: the bar chosen goes round, the music as it's written.
+        await Choosing.Tap(view, ".change-done");
+        await view.InvokeAsync(() => view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs()));
+        view.WaitForAssertion(() => Assert.Equal(1, Music().LoopBars));
+        Assert.DoesNotContain("rptstart", view.FindComponent<Sheet>().Instance.Mei);
 
-        // Off again, and one key alone: the signs come off.
-        await view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs());
+        // Off again, and one key alone.
+        await view.InvokeAsync(() => view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs()));
         await Choosing.Tap(view, ".exercise-through");
         view.WaitForAssertion(() => Assert.Equal(3, Music().Score.Bars.Count));
-        Assert.DoesNotContain("rptstart", view.FindComponent<Sheet>().Instance.Mei);
     }
 
     [Fact]
-    public async Task A_family_loops_and_goes_through_its_keys_as_its_variations_are_chosen()
+    public async Task A_family_goes_through_its_keys_as_its_variations_are_chosen()
     {
         await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true));
         var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "thumb-three"));
         view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlayAlong>().Instance.Music));
         PlayMusic Music() => view.FindComponent<PlayAlong>().Instance.Music!;
-        string[] Named() => [.. Music().Score.Marks.Where(m => m.Kind == MarkKind.Text).Select(m => m.Text!)];
+        string[] Named() => [.. System.Text.RegularExpressions.Regex.Matches(view.FindComponent<Sheet>().Instance.Mei, "<dir [^>]*>([^<]+)</dir>").Select(m => m.Groups[1].Value)];
 
-        // The thumb under three fingers: three bars that go round and the close, through the ten keys where it lands on white ones.
-        Assert.Equal([0, 1, 2], Music().Round);
+        // The thumb under three fingers: three bars and the close, through the ten keys where it lands on white ones.
         await Choosing.Tap(view, ".exercise-through");
         view.WaitForAssertion(() => Assert.Equal(10 * 3 + 1, Music().Score.Bars.Count));
         // Only those ten are on the piano: of the major keys, C, D, E, G and A; in F and B the thumb would land on a black key.
@@ -204,25 +204,21 @@ public class LoopTests
         foreach (var name in new[] { "A minor", "G major", "D major" })
         {
             await Choosing.ChooseKey(view, name);
-            view.WaitForAssertion(() => Assert.Equal(name, view.Find(".exercise-key").TextContent));
+            view.WaitForAssertion(() => Assert.Equal(name, view.Find(".play-foot .exercise-key").TextContent));
         }
-        Assert.Equal(["D major", "E minor", "D minor", "A major", "G minor", "E major", "C minor", "C major", "A minor", "G major"], Named());
+        view.WaitForAssertion(() => Assert.Equal(["D major", "E minor", "D minor", "A major", "G minor", "E major", "C minor", "C major", "A minor", "G major"], Named()));
 
         // Under two fingers it would land on F♯ in D: those have six keys of their own, and the key goes back to the first. The
         // run through them is what's chosen: four bars in two to a key, and the close.
         await Choosing.Tap(view, "[data-variation=under] button[aria-label='2 fingers']");
-        view.WaitForAssertion(() => Assert.Equal("C major", view.Find(".exercise-key").TextContent));
-        Assert.Equal(["C major", "A minor", "G major", "F major", "E minor", "B minor"], Named());
+        view.WaitForAssertion(() => Assert.Equal("C major", view.Find(".play-foot .exercise-key").TextContent));
+        view.WaitForAssertion(() => Assert.Equal(["C major", "A minor", "G major", "F major", "E minor", "B minor"], Named()));
         Assert.Equal(6 * 4 + 1, Music().Score.Bars.Count);
         Assert.Equal(new Meter(2, 4), Music().Score.Meter);
         Assert.Equal("D: not offered", view.FindAll(".key-piano-white")[1].GetAttribute("aria-label"));
         var kept = await host.Store.GetTrackAsync<ExerciseChoice>("exercise:thumb-three");
         Assert.Equal(("under=2", true, 0, false), (kept!.Variation, kept.Through, kept.Fifths, kept.Minor));
-
-        // Loop: the repeat's signs go round all of it but the last key's close.
-        await view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs());
-        view.WaitForAssertion(() => Assert.Contains("rptstart", view.FindComponent<Sheet>().Instance.Mei));
-        Assert.Equal(Enumerable.Range(0, 24), Music().Round);
+        view.Dispose();
 
         // It opens again as it was left: under two, through its six keys.
         var again = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "thumb-three"));

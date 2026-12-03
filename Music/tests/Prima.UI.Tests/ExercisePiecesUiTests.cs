@@ -9,13 +9,14 @@ using Prima.Core.Music;
 using Prima.UI.Host;
 using Prima.UI.Library;
 using Prima.UI.Pages;
+using Prima.UI.Practice;
 
 namespace Prima.UI.Tests;
 
 /// <summary>
 /// The written exercises are pieces (the owner, 3 December 2026: "exercises ARE pieces ... they should be identical"): stored from
-/// their own folder of the bundle as the Library's pieces are, kept out of its lists and never taken out with it, opened from
-/// the Exercises on a piece's page, with the exercise's words and its other forms under About.
+/// their own folder of the bundle as the Library's pieces are, kept out of its lists and never taken out with it, and practised
+/// on their own screens, which are practice mode with the exercise's own options in it.
 /// </summary>
 public class ExercisePiecesUiTests
 {
@@ -68,32 +69,53 @@ public class ExercisePiecesUiTests
         Assert.NotNull(await host.Store.GetPieceAsync("exercise-hanon-01"));
     }
 
+    // Its piece opened by itself (a link from its history, say) is practised on the exercise's screen, with its options.
     [Fact]
-    public async Task An_exercise_opens_as_its_piece_with_its_words_and_its_other_forms_under_About()
+    public async Task An_exercises_piece_opened_by_itself_goes_to_the_exercises_screen()
     {
-        await using var host = new ComponentHost(new ExerciseBundle("exercise-five", "exercise-five-minor"));
+        await using var host = new ComponentHost(new ExerciseBundle("exercise-five"));
 
-        // Opened before the exercises were stored this run, as a tap on the list at once would: it waits for them.
-        var view = host.Context.Render<Piece>(p => p.Add(c => c.Id, "exercise-five"));
+        host.Context.Render<Piece>(p => p.Add(c => c.Id, "exercise-five"));
 
-        view.WaitForElement(".piece-about .exercise-steps");
-        var about = view.Find(".piece-about");
-        Assert.Contains("How to play", about.TextContent);
-        Assert.Contains(Exercises.Find("five")!.Notice, about.TextContent);
-        Assert.Equal(["library/exercise-five-minor"], view.FindAll(".piece-others a").Select(a => a.GetAttribute("href")));
-        Assert.Equal("Five-finger pattern · minor", view.Find(".piece-others .piece-title").TextContent);
-        // An exercise isn't the Library's to take out.
-        Assert.DoesNotContain(view.FindAll("button"), b => b.TextContent.Contains("Remove from the Library", StringComparison.Ordinal));
-        // Its practice is a piece's: Practice and Play through, and its history.
-        Assert.Equal(["Practice", "Play through", "Practice history"], view.FindAll(".piece-actions .piece-key").Select(k => k.TextContent));
+        Assert.EndsWith("/exercises/five", host.Context.Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // The owner, 3 December 2026: "for exercises, we have exercises options on top of practice mode, but it should look blended
+    // together". Its screen is practice mode (the piece's practice screen) with its card and its way on in the foot, and its key
+    // is More's Key too; its piece is kept in the Library if it isn't there yet, for its runs and where it was left.
+    [Fact]
+    public async Task An_exercises_screen_is_practice_mode_with_its_own_options_and_its_key_is_Mores_Key()
+    {
+        await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true));
+
+        var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
+
+        view.WaitForElement(".play-bar [data-piano=go]");
+        Assert.Equal("exercise", (await host.Store.GetPieceAsync("exercise-five"))!.Origin);
+        Assert.Equal("Five-finger patterns", view.Find(".page-head .page-kicker").TextContent);
+        Assert.NotNull(view.Find(".play-foot .choice-card .choice-change"));
+        Assert.NotNull(view.Find(".play-foot .bar-strip"));
+        Assert.Equal("C major", view.Find(".play-foot .choice-card .exercise-key").TextContent);
+
+        // A key chosen on the card's Change writes the music there, and More's Key says it.
+        var rendered = host.Browser.Renders.Count;
+        await Choosing.ChooseKey(view, "G major");
+        view.WaitForAssertion(() => Assert.Equal("G major", view.Find(".play-foot .choice-card .exercise-key").TextContent));
+        view.WaitForAssertion(() => Assert.True(host.Browser.Renders.Count > rendered));
+        await view.InvokeAsync(() => view.Find(".change-panel .change-done").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        await view.InvokeAsync(() => view.Find("[data-action=more]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        var more = view.WaitForElement(".play-more");
+        Assert.Equal("G major", more.QuerySelector(".more-key .key-piano-name")!.TextContent);
+        Assert.Equal("false", more.QuerySelector("[data-action=as-written]")!.GetAttribute("aria-pressed"));
+        Assert.Equal((1, false), await host.Store.GetTrackAsync<ExerciseChoice>("exercise:five") is { } kept ? (kept.Fifths, kept.Minor) : default);
     }
 
     [Theory]
-    [InlineData("five", "five", "library/exercise-five")]
-    [InlineData("five", "hanon", "library/exercise-hanon")]
+    [InlineData("five", "five", "exercises/five")]
+    [InlineData("five", "hanon-01", "exercises/hanon-01")]
     [InlineData("drills", "notes", "drills/notes")]
     [InlineData("setup", "bench", "exercises/bench")]
-    public async Task The_Exercises_list_opens_one_played_from_its_music_as_its_piece(string type, string exercise, string href)
+    public async Task The_Exercises_list_opens_each_on_its_own_screen(string type, string exercise, string href)
     {
         await using var host = new ComponentHost();
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"exercises?type={type}");
