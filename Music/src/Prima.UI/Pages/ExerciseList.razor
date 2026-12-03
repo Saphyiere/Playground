@@ -3,6 +3,7 @@
 @inject NavigationManager Nav
 @inject AppNavigation Navigation
 @inject Prima.UI.Routines.RoutineService Routines
+@inject Prima.UI.Library.LibraryPrep Prep
 @using Prima.Core.Generation
 @using Prima.UI.Routines
 
@@ -101,7 +102,8 @@
                     {
                         var was = Done(exercise);
                         <div class="ex-card-at">
-                        <a class="ex-card" href="@(exercise.Route ?? $"exercises/{exercise.Id}")" data-exercise="@exercise.Id">
+                        @* One played from its music is a piece, and opens as one; a drill opens its own screen, the rest their words. *@
+                        <a class="ex-card" href="@(exercise.Route ?? (ExercisePieces.IdOf(exercise) is { } piece ? $"library/{piece}" : $"exercises/{exercise.Id}"))" data-exercise="@exercise.Id">
                             @if (exercise.ToPlay)
                             {
                                 <ExerciseShape Exercise="exercise" Label="@($"How {exercise.Name} goes")" />
@@ -166,6 +168,8 @@
     [SupplyParameterFromQuery(Name = "by")] public string? By { get; set; }
 
     private List<DoneRecord> done = [];
+    // Runs on the exercises' pieces, by piece.
+    private List<DoneRecord> played = [];
     // What's in your routines, each as its kind and id there; the exercise whose + was tapped, and where; and what was done.
     private HashSet<(string Kind, string Target)> mine = [];
     private (Exercise Exercise, double X, double Y)? adding;
@@ -185,7 +189,10 @@
     {
         // What an exercise's or a drill's way back says.
         Navigation.Name("Exercises");
+        // The written exercises are pieces, stored once a run: ready by the time one is tapped, and opened as it's stored if not.
+        _ = Prep.EnsureExercisesAsync();
         done = await Store.GetDoneAsync("exercise", [.. Exercises.All.Where(e => e.Route is not null).Select(e => KindOf(e.Route!))]);
+        played = [.. (await Store.GetDoneAsync("piece")).Where(d => d.SetId is { } id && ExercisePieces.Is(id))];
         var own = (await Routines.RoutinesAsync()).Where(r => r.Own).ToList();
         focusRoutine = own.FirstOrDefault(r => r.StandardKey == "hanon-focus")?.Revision;
         Mine(own);
@@ -270,10 +277,11 @@
         else if (exercise.Level == ExerciseLevel.Intermediate) yield return "Later";
     }
 
-    // When an exercise was done: its own attempts, or a drill's under its kind.
+    // When an exercise was done: its own attempts, or a drill's under its kind; for one played from its music, the latest of
+    // those and the runs on its pieces.
     private DoneRecord? Done(Exercise exercise) => exercise.Route is { } route
         ? done.FirstOrDefault(d => d.Kind == KindOf(route))
-        : done.FirstOrDefault(d => d.Kind == "exercise" && d.SetId == exercise.Id);
+        : done.Where(d => d.Kind == "exercise" && d.SetId == exercise.Id).Concat(played.Where(d => ExercisePieces.Find(d.SetId!)?.Exercise.Id == exercise.Id)).MaxBy(d => d.Last);
 
     private string? Current(string show) => Search is null && Type is null && Trains is null && Level is null && (Show ?? "start") == show ? "true" : null;
 

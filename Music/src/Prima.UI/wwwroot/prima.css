@@ -3649,6 +3649,12 @@ html[data-theme="porcelain-night"] :is(.qr, .look-back) {
     text-decoration: none;
 }
 
+/* About a piece: the other pieces of its work, a row each, to go on to. */
+.piece-others {
+    margin: 4px 0 16px;
+    border-bottom: 1px solid var(--seam);
+}
+
 .piece-title {
     grid-area: title;
     font-size: 17px;

@@ -153,7 +153,7 @@ else
             firstBar = saved?.FirstBar;
             lastBar = saved?.LastBar;
             evidence = await Routines.EvidenceAsync();
-            pieces = await Store.GetPiecesAsync();
+            pieces = [.. (await Store.GetPiecesAsync()).Where(p => !p.IsExercise)];
             selected = pieces.FirstOrDefault(p => p.Id == saved?.PieceId);
             if (selected is not null) await PrepareSource(false);
         }

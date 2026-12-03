@@ -56,10 +56,11 @@
         <ProjectReference Include="..\..\..\Kit\Playground.Sync.Android\Playground.Sync.Android.csproj" />
     </ItemGroup>
 
-    <!-- The Library's music (Music/library, kept in the repo), packed into the app: the prepared MEI, the PDFs and their MIDI. The
-         MusicXML the MEI was prepared from stays behind. -->
+    <!-- The Library's music (Music/library, kept in the repo), packed into the app: the prepared MEI, the PDFs and their MIDI, and
+         the written exercises' (exercises/). The MusicXML the MEI was prepared from stays behind, and so do the exercises' score
+         files as written (.mei; their prepared ones are .mei.gz). -->
     <ItemGroup>
-        <MauiAsset Include="..\..\library\**" Exclude="..\..\library\**\*.mxl" LogicalName="library\%(RecursiveDir)%(Filename)%(Extension)" />
+        <MauiAsset Include="..\..\library\**" Exclude="..\..\library\**\*.mxl;..\..\library\**\*.mei" LogicalName="library\%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 
 </Project>

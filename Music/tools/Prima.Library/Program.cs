@@ -6,6 +6,7 @@
 //   dotnet run --project Music/tools/Prima.Library -- pdmx    PDMX only (MusicXML from MuseScore users, about 10 minutes)
 //   dotnet run --project Music/tools/Prima.Library -- mutopia the Mutopia Project only (PDF and MIDI)
 //   dotnet run --project Music/tools/Prima.Library -- prepare only prepare what's there again (after a change to the grader)
+//   dotnet run --project Music/tools/Prima.Library -- exercises the written exercises as score files, in Music/library/exercises
 //
 // The local collection is more music, for your own tablet only, and never committed: music whose terms allow personal,
 // non-commercial use but not a place in a public repo, and more public-domain and openly licensed music than the repo keeps. Its
@@ -47,6 +48,13 @@ Directory.CreateDirectory(Path.Combine(output, "pieces"));
 Directory.CreateDirectory(cache);
 
 var only = args.Skip(local ? 1 : 0).FirstOrDefault()?.ToLowerInvariant();
+
+// The written exercises, as pieces of their own beside the bundle's (ExerciseScores.cs): nothing else is fetched or prepared.
+if (!local && only == "exercises")
+{
+    await ExerciseScores.Build(root);
+    return;
+}
 using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
 http.DefaultRequestHeaders.UserAgent.ParseAdd("Prima-Library/1.0");
 

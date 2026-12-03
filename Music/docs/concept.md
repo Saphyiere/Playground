@@ -1245,15 +1245,26 @@ Prima writes each one's notes itself, in the key and for the hands you choose.
 | Pedal | The pedal by itself, and changed on each chord |
 | Ways to practice anything | Slow enough to be right, hands separately then together, small sections, fixing a mistake at once, the metronome ladder, mixing things up, sleeping on it, recording yourself, the hard bit first, when to stop |
 
-There are four kinds. One **played at the piano** (47 of them) shows its music with the fingering under the play bar every
-screen with a tempo shares: In time, Wait for me or Listen, with the same summary afterwards, its few lines [a run's
-review](#a-runs-review)'s two. Its notes, timing and held notes
-are judged as a passage's are, and so, where its music marks them, are the touch (slurs and staccato), loud and soft, and the
-pedal. One **away from the keys** (sitting, the warm-ups, the pedal by itself) has nothing for Prima to follow: you do it and
-press Done, once a day. A **way to practice** is a few lines to read. And a **drill** opens the drill: all twelve are the
-Drills type, and the three technique drills are in the sections they belong to as well.
+There are four kinds. One **played at the piano** (47 of them, and Hanon's sixty studies) **is a piece** (the owner, 3
+December 2026: "exercises ARE pieces ... playing pieces and playing exercises should be THE EXACT SAME THING"): a score file
+in the library, stored as the Library's pieces are and opened on a piece's page (`library/exercise-…`), so it has whatever a
+piece has and nothing else: Practice and Play through, a bar tapped to loop, the pen, What's this, another key (More's Key, as
+for any piece), When I slip, the review, its practice history. What comes to pieces comes to it by itself. Each is written in
+its first key with both hands' parts, at the tempo it starts at; where it's played in minor keys, its minor form is a piece of
+its own, and so is each of a family's variations other than its usual one, all of an exercise's filed under its name as their
+work. A piece's **About** lists the other pieces of its work (**In this work**: a collection's other movements, an exercise's
+other forms, Hanon's other studies), and an exercise's About has its words too: what you do, how, what to notice, what it
+trains, and the lesson its idea is from. Hanon's studies are credited as their edition asks; Prima's own ask for none. The
+Library doesn't list them and Remove library leaves them; the Exercises key is lit on their pages, and a card on the
+Exercises opens its exercise's piece. They're in `Music/library/exercises` with a manifest of their own, written from the
+exercises' music by the Library tool (`dotnet run --project Music/tools/Prima.Library -- exercises`) and checked by a test
+against what the music writes now; Prima stores them once a run, all again when they've been written again. One **away from
+the keys** (sitting, the warm-ups, the pedal by itself) has nothing for Prima to follow: you do it and press Done, once a day.
+A **way to practice** is a few lines to read. And a **drill** opens the drill: all twelve are the Drills type, and the three
+technique drills are in the sections they belong to as well.
 
-An exercise's page has the way back at its head, by the name of where it was opened from (Exercises, Today), as a piece's
+Opened from a routine, or in Hanon's courses (Complete Hanon, Through the Keys), an exercise that's played is still on a page
+of its own for now, as below, until they open pieces too. An exercise's page has the way back at its head, by the name of where it was opened from (Exercises, Today), as a piece's
 has; a technique drill's and a drill's have it too, and the metronome's goes back to Tools. One that's played is the practice
 screen every screen with music is ([Playing to a tempo](#playing-to-a-tempo)): the head, its music, a run's review, the play bar
 with the hands it's written for (Left, Right, Both, one tap each), and the foot, with a card on its left saying what's chosen
@@ -1391,6 +1402,12 @@ a drop.
   goes out a fifth of a second ahead, its time worked out then from the click's beats: the tablet's click knows when its beats
   really sound only once its audio timestamp settles, a moment after it starts, so notes timed at the start came early by the
   speaker's delay.
+- **What shows the beat keeps to the click you hear.** The cursor and the count-in's cells were timed from the click's first
+  guess at its beats, as though the speaker had no delay, and never moved after, so they ran ahead of the click by the
+  speaker's delay for the whole run: following the cursor, you pressed before the click (the owner, 3 December 2026: "i have
+  to press THEN the beat goes"). The cursor now waits for the beats to be known (up to a second, during the count-in) and both
+  move with them whenever they change; the click takes its timestamp as settled only once two in a row agree. The preview's
+  click can act as the tablet's (`/click/settling?ms=&delay=`).
 - **Stopping what the piano plays** (a run, Listen, the metronome) drops the notes still to go and sends All Notes Off just after
   what Android already holds, on Prima's channel and the drums'. It never asks Android to flush its queue: on the tablet
   (Android 16) a flush can collide with Android's own USB MIDI thread, which then crashes Android's system process, and the

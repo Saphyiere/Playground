@@ -60,6 +60,19 @@ public sealed record ExerciseFamily(IReadOnlyList<Variation> Variations, Func<Ke
     /// <summary>What's chosen, in words: its options' names for the variations offered with these hands, "Sixths · Two".</summary>
     public string Describe(FamilyChoice variant, HandUse hands) => string.Join(" · ", For(hands).Select(v => v.Options.First(o => o.Key == variant[v.Key]).Name));
 
+    /// <summary>What's chosen as it's said on its own, each option with what it counts: "Sixths · 2 quick notes".</summary>
+    public string Facts(FamilyChoice variant, HandUse hands) => string.Join(" · ", For(hands).Select(v => Fact(v.Key, v.Options.First(o => o.Key == variant[v.Key]))));
+
+    /// <summary>An option of a variation as it's said on its own: a count with what it counts ("2 quick notes"), else its name.</summary>
+    public static string Fact(string variation, VariationOption option) => variation switch
+    {
+        "quick" => option.Key == "1" ? "1 quick note" : $"{option.Key} quick notes",
+        "under" => $"Under {option.Name}",
+        "fingers" => $"Fingers {option.Name}",
+        "holding" => option.Key == "0" ? "Each holds in turn" : $"{option.Name} holds",
+        _ => option.Name,
+    };
+
     /// <summary>Every way it can be played: each combination of its variations' options.</summary>
     public IEnumerable<FamilyChoice> Every()
     {

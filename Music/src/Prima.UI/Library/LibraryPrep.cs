@@ -1,5 +1,8 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.JSInterop;
+using Prima.Core.Generation;
 using Prima.Core.Library;
 using Prima.Core.Music;
 using Prima.UI.Host;
@@ -13,10 +16,19 @@ namespace Prima.UI.Library;
 /// is. Those kept out (all of them after Settings' Remove library, or one removed by hand) aren't, until they're put back. A
 /// collection the tool built for this tablet alone (its local collection, a few zips) is stored the same way when it's imported. An
 /// imported file goes through Verovio to MEI in the web view, and is then numbered, cut and graded away from the screen's thread.
+/// The written exercises are pieces too, from their own folder of the bundle (<see cref="ExercisePieces"/>): stored the same way,
+/// as exercises, which the Library doesn't list and nothing takes out of it.
 /// </summary>
 public sealed class LibraryPrep(PrimaStore store, ILibraryBundle bundle, IJSRuntime js)
 {
+    /// <summary>The written exercises' folder in the bundle, with their own manifest.</summary>
+    public const string ExercisesFolder = "exercises";
+
+    // Which build of the exercises is stored: their manifest's files, as a hash.
+    private const string ExercisesBuildKey = "Exercises.Build";
+
     private Task? running;
+    private Task? exercises;
     private IJSObjectReference? module;
 
     /// <summary>Pieces stored so far, out of how many, while it runs.</summary>
@@ -34,6 +46,59 @@ public sealed class LibraryPrep(PrimaStore store, ILibraryBundle bundle, IJSRunt
 
     /// <summary>Starts preparing the bundled pieces that aren't in the Library yet; while it runs, a second call is the same run.</summary>
     public Task EnsureAsync() => running ??= Run();
+
+    /// <summary>
+    /// Stores the written exercises as their pieces, once a run of the app: those not here yet, or all of them again when the
+    /// bundle's are another build of them (their music changed), and those it no longer has taken out. Whatever's been taken
+    /// out of the Library they're stored: they aren't its pieces, and the Exercises list opens them.
+    /// </summary>
+    public Task EnsureExercisesAsync() => exercises ??= StoreExercises();
+
+    private async Task StoreExercises()
+    {
+        if (await bundle.ReadAsync($"{ExercisesFolder}/manifest.json") is not { } bytes) return;
+        LibraryManifest manifest;
+        try
+        {
+            manifest = LibraryManifest.Read(Encoding.UTF8.GetString(bytes));
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return;
+        }
+
+        var entries = Entries(manifest).Where(e => e.Part is not null).ToList();
+        var build = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(' ', manifest.Pieces.Select(p => $"{p.Id}:{p.Sha256}")))));
+        var again = (await store.GetSettingsAsync()).GetValueOrDefault(ExercisesBuildKey) != build;
+        var have = await store.GetPieceIdsAsync();
+        await store.RefreshExercisesAsync([.. entries.Select(e => (e.Part!.Id, e.Part.Title, e.Piece))]);
+        foreach (var (piece, part) in entries.Where(e => again || !have.Contains(e.Part!.Id)))
+        {
+            try
+            {
+                var gz = await bundle.ReadAsync($"{ExercisesFolder}/{part!.Mei}") ?? throw new InvalidOperationException($"{part.Mei} isn't in it.");
+                await store.SavePieceAsync(RecordOf(piece, part, "exercise"), await Unzipped(gz), []);
+            }
+            catch (Exception e) when (e is InvalidDataException or InvalidOperationException or IOException)
+            {
+                Skipped.Add(part!.Title);
+            }
+        }
+        await store.SetSettingAsync(ExercisesBuildKey, build);
+    }
+
+    // A piece as the Library keeps it, from its bundle's or collection's entry: a prepared one's part, or a PDF as it is.
+    private static PieceRecord RecordOf(BundledPiece piece, PreparedPiece? part, string origin) =>
+        new(part?.Id ?? piece.Id, origin, part?.Title ?? piece.Title, piece.Composer, piece.Work, part is null ? "pdf" : "mei", piece.File, piece.Midi,
+            part?.Level ?? piece.Anchor, part?.TypicalLevel ?? piece.Anchor, part?.Reasons, part?.Bars ?? piece.Bars, piece.Source, piece.SourceUrl,
+            piece.Licence, piece.LicenceUrl, piece.Credit, piece.Tier.ToString(), null, null, null, DateTimeOffset.Now, null);
+
+    // A prepared piece's MEI, from its gzipped file, away from the screen's thread.
+    private static Task<string> Unzipped(byte[] bytes) => Task.Run(() =>
+    {
+        using var reader = new StreamReader(new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress));
+        return reader.ReadToEnd();
+    });
 
     /// <summary>
     /// Puts Prima's own pieces back in the Library, every one, those removed by hand too: they're let in and stored again as on
@@ -100,9 +165,7 @@ public sealed class LibraryPrep(PrimaStore store, ILibraryBundle bundle, IJSRunt
         foreach (var (piece, part) in entries)
         {
             var id = part?.Id ?? piece.Id;
-            var record = new PieceRecord(id, origin, part?.Title ?? piece.Title, piece.Composer, piece.Work, part is null ? "pdf" : "mei", piece.File, piece.Midi,
-                part?.Level ?? piece.Anchor, part?.TypicalLevel ?? piece.Anchor, part?.Reasons, part?.Bars ?? piece.Bars, piece.Source, piece.SourceUrl,
-                piece.Licence, piece.LicenceUrl, piece.Credit, piece.Tier.ToString(), null, null, null, DateTimeOffset.Now, null);
+            var record = RecordOf(piece, part, origin);
             var saved = true;
             try
             {
@@ -119,12 +182,7 @@ public sealed class LibraryPrep(PrimaStore store, ILibraryBundle bundle, IJSRunt
                 else
                 {
                     var bytes = await read(part.Mei) ?? throw new InvalidOperationException($"{part.Mei} isn't in it.");
-                    var mei = await Task.Run(() =>
-                    {
-                        using var reader = new StreamReader(new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress));
-                        return reader.ReadToEnd();
-                    });
-                    saved = await store.SavePieceAsync(record, mei, part.Excerpts);
+                    saved = await store.SavePieceAsync(record, await Unzipped(bytes), part.Excerpts);
                 }
             }
             catch (Exception e) when (e is InvalidDataException or InvalidOperationException or IOException)

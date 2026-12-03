@@ -58,7 +58,12 @@ public sealed class PracticeNavLink : NavLink
     /// <summary>Another place it's lit under too: the Exercises' key is lit on a drill's page, the drills being among them.</summary>
     [Parameter] public string? AlsoUnder { get; set; }
 
+    /// <summary>Whether it's lit on an exercise's piece too (library/exercise-…): the Exercises' key is.</summary>
+    [Parameter] public bool ExercisePieces { get; set; }
+
     protected override bool ShouldMatch(string uriAbsolute) =>
-        (base.ShouldMatch(uriAbsolute) || AlsoUnder is { } under && Nav.ToBaseRelativePath(uriAbsolute).Split('?', '#')[0] is var path && (path == under || path.StartsWith(under + "/", StringComparison.Ordinal)))
+        (base.ShouldMatch(uriAbsolute) || Nav.ToBaseRelativePath(uriAbsolute).Split('?', '#')[0] is var path
+            && (AlsoUnder is { } under && (path == under || path.StartsWith(under + "/", StringComparison.Ordinal))
+                || ExercisePieces && path.StartsWith("library/", StringComparison.Ordinal) && Prima.Core.Generation.ExercisePieces.Is(path["library/".Length..])))
         && !RoutinesNavLink.FromARoutine(Nav, uriAbsolute);
 }

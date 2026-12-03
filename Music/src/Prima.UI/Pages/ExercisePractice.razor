@@ -97,7 +97,7 @@ else
         }
         @if (next is not null && !played)
         {
-            <a class="piece-row exercise-next" href="@(next.Route ?? $"exercises/{next.Id}")">
+            <a class="piece-row exercise-next" href="@(next.Route ?? (ExercisePieces.IdOf(next) is { } piece ? $"library/{piece}" : $"exercises/{next.Id}"))">
                 <span class="piece-title">@next.Name</span>
                 <span class="piece-meta">Next in this section</span>
                 <span class="piece-level" aria-hidden="true">›</span>
@@ -263,7 +263,7 @@ else
                     }
                     else if (next is not null)
                     {
-                        <a class="mu-btn play-next" data-piano="off" data-action="exercise-next" href="@(next.Route ?? $"exercises/{next.Id}")" aria-disabled="@(playing ? "true" : null)">
+                        <a class="mu-btn play-next" data-piano="off" data-action="exercise-next" href="@(next.Route ?? (ExercisePieces.IdOf(next) is { } piece ? $"library/{piece}" : $"exercises/{next.Id}"))" aria-disabled="@(playing ? "true" : null)">
                             <span class="play-next-where">Next in @section</span><span class="play-next-what">@next.Name ›</span>
                         </a>
                     }
@@ -487,15 +487,8 @@ else
     // A variation that's a count is on numbered pads, its option's number on each.
     private static bool Pads(string variation) => variation is "quick" or "under" or "octaves";
 
-    // What's chosen of a variation, as the card says it.
-    private static string FactWords(string variation, VariationOption option) => variation switch
-    {
-        "quick" => option.Key == "1" ? "1 quick note" : $"{option.Key} quick notes",
-        "under" => $"Under {option.Name}",
-        "fingers" => $"Fingers {option.Name}",
-        "holding" => option.Key == "0" ? "Each holds in turn" : $"{option.Name} holds",
-        _ => option.Name,
-    };
+    // What's chosen of a variation, as the card says it (and the variation's piece's title).
+    private static string FactWords(string variation, VariationOption option) => ExerciseFamily.Fact(variation, option);
 
     private void PracticeStarting() => routineSession?.Start();
 

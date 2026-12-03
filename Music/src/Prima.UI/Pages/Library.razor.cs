@@ -208,7 +208,8 @@ public partial class Library
 
     private async Task Load()
     {
-        pieces = await Store.GetPiecesAsync();
+        // The written exercises are pieces too, listed by Exercises, not here.
+        pieces = [.. (await Store.GetPiecesAsync()).Where(p => !p.IsExercise)];
         byId = pieces.ToDictionary(p => p.Id);
         listings = await Store.GetListingsAsync();
         periodOf = pieces.ToDictionary(p => p.Id, p => Shelves.Period(p.Composer));

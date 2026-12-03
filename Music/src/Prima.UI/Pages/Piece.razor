@@ -11,6 +11,7 @@
 @inject AppNavigation Navigation
 @inject Prima.UI.Library.LibraryPlace Place
 @inject Prima.UI.Practice.FullScreen Full
+@inject Prima.UI.Library.LibraryPrep Prep
 @inject ILogger<Piece> Logger
 @using Microsoft.Extensions.Logging
 @using System.Text.Json
@@ -154,7 +155,50 @@ else
                         <li>Imported @piece.Added.ToLocalTime().ToString("d MMMM", CultureInfo.InvariantCulture)@(file is null ? "" : $" from {file}").</li>
                     }
                 </ul>
-                @if (keys)
+                @* One of the written exercises: the catalogue's words for it, what you do and what to notice. *@
+                @if (Prima.Core.Generation.ExercisePieces.Find(piece.Id)?.Exercise is { } exercise)
+                {
+                    <p class="exercise-does">@exercise.Does</p>
+                    @if (exercise.How.Count > 0)
+                    {
+                        <h3 class="section-title">How to play</h3>
+                        <ol class="exercise-steps">
+                            @foreach (var step in exercise.How)
+                            {
+                                <li>@step</li>
+                            }
+                        </ol>
+                    }
+                    @if (exercise.Notice.Length > 0)
+                    {
+                        <h3 class="section-title">What to notice</h3>
+                        <p class="exercise-notice">@exercise.Notice</p>
+                    }
+                    @if (Prima.Core.Generation.ExerciseFocus.Of(exercise.Id) is { Count: > 0 } trains)
+                    {
+                        <p class="control-note exercise-trains">Trains @string.Join(", ", trains.Select(f => f.Name.ToLowerInvariant())).</p>
+                    }
+                    @if (Prima.Core.Generation.ExerciseFamilies.LessonOf(exercise.Id) is { } lesson)
+                    {
+                        <p class="control-note exercise-lesson">The idea is from a lesson by @lesson.By, <a href="@lesson.Url" target="_blank" rel="noopener">“@lesson.Title”</a> The words and the notes here are Prima's.</p>
+                    }
+                }
+                @* The other pieces of its work, to go on to: a collection's other movements, an exercise's other forms. *@
+                @if (others.Count > 0)
+                {
+                    <h3 class="section-title">In this work</h3>
+                    <div class="piece-others">
+                        @foreach (var other in others)
+                        {
+                            <a class="piece-row" href="@($"library/{Uri.EscapeDataString(other.Id)}")" data-piece="@other.Id">
+                                <span class="piece-title">@other.Title</span>
+                                <span class="piece-meta">@(other.Level is { } level ? $"Level {level}" : other.Composer)</span>
+                                <span class="piece-level" aria-hidden="true">›</span>
+                            </a>
+                        }
+                    </div>
+                }
+                @if (keys && !piece.IsExercise)
                 {
                     <div class="control-row">
                         @if (piece.IsPdf && mei is not null && pdfBytes is not null && !readingNotes)
@@ -737,6 +781,8 @@ else
     private bool Pdf => piece!.IsPdf && (print || (loading ? !piece.HasNotes : mei is null));
 
     private IReadOnlyList<double> ratios = [];
+    // The other pieces of its work, for About.
+    private List<PieceRecord> others = [];
     private double drawnWidth;
     private double y;
     private bool halfTurns = true;
@@ -747,12 +793,22 @@ else
     protected override async Task OnInitializedAsync()
     {
         piece = await Store.GetPieceAsync(Id);
+        // One of the written exercises, opened before they were stored this run (from the Exercises list at once): once they are.
+        if (piece is null && Prima.Core.Generation.ExercisePieces.Is(Id))
+        {
+            await Prep.EnsureExercisesAsync();
+            piece = await Store.GetPieceAsync(Id);
+        }
         if (piece is null)
         {
             missing = true;
             return;
         }
         listing = await Store.GetListingAsync(Id);
+        // The other pieces of its work: a collection's other movements, an exercise's other forms.
+        others = piece.Work is { Length: > 0 } work
+            ? [.. (await Store.GetPiecesOfAsync(work, piece.Origin)).Where(p => p.Id != piece.Id).OrderBy(p => System.Text.RegularExpressions.Regex.Replace(p.Title, @"\d+", m => m.Value.PadLeft(6, '0')), StringComparer.OrdinalIgnoreCase)]
+            : [];
 
         // Its head, its bar and About show at once, the paper waiting with a mark that moves and the way back, while its music is
         // read and drawn.

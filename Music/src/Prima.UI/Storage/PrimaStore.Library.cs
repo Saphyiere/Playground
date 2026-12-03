@@ -40,6 +40,9 @@ public sealed record PieceRecord(
 
     public bool Imported => Origin == "import";
 
+    /// <summary>One of the written exercises (<see cref="Prima.Core.Generation.ExercisePieces"/>): the Library doesn't list it, and nothing takes it out.</summary>
+    public bool IsExercise => Origin == "exercise";
+
     /// <summary>A PDF whose notes Claude has read, kept as MEI beside it: it plays and is graded as notation, its print a key away.</summary>
     public bool HasNotes { get; init; }
 
@@ -149,6 +152,13 @@ public sealed partial class PrimaStore
         return (await c.QueryAsync<PieceRow>($"SELECT {PieceColumns} FROM Piece")).Select(r => r.ToRecord(read.Contains(r.Id))).ToList();
     });
 
+    /// <summary>The pieces of a work from one origin, without their music: a collection's movements, an exercise's forms.</summary>
+    public Task<List<PieceRecord>> GetPiecesOfAsync(string work, string origin) => RunAsync(async c =>
+    {
+        var read = (await c.QueryAsync<string>($"SELECT Id FROM Piece WHERE Work = @work AND Origin = @origin AND {NotesRead}", new { work, origin })).ToHashSet();
+        return (await c.QueryAsync<PieceRow>($"SELECT {PieceColumns} FROM Piece WHERE Work = @work AND Origin = @origin", new { work, origin })).Select(r => r.ToRecord(read.Contains(r.Id))).ToList();
+    });
+
     public Task<PieceRecord?> GetPieceAsync(string id) => RunAsync(async c =>
     {
         var row = await c.QuerySingleOrDefaultAsync<PieceRow>($"SELECT {PieceColumns} FROM Piece WHERE Id = @id", new { id });
@@ -221,6 +231,26 @@ public sealed partial class PrimaStore
                     Level = CASE WHEN Format = 'pdf' AND Mei IS NULL THEN @pdfLevel ELSE Level END, TypicalLevel = CASE WHEN Format = 'pdf' AND Mei IS NULL THEN @pdfLevel ELSE TypicalLevel END
                 WHERE Id = @id AND Origin = 'bundle'
                 """, new { id, title, p.Composer, p.Work, p.Credit, p.Licence, p.LicenceUrl, p.SourceUrl, tier = p.Tier.ToString(), pdfLevel = p.Format == "pdf" ? p.Anchor : null }, transaction);
+        }
+        await transaction.CommitAsync();
+    });
+
+    /// <summary>
+    /// The written exercises' pieces, by the id and title each is kept under, against those already here, as one piece of work:
+    /// their details brought up to date, and those no longer written taken out.
+    /// </summary>
+    public Task RefreshExercisesAsync(IReadOnlyList<(string Id, string Title, BundledPiece Piece)> pieces) => RunAsync(async c =>
+    {
+        await using var transaction = (SqliteTransaction)await c.BeginTransactionAsync();
+        var ids = pieces.Select(p => p.Id).ToList();
+        await c.ExecuteAsync("DELETE FROM Excerpt WHERE Piece IN (SELECT Id FROM Piece WHERE Origin = 'exercise' AND Id NOT IN @ids)", new { ids }, transaction);
+        await c.ExecuteAsync("DELETE FROM Piece WHERE Origin = 'exercise' AND Id NOT IN @ids", new { ids }, transaction);
+        foreach (var (id, title, p) in pieces)
+        {
+            await c.ExecuteAsync("""
+                UPDATE Piece SET Title = @title, Composer = @Composer, Work = @Work, Credit = @Credit, Licence = @Licence, LicenceUrl = @LicenceUrl, SourceUrl = @SourceUrl, Tier = @tier
+                WHERE Id = @id AND Origin = 'exercise'
+                """, new { id, title, p.Composer, p.Work, p.Credit, p.Licence, p.LicenceUrl, p.SourceUrl, tier = p.Tier.ToString() }, transaction);
         }
         await transaction.CommitAsync();
     });
@@ -397,11 +427,16 @@ public sealed partial class PrimaStore
         var (count, files) = await RunAsync(async c =>
         {
             await using var transaction = (SqliteTransaction)await c.BeginTransactionAsync();
-            var count = await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Piece", transaction: transaction);
-            var files = (await c.QueryAsync<(string? File, string? Midi)>("SELECT File, Midi FROM Piece WHERE Origin <> 'bundle' AND Format = 'pdf'", transaction: transaction))
+            var count = await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Piece WHERE Origin <> 'exercise'", transaction: transaction);
+            var files = (await c.QueryAsync<(string? File, string? Midi)>("SELECT File, Midi FROM Piece WHERE Origin NOT IN ('bundle', 'exercise') AND Format = 'pdf'", transaction: transaction))
                 .SelectMany(f => new[] { f.File, f.Midi }).ToList();
-            // A reading's systems and review, and its conversion's jobs, go with their piece (they're its own, by its id).
-            await c.ExecuteAsync("DELETE FROM Excerpt; DELETE FROM PieceReading; DELETE FROM Piece", transaction: transaction);
+            // A reading's systems and review, and its conversion's jobs, go with their piece (they're its own, by its id). The
+            // written exercises stay: they aren't the Library's.
+            await c.ExecuteAsync("""
+                DELETE FROM Excerpt WHERE Piece IN (SELECT Id FROM Piece WHERE Origin <> 'exercise');
+                DELETE FROM PieceReading WHERE Piece IN (SELECT Id FROM Piece WHERE Origin <> 'exercise');
+                DELETE FROM Piece WHERE Origin <> 'exercise'
+                """, transaction: transaction);
             await c.ExecuteAsync("INSERT INTO Setting (Key, Value) VALUES (@key, @at) ON CONFLICT (Key) DO UPDATE SET Value = excluded.Value",
                 new { key = OwnPiecesOutKey, at = Iso(DateTimeOffset.Now) }, transaction);
             await transaction.CommitAsync();

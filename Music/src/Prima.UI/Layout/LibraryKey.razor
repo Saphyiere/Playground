@@ -13,7 +13,8 @@
 
     private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
 
-    private bool InLibrary => Path == "library" || Path.StartsWith("library/", StringComparison.Ordinal);
+    // An exercise is a piece, kept with the Exercises: its page lights theirs.
+    private bool InLibrary => Path == "library" || Path.StartsWith("library/", StringComparison.Ordinal) && !Prima.Core.Generation.ExercisePieces.Is(Path["library/".Length..]);
 
     private string Href => Path == "library" ? "library" : Place.Last;
 
