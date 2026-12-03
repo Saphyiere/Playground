@@ -1208,6 +1208,17 @@ function cursorAgain(element, state) {
     cursorStart(element, msUntilStart - passed, msPerQuarter, startQuarter, windowQuarters, beatMs, msUntilBeat == null ? msUntilBeat : msUntilBeat - passed, path, shown, beats);
 }
 
+// A moving cursor's times all moved by `ms` (later when it's more than 0): the click's beats as they now stand, once its audio
+// has said when they really sound. Its way is given again from now, every moment of it that much later.
+export function cursorShift(element, ms) {
+    const state = sheets.get(element);
+    if (!state?.cursor || !ms) return;
+    const args = state.cursor.args;
+    args[0] += ms;
+    if (args[5] != null) args[5] += ms;
+    cursorAgain(element, state);
+}
+
 // The cursor at a place: a line a pixel high at the sheet's corner, moved there and stretched to its system's height, so its
 // place and its height are one transform the browser can animate by itself.
 function placed(point) {

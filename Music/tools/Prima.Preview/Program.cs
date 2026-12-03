@@ -221,6 +221,13 @@ app.MapGet("/seed/standard-routines", async (PrimaStore store) =>
 });
 
 // The stand-in piano: plugged in or out, keys and pedals, Active Sensing, and taps on the click's beats for the timing calibration.
+// The click as the tablet's is until its audio's timestamp comes: for `ms` after it starts its beats are guessed `delay` ms early.
+app.MapGet("/click/settling", (int ms, int delay, IClick click) =>
+{
+    if (click is not GridClick grid) return Results.Text("not the preview's click");
+    (grid.Settling, grid.Delay) = (TimeSpan.FromMilliseconds(ms), TimeSpan.FromMilliseconds(delay));
+    return Results.Text($"guessed {delay} ms early for {ms} ms after it starts");
+});
 app.MapGet("/keys/connect", (StandInKeyboard keys) => { keys.Plug(true); return Results.Text("connected"); });
 app.MapGet("/keys/disconnect", (StandInKeyboard keys) => { keys.Plug(false); return Results.Text("disconnected"); });
 // Two voices layered on the keys, as the P-225's Dual: each key and pedal then says its message on channels 1 and 2.

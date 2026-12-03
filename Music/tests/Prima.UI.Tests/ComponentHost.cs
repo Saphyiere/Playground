@@ -209,6 +209,11 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
     /// <summary>What sheets gave Verovio to engrave: the music, and the options with it.</summary>
     public List<(string Mei, JsonElement Options)> Renders { get; } = [];
     public List<JsonElement> CursorPaths { get; } = [];
+    /// <summary>
+    /// The click's beats as moving cursors and count-ins were given them, in order: "cursorStart" with the ms until the music's
+    /// first moment, "cursorShift" and the count-in's "shift" with how far they were moved.
+    /// </summary>
+    public List<(string Call, double Ms)> BeatTimes { get; } = [];
     /// <summary>What sheets were asked to do with their marks, in order: showMarks, markLive, clearMarks.</summary>
     public List<string> Marks { get; } = [];
     /// <summary>The notes marked as they're played (markLive), by id, in order.</summary>
@@ -279,6 +284,8 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
         if (identifier == "explain") lock (SheetsExplaining) SheetsExplaining.Add((bool)args![1]!);
         if (identifier == "cursorStart" && args?.ElementAtOrDefault(7) is { } path)
             CursorPaths.Add(JsonSerializer.SerializeToElement(path));
+        if (identifier is "cursorStart" or "cursorShift" or "shift")
+            lock (BeatTimes) BeatTimes.Add((identifier, Convert.ToDouble(args![1], System.Globalization.CultureInfo.InvariantCulture)));
         if (identifier == "stop") SheetStops++;
         if (identifier == "rest") SheetRests++;
         if (identifier == "show" && args is null or []) ListsPlaced++;

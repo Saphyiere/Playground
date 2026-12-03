@@ -3,15 +3,20 @@
 @inject IClock Clock
 
 @* The count-in, seen as well as heard: a cell for each of its beats, lit on its click, numbered by the beat of the bar. It's drawn
-   by the browser at each frame from the click's own beat times, so it stays with the click. *@
+   by the browser at each frame from the click's own beat times, so it stays with the click; and when those move (on the tablet,
+   once the click's audio says when it really sounds, a moment after it starts), the cells move with them. *@
 <div class="mu-readout count-in">
     <span class="mu-readout-label">Count-in</span>
     <span class="count-in-beats" @ref="beats" aria-hidden="true"></span>
 </div>
 
 @code {
+    // How far the click's beats may move before the cells are moved with them.
+    private const long SlackNs = 2_000_000;
+
     private ElementReference beats;
     private IJSObjectReference? module;
+    private readonly CancellationTokenSource following = new();
 
     /// <summary>The run whose count-in this is: its click plan says how many beats, and its clock when they sound.</summary>
     [Parameter, EditorRequired] public PlaySession Session { get; set; } = default!;
@@ -23,15 +28,38 @@
         try
         {
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/CountIn.razor.js");
-            await module.InvokeVoidAsync("start", beats, (Session.TimeAt(-plan.FirstMusicBeat) - Clock.NowNs) / 1e6, plan.BeatNs / 1e6, plan.FirstMusicBeat, plan.BeatsPerBar);
+            var first = Session.TimeAt(-plan.FirstMusicBeat);
+            await module.InvokeVoidAsync("start", beats, (first - Clock.NowNs) / 1e6, plan.BeatNs / 1e6, plan.FirstMusicBeat, plan.BeatsPerBar);
+            _ = Follow(-plan.FirstMusicBeat, first, following.Token);
         }
         catch (Exception e) when (e is JSDisconnectedException or JSException)
         {
         }
     }
 
+    // While the count-in shows, its cells kept on the click's beats as they now stand.
+    private async Task Follow(double beat, long told, CancellationToken stop)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(50));
+            while (await timer.WaitForNextTickAsync(stop) && Session.Phase is Phase.CountIn or Phase.Playing)
+            {
+                var now = Session.TimeAt(beat);
+                if (Math.Abs(now - told) <= SlackNs || module is not { } shown) continue;
+
+                await InvokeAsync(() => shown.InvokeVoidAsync("shift", beats, (now - told) / 1e6).AsTask());
+                told = now;
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException or JSDisconnectedException or JSException)
+        {
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
+        following.Cancel();
         try
         {
             if (module is not null)
@@ -43,5 +71,6 @@
         catch (Exception e) when (e is JSDisconnectedException or JSException)
         {
         }
+        following.Dispose();
     }
 }

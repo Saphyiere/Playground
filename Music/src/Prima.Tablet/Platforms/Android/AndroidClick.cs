@@ -9,14 +9,19 @@ namespace Prima.Tablet;
 /// The click on the tablet's speaker (or wherever Android routes audio), or on the piano's own audio over USB, heard in its
 /// headphones, when that's asked for and Android lists the piano as an audio output. A writer thread streams 48 kHz audio 10 ms at a time,
 /// silence with each click placed on its exact frame, so the frame count never stops. The audio timestamp pairs a frame with the
-/// moment it sounded on the system clock, so each beat's time is known exactly once it's settled. It's polled every 50 ms until it
-/// is, then every 10 s. Until then, beat times are estimated from when the track started, and Approximate says so.
+/// moment it sounded on the system clock, so each beat's time is known exactly once it's settled. It's asked for every 50 ms, each
+/// answer used, until it's settled: two in a row agree that the frames between them took as long as their times say (or a second
+/// of them has come). Then every 2 s. Until the first, beat times are guessed from when the track started, as though the speaker
+/// had no delay, and Approximate says so until it's settled: whatever shows the beats (the cursor, the count-in) follows them as
+/// they move.
 /// </summary>
 public sealed class AndroidClick : IClick
 {
     private const int Rate = 48_000;
     private const int Chunk = Rate / 100;
     private const long FirstFrame = Rate * Click.LeadNs / 1_000_000_000L;
+    // How far two timestamps may disagree and still say the audio's clock runs steadily.
+    private const double SteadyNs = 2_000_000;
 
     private readonly Lock gate = new();
     private volatile AudioTrack? track;
@@ -24,12 +29,13 @@ public sealed class AndroidClick : IClick
     private long startedNs;
     private long stampFrame = -1;
     private long stampNs;
+    private bool settled;
 
     public bool Running => track is not null;
 
     public bool Approximate
     {
-        get { lock (gate) return stampFrame < 0; }
+        get { lock (gate) return !settled; }
     }
 
     public bool CanPlayOnPiano => PianoOutput() is not null;
@@ -55,7 +61,7 @@ public sealed class AndroidClick : IClick
         if (onPiano && PianoOutput() is { } piano) output.SetPreferredDevice(piano);
         lock (gate)
         {
-            (this.plan, stampFrame, startedNs) = (plan, -1, JavaSystem.NanoTime());
+            (this.plan, stampFrame, settled, startedNs) = (plan, -1, false, JavaSystem.NanoTime());
             output.Play();
             track = output;
         }
@@ -90,6 +96,7 @@ public sealed class AndroidClick : IClick
         var buffer = new float[Chunk];
         var written = 0L;
         var nextPoll = 0L;
+        var (lastFrame, lastAt, stamps, steadies) = (-1L, 0L, 0, 0);
         try
         {
             while (track == output)
@@ -113,12 +120,21 @@ public sealed class AndroidClick : IClick
                 var now = JavaSystem.NanoTime();
                 if (now < nextPoll) continue;
 
-                var settled = output.GetTimestamp(stamp) && stamp.FramePosition > 0;
-                if (settled)
+                // Android's advice: ask for the timestamp often until the frame position is advancing steadily, then now and then.
+                // Each one is used, so the beats' times are the best known so far; they're settled once two in a row agree (the
+                // frames played between them took as long as the two times say, to within SteadyNs), or after a second of them.
+                if (output.GetTimestamp(stamp) && stamp.FramePosition > 0)
                 {
-                    lock (gate) { if (track == output) (stampFrame, stampNs) = (stamp.FramePosition, stamp.NanoTime); }
+                    var (frame, at) = (stamp.FramePosition, stamp.NanoTime);
+                    var steady = lastFrame >= 0 && frame > lastFrame && System.Math.Abs((frame - lastFrame) * 1e9 / Rate - (at - lastAt)) < SteadyNs;
+                    (lastFrame, lastAt, stamps) = (frame, at, stamps + 1);
+                    if (steady) steadies++;
+                    lock (gate)
+                    {
+                        if (track == output) (stampFrame, stampNs, settled) = (frame, at, settled || steady || stamps >= 20);
+                    }
                 }
-                nextPoll = now + (settled ? 10_000_000_000L : 50_000_000L);
+                nextPoll = now + (steadies >= 10 ? 2_000_000_000L : 50_000_000L);
             }
         }
         finally

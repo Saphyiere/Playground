@@ -98,7 +98,11 @@ public sealed class NoKeyboard : IKeyboard
     }
 }
 
-/// <summary>A click with no sound: the grid only, from the clock. The preview uses it, and it's the fallback without audio.</summary>
+/// <summary>
+/// A click with no sound: the grid only, from the clock. The preview uses it, and it's the fallback without audio. Given a
+/// <see cref="Settling"/> time it acts as the tablet's does until its audio's timestamp comes: for that long after it starts, its
+/// beats are guessed <see cref="Delay"/> early and it says they're Approximate.
+/// </summary>
 public sealed class GridClick(IClock clock) : IClick
 {
     private long startNs;
@@ -106,7 +110,13 @@ public sealed class GridClick(IClock clock) : IClick
 
     public bool Running { get; private set; }
 
-    public bool Approximate => false;
+    /// <summary>How long after it starts its beats' times are guesses: none, unless the preview or a test asks.</summary>
+    public TimeSpan Settling { get; set; }
+
+    /// <summary>How much earlier than the beats sound the guess has them: the speaker's delay.</summary>
+    public TimeSpan Delay { get; set; }
+
+    public bool Approximate => Running && clock.NowNs < startNs - Click.LeadNs + Settling.Ticks * 100;
 
     public bool CanPlayOnPiano => false;
 
@@ -114,7 +124,7 @@ public sealed class GridClick(IClock clock) : IClick
 
     public void Stop() => Running = false;
 
-    public long BeatTime(int beat) => startNs + (long)Math.Round(plan?.Offset(beat) ?? 0);
+    public long BeatTime(int beat) => startNs + (long)Math.Round(plan?.Offset(beat) ?? 0) - (Approximate ? Delay.Ticks * 100 : 0);
 }
 
 /// <summary>

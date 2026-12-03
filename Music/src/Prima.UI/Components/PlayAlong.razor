@@ -391,6 +391,10 @@
     private WaitJudge? wait;
     private PlayMusic? playing;
     private Timer? ticker;
+    // When the run's beat 0 was due as its cursor was given its way, on the system clock; null while no cursor moves with the click.
+    private long? cursorZero;
+    // How far the click's beats may move before the cursor is moved with them.
+    private const long CursorSlackNs = 2_000_000;
     private long? stoppedNs;
     private int bar;
     private bool listening;
@@ -634,7 +638,7 @@
         // A run stopped to start again (back a bar) leaves nothing ticking.
         session?.Dispose();
         ticker?.Dispose();
-        (session, wait, playing, stoppedNs, last, ticker, listening, cut) = (null, null, music, null, null, null, listen, null);
+        (session, wait, playing, stoppedNs, last, ticker, listening, cut, cursorZero) = (null, null, music, null, null, null, listen, null, null);
         savedCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         if (!ReferenceEquals(indexedScore, music.Score))
         {
@@ -757,6 +761,13 @@
                         (bar, seconds) = (at, elapsed);
                         StateHasChanged();
                     }
+                    // The cursor moves with the click's beats when they move: once its audio says when it really sounds (later than
+                    // the guess from when it started, by the speaker's delay), and the little the audio's clock drifts after.
+                    if (cursorZero is { } told && run.TimeAt(0) is var zero && Math.Abs(zero - told) > CursorSlackNs)
+                    {
+                        cursorZero = zero;
+                        await sheet.ShiftCursor((zero - told) / 1e6);
+                    }
                     if (live is not null) await Judge(run, live.Due(heardAt(now)));
                     // Round a loop, a time round is scored once the next has begun and a late key for its last note has had its chance.
                     var next = passFrom + (passes.Count + 1) * passTicks;
@@ -776,7 +787,11 @@
         // along the run's own path, so it goes back at a repeat as the notes do. The path is each of the run's bars, with the
         // quarter it starts at and how many it lasts, and what's printed in them: each note and rest, both hands', with its
         // quarters from its bar's start. So the cursor keeps the beat through rests and through bars the hand played has nothing in.
+        // The beat times are set once the click's audio says when it really sounds: on the tablet a moment after it starts, and
+        // until then they're guessed from when it started, as though the speaker had no delay, so a cursor started on them runs
+        // ahead of the click by that delay. It waits for them (up to a second, then the ticker moves it once they're set).
         await Task.Delay(50);
+        for (var waited = 50; Click.Approximate && waited < 1000; waited += 20) await Task.Delay(20);
         if (disposed || stopping || requestedMove is not null || version != generation || run != session || !Running) return true;
         var introBars = 0;
         var iterations = 1;
@@ -810,6 +825,7 @@
             times.Add((music.QuarterOf(music.FromTick + (long)Math.Round((beats[^1].At + beats[^1].Beats) * music.BeatTicks)), ms));
         }
         var msPerQuarter = 60_000 / Tempo * Ticks.Quarter / music.BeatTicks;
+        cursorZero = run.TimeAt(0);
         await sheet.StartCursor(run.MsUntil(Beat(first)), msPerQuarter, music.QuarterOf(first.Tick), plan.BeatNs / 1e6, run.MsUntil(0), music.ReadAheadQuarters, path, Settings.Cursor && !Bare, times);
         return true;
     }
@@ -849,7 +865,7 @@
         if (run != session || playing is not { } music) return;
 
         ticker?.Dispose();
-        ticker = null;
+        (ticker, cursorZero) = (null, null);
         var sheet = SheetOf();
         if (sheet is not null) await sheet.StopCursor();
         if (listening)
@@ -978,7 +994,7 @@
         try
         {
             ticker?.Dispose();
-            ticker = null;
+            (ticker, cursorZero) = (null, null);
             if (SheetOf() is { } sheet) await sheet.StopCursor();
             part = last = Part(run, music, at);
             StateHasChanged();

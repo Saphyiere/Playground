@@ -241,6 +241,15 @@
         await module.InvokeVoidAsync("cursorStart", element, msUntilStart, msPerQuarter, startQuarter, readAheadQuarters, beatMs, msUntilBeat, way, shown, beats);
     }
 
+    /// <summary>
+    /// The moving cursor's times all moved by <paramref name="ms"/> (later when it's more than 0): the click's beats as they now
+    /// stand, once its audio has said when they really sound.
+    /// </summary>
+    public async Task ShiftCursor(double ms)
+    {
+        if (module is not null) await module.InvokeVoidAsync("cursorShift", element, ms);
+    }
+
     /// <summary>Read ahead's look: only the opening view of <paramref name="quarters"/> shows.</summary>
     public async Task ShowOpening(double quarters)
     {
