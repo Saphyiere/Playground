@@ -37,7 +37,10 @@
     <!-- Background conversion owns a JavaScript/Wasm sandbox and native SVG rasterizer, independent of the page WebView. -->
     <ItemGroup>
         <AndroidMavenLibrary Include="androidx.javascriptengine:javascriptengine" Version="1.1.1" Repository="Google" Bind="false" />
-        <AndroidMavenLibrary Include="com.caverock:androidsvg-aar" Version="1.4" Bind="false" />
+        <!-- AndroidSVG 1.4 (Apache 2.0, no dependencies) is kept here rather than fetched: Maven Central turns GitHub's build
+             machines away ("429 Too Many Requests"), which stopped a release on 8 Dec 2026. Its SHA-1 is Maven Central's,
+             165cd28741f4c0c7800d9a717d5dea64d8db0fbd. -->
+        <AndroidLibrary Include="Platforms\Android\libs\androidsvg-aar-1.4.aar" Bind="false" />
         <PackageReference Include="Xamarin.AndroidX.Core" Version="1.16.0.3" />
         <PackageReference Include="Xamarin.AndroidX.Annotation" Version="1.10.0.1" />
         <PackageReference Include="Xamarin.Kotlin.StdLib" Version="2.4.0.1" />
