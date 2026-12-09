@@ -9495,8 +9495,9 @@ html[data-theme^="porcelain"] .piece-hear {
     box-shadow: var(--pc-ctl-shadow);
 }
 
+/* Only the hairline: a list's row keeps the columns its own list gives it (Routines, the Repertoire's Lately played, the
+   Library's uploads and a work's movements). Porcelain's smaller key sits in them as it is. */
 html[data-theme^="porcelain"] .piece-item {
-    grid-template-columns: 40px minmax(0, 1fr);
     border-top-color: var(--pc-hair);
 }
 
