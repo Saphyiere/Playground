@@ -35,9 +35,9 @@ public class RunReviewUiTests
         await view.InvokeAsync(() => bar.Instance.Start());
         await view.InvokeAsync(() => player.Perform(new(Right: 1, Lean: 0, Spread: 2, Hold: 1.05)));
 
+        // The review shows first and the run is kept just after it: on a slow machine the read can come in between.
         view.WaitForElement(".summary");
-        var runs = await host.Store.GetPieceRunsAsync("exercise-five");
-        Assert.Single(runs);
+        await Eventually(async () => Assert.Single(await host.Store.GetPieceRunsAsync("exercise-five")));
     }
 
     [Fact]
@@ -92,5 +92,22 @@ public class RunReviewUiTests
 
         view.WaitForElement(".review-did");
         Assert.Equal(PlayMode.InTime, bar.Instance.Mode);
+    }
+
+    // A check that waits for something kept in the background, for up to five seconds.
+    private static async Task Eventually(Func<Task> check)
+    {
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                await check();
+                return;
+            }
+            catch (Exception) when (i < 100)
+            {
+                await Task.Delay(50, Xunit.TestContext.Current.CancellationToken);
+            }
+        }
     }
 }
