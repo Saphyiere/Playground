@@ -217,7 +217,7 @@ app.MapGet("/seed/standard-routines", async (PrimaStore store) =>
     await store.SaveTrackAsync<List<string>>("routine-stars", []);
     await store.SaveTrackAsync<List<string>>(RoutineService.StandardTrack, []);
     await RoutineService.PutInStandardAsync(store);
-    return Results.Text($"{Prima.Core.Routines.StandardRoutines.All.Count} routines that come with Prima");
+    return Results.Text($"{Lessons.All.Count} routines that come with Prima");
 });
 
 // The stand-in piano: plugged in or out, keys and pedals, Active Sensing, and taps on the click's beats for the timing calibration.

@@ -169,6 +169,62 @@ public sealed partial class PrimaStore
         await transaction.CommitAsync();
     });
 
+    // New lesson versions get their own rows. Saved executions and attempts keep their old revision.
+    public Task InstallLessonsAsync(IReadOnlyList<RoutineDefinition> lessons) => RunAsync(async c =>
+    {
+        await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        var saved = (await c.QueryAsync<string>("SELECT Data FROM RoutineDefinition", transaction: tx))
+            .Select(s => ReadRoutine<RoutineDefinition>(s)!).ToList();
+        var seen = ReadRoutine<List<string>>(await c.QuerySingleOrDefaultAsync<string>("SELECT State FROM Track WHERE Name=@name", new { name = RoutineService.StandardTrack }, tx)) ?? [];
+        var stars = ReadRoutine<List<string>>(await c.QuerySingleOrDefaultAsync<string>("SELECT State FROM Track WHERE Name='routine-stars'", transaction: tx)) ?? [];
+        var active = await c.QuerySingleOrDefaultAsync<string>("SELECT Value FROM Setting WHERE Key=@key", new { key = ActiveRoutineKey }, tx);
+        var today = Iso(DateOnly.FromDateTime(DateTime.Now));
+        var starsChanged = false;
+        foreach (var lesson in lessons)
+        {
+            var previous = saved.Where(r => !r.Superseded && r.StandardKey == lesson.StandardKey).ToList();
+            if (previous.Count == 0 && seen.Contains(lesson.StandardKey!)) continue;
+            if (!previous.Any(r => r.Revision == lesson.Revision))
+                await c.ExecuteAsync("INSERT OR IGNORE INTO RoutineDefinition(Revision, Accepted, Data) VALUES(@Revision,@at,@data)",
+                    new { lesson.Revision, at = Iso(lesson.Accepted), data = RoutineJson(lesson) }, tx);
+            foreach (var old in previous.Where(r => r.Revision != lesson.Revision))
+            {
+                if (!old.BuiltIn)
+                {
+                    var original = StandardRoutines.All.FirstOrDefault(s => s.Key == old.StandardKey);
+                    if (!old.Own || original is null) continue;
+                    var untouched = old.Title == original.Title && old.Summary == original.Purpose &&
+                        old.Items.Select(i => (i.Recipe.TargetId, i.Recipe.Minutes)).SequenceEqual(original.Activities.Select(a => (a.Id, a.Minutes)));
+                    if (!untouched)
+                    {
+                        await c.ExecuteAsync("UPDATE RoutineDefinition SET Data=@data WHERE Revision=@Revision",
+                            new { old.Revision, data = RoutineJson(old with { StandardKey = null }) }, tx);
+                        continue;
+                    }
+                }
+                var day = ReadRoutine<RoutineDay>(await c.QuerySingleOrDefaultAsync<string>(
+                    "SELECT Data FROM RoutineDay WHERE Revision=@Revision AND Day=@today", new { old.Revision, today }, tx));
+                if (day is not null && day.Items.Any(i => i.LastExecutionId is not null) &&
+                    day.Items.Any(i => i.State is not (RoutineItemState.Done or RoutineItemState.Skipped))) continue;
+
+                await c.ExecuteAsync("UPDATE RoutineDefinition SET Data=@data WHERE Revision=@Revision",
+                    new { old.Revision, data = RoutineJson(old with { Superseded = true }) }, tx);
+                if (active == old.Revision)
+                    await c.ExecuteAsync("UPDATE Setting SET Value=@Revision WHERE Key=@key", new { lesson.Revision, key = ActiveRoutineKey }, tx);
+                var star = stars.IndexOf(old.Revision);
+                if (star >= 0)
+                {
+                    stars[star] = lesson.Revision;
+                    starsChanged = true;
+                }
+            }
+        }
+        if (starsChanged)
+            await c.ExecuteAsync("UPDATE Track SET State=@state, UpdatedAt=@stamp WHERE Name='routine-stars'",
+                new { state = RoutineJson(stars.Distinct().ToList()), stamp = Iso(DateTimeOffset.UtcNow) }, tx);
+        await tx.CommitAsync();
+    });
+
     /// <summary>Each routine activity's time on each day it was opened, for how the routines are going.</summary>
     public Task<List<RoutineTime>> GetRoutineTimesAsync() => RunAsync(async c =>
         (await c.QueryAsync<(string Revision, string Day, string Data)>("SELECT d.Revision, d.Day, e.Data FROM RoutineExecution e JOIN RoutineDay d ON d.Id = e.DayId"))
@@ -178,7 +234,8 @@ public sealed partial class PrimaStore
     /// <summary>Every run played in a routine: its routine and activity, the day, whether it was clean, and its tempo In time.</summary>
     public Task<List<RoutineRun>> GetRoutineRunsAsync() => RunAsync(async c =>
         (await c.QueryAsync<(string Revision, string ItemId, string Day, string At, long Clean, double? Tempo)>(
-            "SELECT d.Revision, e.ItemId, d.Day, a.At, a.Clean, a.Tempo FROM RoutineAttempt r JOIN RoutineExecution e ON e.Id = r.Execution JOIN RoutineDay d ON d.Id = e.DayId JOIN Attempt a ON a.Id = r.Attempt"))
+            "SELECT d.Revision, e.ItemId, d.Day, a.At, a.Clean, a.Tempo FROM RoutineAttempt r JOIN RoutineExecution e ON e.Id = r.Execution JOIN RoutineDay d ON d.Id = e.DayId JOIN Attempt a ON a.Id = r.Attempt " +
+            "WHERE CASE WHEN json_valid(a.Measures) THEN COALESCE(json_extract(a.Measures, '$.stopped'), 0) ELSE 0 END = 0"))
             .Select(r => new RoutineRun(r.Revision, r.ItemId, DateOnly.Parse(r.Day, CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.At, CultureInfo.InvariantCulture), r.Clean != 0, r.Tempo)).ToList());
 
     public Task<RoutineDay?> GetRoutineDayAsync(string id) => RunAsync(async c =>
@@ -216,14 +273,15 @@ public sealed partial class PrimaStore
         await transaction.CommitAsync();
     });
 
-    public Task<RoutineExecution> BeginRoutineExecutionAsync(string dayId, string itemId) => RunAsync(async c =>
+    public Task<RoutineExecution> BeginRoutineExecutionAsync(string dayId, string itemId, Func<PreparedRoutineItem, DateOnly, Task<PreparedRoutineItem>>? prepare = null) => RunAsync(async c =>
     {
         var day = ReadRoutine<RoutineDay>(await c.QuerySingleOrDefaultAsync<string>("SELECT Data FROM RoutineDay WHERE Id=@dayId", new { dayId })) ?? throw new InvalidOperationException("The practice day was not found.");
         var definition = ReadRoutine<RoutineDefinition>(await c.QuerySingleAsync<string>("SELECT Data FROM RoutineDefinition WHERE Revision=@Revision", new { day.Revision }))!;
         var item = definition.Items.SingleOrDefault(i => i.Recipe.Id == itemId) ?? throw new InvalidOperationException("The routine item was not found.");
         var existing = ReadRoutine<RoutineExecution>(await c.QuerySingleOrDefaultAsync<string>("SELECT Data FROM RoutineExecution WHERE DayId=@dayId AND ItemId=@itemId", new { dayId, itemId }));
+        if (existing is null && prepare is not null && item.Guide is not null) item = await prepare(item, day.Day);
         // Taken up again, it's the activity as the routine has it now: one of your own may have changed since.
-        var execution = existing is null ? new RoutineExecution(Guid.NewGuid().ToString("N"), dayId, day.Revision, itemId, day.Day, item, RoutineItemState.InProgress) : existing with { Item = item };
+        var execution = existing is null ? new RoutineExecution(Guid.NewGuid().ToString("N"), dayId, day.Revision, itemId, day.Day, item, RoutineItemState.InProgress) : existing.Item.Guide is null ? existing with { Item = item } : existing;
         if (execution.State is RoutineItemState.NotStarted or RoutineItemState.Paused) execution = execution with { State = RoutineItemState.InProgress };
         await using var transaction = (SqliteTransaction)await c.BeginTransactionAsync();
         await WriteRoutineExecutionAsync(c, execution, transaction);

@@ -14,7 +14,11 @@
 
 <PageTitle>Rhythm · Prima</PageTitle>
 
-<PageHead Title="Rhythm" Kicker="@($"Level {state.Level} · try {Math.Min(tryIndex + 1, Tries)} of {Tries}")" Class="full-hide" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?type=drills"))" FullScreen="true" Lamp="true" />
+<PageHead Title="Rhythm" Kicker="@($"Level {state.Level} · try {Math.Min(tryIndex + 1, Tries)} of {Tries}")" Class="full-hide" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?type=drills"))" FullScreen="true" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
+@if (showAdvice)
+{
+    <ExerciseAdvice Id="rhythm" />
+}
 
 @* The practice screen every screen with music has, top to bottom: what to do in a line, the rhythm to tap, how the try went
    under it, the bar (the click's stage and the tempo, More, Loop and Start), and in a routine its keys at the foot. *@
@@ -85,6 +89,7 @@
 </div>
 
 @code {
+    private bool showAdvice;
     private const int Tries = 3;
     private double Tempo => routineSession?.Item?.Tempo ?? 72;
     [SupplyParameterFromQuery(Name = "execution")] public string? ExecutionId { get; set; }

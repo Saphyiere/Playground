@@ -1848,12 +1848,11 @@ a.mu-btn {
    a map, bar by bar. Its charts use two colours a look, what went right and what fell short, told apart in colour blindness
    and in lightness too, with a fill (solid, hatched, hollow) and a label for each kind. */
 :root {
-    --chart-good: #ffb547;
-    --chart-bad: #ff5a36;
-    /* Off the beat in the quick review: the second kind of mistake, told from the first by more than its place. */
-    --chart-beat: #ffd45e;
-    --chart-off: #3a3229;
-    --chart-band: rgba(255, 181, 71, 0.13);
+    --chart-good: var(--mark-right);
+    --chart-bad: var(--note-miss);
+    --chart-beat: #b97a08;
+    --chart-off: var(--pc-hair);
+    --chart-band: color-mix(in srgb, var(--chart-good) 13%, transparent);
     --chart-r: 2px;
     --sum-big: 700 50px/54px var(--font-mono);
     --sum-lead: 400 15px/22px var(--font-mono);
@@ -1922,19 +1921,11 @@ a.mu-btn {
     gap: 10px;
 }
 
-/* In Porcelain and Night the review's two kinds take the look's own: wrong notes its miss red, off the beat an amber that reads
-   on white (and on Night's near-black), and an empty cell or a baseline its hairline. Scoped to the review, so the rest of the
-   summary keeps what the look gives it. */
-html[data-theme="porcelain"] :is(.qr, .look-back) {
-    --chart-bad: var(--note-miss);
-    --chart-beat: #b97a08;
-    --chart-off: #e6e6e6;
-}
-
-html[data-theme="porcelain-night"] :is(.qr, .look-back) {
-    --chart-bad: var(--note-miss);
+/* Use the same marks across the quick and detailed reviews. Night needs lighter marks on the dark surface. */
+html[data-theme="porcelain-night"] {
+    --chart-good: var(--live);
     --chart-beat: #f2c14e;
-    --chart-off: #2a2d34;
+    --chart-off: var(--meter-off);
 }
 
 /* The top lines up with the chart under it: the figure over the rows' names, the words over the columns, the keys at the end. */

@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -147,14 +149,36 @@ public sealed partial class PrimaStore
         return rows.Where(r => kinds.Length == 0 || kinds.Contains(r.Kind)).Select(r => new AttemptRecord(r.Id, DateTimeOffset.Parse(r.At, CultureInfo.InvariantCulture), DateOnly.Parse(r.Day, CultureInfo.InvariantCulture), r.Kind, r.Variant, r.SetId, (int?)r.Level, r.Tempo, r.Seed, r.Settings, r.Played, r.Beats, r.Measures, r.Headline, r.Clean == 1, r.Looked is null ? null : r.Looked == 1)).ToList();
     });
 
-    /// <summary>
-    /// The runs kept on pieces, oldest first, each with its piece: one piece's, or every piece's. Read without the keys played,
-    /// which what's shown of a piece's history has no use for.
-    /// </summary>
-    public Task<List<(string Piece, PieceRun Run)>> GetPieceRunsAsync(string? piece = null) => RunAsync(async c =>
+    // A stand can show a variation or a short score independent of the Library. Keep it once with practice data, keyed
+    // by its exact notation. The record outlives a routine's deletion and follows practice backups and resets.
+    public Task<string> KeepRunScoreAsync(string mei) => RunAsync(async c =>
     {
-        var rows = await c.QueryAsync<(long Id, string SetId, string At, string Day, string? Variant, double? Tempo, string Measures)>(
-            "SELECT Id, SetId, At, Day, Variant, Tempo, Measures FROM Attempt WHERE Kind = 'piece' AND SetId IS NOT NULL AND (@piece IS NULL OR SetId = @piece) ORDER BY At", new { piece });
+        var revision = Core.Routines.RoutineCompiler.SourceRevision(mei);
+        var name = $"run-score:{revision}";
+        if (await c.ExecuteScalarAsync<bool>("SELECT EXISTS(SELECT 1 FROM Track WHERE Name = @name)", new { name })) return revision;
+        using var bytes = new MemoryStream();
+        using (var gzip = new GZipStream(bytes, CompressionLevel.Fastest, leaveOpen: true)) gzip.Write(Encoding.UTF8.GetBytes(mei));
+        await c.ExecuteAsync("INSERT OR IGNORE INTO Track (Name, State, UpdatedAt) VALUES (@name, @state, @at)",
+            new { name, state = JsonSerializer.Serialize(bytes.ToArray()), at = Iso(DateTimeOffset.Now) });
+        return revision;
+    });
+
+    public async Task<string?> GetRunScoreAsync(string revision)
+    {
+        if (await GetTrackAsync<byte[]>($"run-score:{revision}") is not { } bytes) return null;
+        using var reader = new StreamReader(new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress));
+        return await reader.ReadToEndAsync();
+    }
+
+    /// <summary>The runs on one piece or all pieces, with routine activities on the full history screen only.</summary>
+    public Task<List<(string Piece, PieceRun Run)>> GetPieceRunsAsync(string? piece = null, bool includeActivities = false) => RunAsync(async c =>
+    {
+        var rows = await c.QueryAsync<(long Id, string SetId, string At, string Day, string? Variant, double? Tempo, string Measures, string Kind)>(
+            """
+            SELECT Id, SetId, At, Day, Variant, Tempo, Measures, Kind FROM Attempt
+            WHERE (Kind = 'piece' OR (@includeActivities AND Kind = 'routine-generated'))
+              AND SetId IS NOT NULL AND (@piece IS NULL OR SetId = @piece) ORDER BY At
+            """, new { piece, includeActivities });
         return rows.Select(r =>
         {
             // The measures as a run kept them: In time's or Wait for me's, with where it started and whether it was stopped.
@@ -190,6 +214,8 @@ public sealed partial class PrimaStore
             var run = new PieceRun(DateTimeOffset.Parse(r.At, CultureInfo.InvariantCulture), day, inTime, r.Tempo, hands, from, stopped, bar, right, notes, share)
             {
                 Id = r.Id, Session = session, Play = play, Trouble = TroubleOf(measures), To = to, Passes = passes,
+                ScoreRevision = measures.TryGetProperty("scoreRevision", out var scoreRevision) ? scoreRevision.GetString() : null,
+                ActivityTitle = r.Kind == "routine-generated" ? measures.TryGetProperty("activityTitle", out var title) ? title.GetString() : "Routine activity" : null,
                 Seconds = Number(measures, "took") ?? (inTime ? null : Number(measures, "seconds")), Timing = timing, Marked = marked,
                 Transposed = transposed, KeyName = measures.TryGetProperty("key", out var key) && key.ValueKind == JsonValueKind.String ? key.GetString() : null,
                 // Kept since 28 November: a loop counted to its clean times round in a row (Lock in, Practice it), and how it ended.
@@ -274,9 +300,28 @@ public sealed partial class PrimaStore
         "INSERT INTO PracticeDay (Day, Plan) VALUES (@day, @plan) ON CONFLICT (Day) DO UPDATE SET Plan = excluded.Plan", new { day = Iso(day), plan }));
 
     /// <summary>Marks a step of the day's plan done, and the five-minute plan when both its steps are.</summary>
-    public Task MarkStepAsync(DateOnly day, StepKind step, bool shortPlanDone = false) => RunAsync(c => c.ExecuteAsync(
-        "INSERT INTO PracticeDay (Day, StepsDone, ShortDone) VALUES (@day, @step, @done) ON CONFLICT (Day) DO UPDATE SET StepsDone = CASE WHEN instr(StepsDone, @step) > 0 THEN StepsDone ELSE StepsDone || @step END, ShortDone = MAX(ShortDone, excluded.ShortDone)",
-        new { day = Iso(day), step = step + ";", done = shortPlanDone ? 1 : 0 }));
+    public Task MarkStepAsync(DateOnly day, StepKind step, bool shortPlanDone = false, int? timedPassages = null) => RunAsync(async c =>
+    {
+        var done = shortPlanDone;
+        var stepName = step + ";";
+        if (!done && step is StepKind.Notes or StepKind.SightReading)
+        {
+            var saved = await c.QuerySingleOrDefaultAsync<(string? Plan, string? StepsDone)>("SELECT Plan, StepsDone FROM PracticeDay WHERE Day = @day", new { day = Iso(day) });
+            var shortPlan = saved.Plan is not null && JsonSerializer.Deserialize<DayPlan>(saved.Plan, Json)?.Short == true;
+            if (step == StepKind.SightReading && timedPassages < (shortPlan ? 2 : 4)) return;
+            if (shortPlan)
+            {
+                var notesDone = step == StepKind.Notes || saved.StepsDone?.Contains(StepKind.Notes + ";") == true;
+                var count = timedPassages ?? await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Attempt WHERE Day = @day AND Kind = 'passage'", new { day = Iso(day) });
+                done = notesDone && count >= 2;
+                // Two passages finish this version, but switching back to the full plan still needs four.
+                if (step == StepKind.SightReading && count < 4) stepName = "";
+            }
+        }
+        await c.ExecuteAsync(
+            "INSERT INTO PracticeDay (Day, StepsDone, ShortDone) VALUES (@day, @step, @done) ON CONFLICT (Day) DO UPDATE SET StepsDone = CASE WHEN instr(StepsDone, @step) > 0 THEN StepsDone ELSE StepsDone || @step END, ShortDone = MAX(ShortDone, excluded.ShortDone)",
+            new { day = Iso(day), step = stepName, done = done ? 1 : 0 });
+    });
 
     /// <summary>
     /// Start over: everything Prima keeps about the playing goes, as one piece of work, so it's as on its first open, with the

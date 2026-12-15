@@ -15,7 +15,7 @@
    what's next), the rest listed under them, and what's been asked of Claude that isn't a routine yet after them. A routine opens
    on its own page; Start goes straight to its next activity. Yours are made here and filled from the exercises, with the + on
    any of them; Claude's are asked for. *@
-<PageHead Title="Routines" Kicker="Yours and Claude's">
+<PageHead Title="Routines" Kicker="Guided and personal practice">
     <button type="button" class="mu-btn" data-piano="off" data-action="new-routine" @onclick="Name">New routine</button>
     <button type="button" class="mu-btn" data-piano="off" data-action="rcm-routine" aria-expanded="@(choosingRcm ? "true" : "false")" @onclick="ChooseRcm">RCM technique</button>
     <a class="mu-btn" data-piano="off" href="exercises?show=hanon">Hanon routines</a>
@@ -59,7 +59,9 @@ else
 {
     var shown = Shown().ToList();
     var starred = stars.Select(s => shown.FirstOrDefault(r => r.Routine.Revision == s)).OfType<RoutineStanding>().ToList();
-    var rest = shown.Where(r => !stars.Contains(r.Routine.Revision)).OrderByDescending(r => r.Last ?? DateOnly.MinValue).ThenByDescending(r => r.Routine.Accepted).ToList();
+    var rest = shown.Where(r => !stars.Contains(r.Routine.Revision))
+        .OrderByDescending(r => Whose == "lessons" ? DateOnly.MinValue : r.Last ?? DateOnly.MinValue)
+        .ThenByDescending(r => r.Routine.Accepted).ToList();
     @if (standings.Count == 0)
     {
         <p class="page-note">None yet. Make one with New routine and fill it with the + on any exercise, or ask Claude for one.</p>
@@ -72,6 +74,26 @@ else
                 <button type="button" role="tab" class="settings-tab" aria-selected="@((Whose ?? "") == key ? "true" : "false")" @onclick="() => Show(key)">@label<span class="tab-dot">·</span><span class="tab-n">@Of(key).Count()</span></button>
             }
         </div>
+        @if (Whose == "lessons")
+        {
+            <div class="control-row library-filters">
+                <select class="text-field" aria-label="Collection" @bind="collection">
+                    <option value="">Every collection</option>
+                    @foreach (var label in Of("lessons").Select(s => s.Routine.Collection).Distinct())
+                    {
+                        <option value="@label">@label</option>
+                    }
+                </select>
+                <select class="text-field" aria-label="Playing level" @bind="stage">
+                    <option value="">Every level</option>
+                    @foreach (var label in ExerciseGuide.Levels.Skip(1).Where(level => Of("lessons").Any(s => s.Routine.Stage == level)))
+                    {
+                        <option value="@label">@label</option>
+                    }
+                </select>
+                @if (shown.Count == 0) { <span class="control-note">Try another collection or level.</span> }
+            </div>
+        }
         @if (starred.Count > 0)
         {
             <div class="rep-grid rt-grid" @key="@($"cards {Whose}")">
@@ -125,7 +147,7 @@ else
         @if (rest.Count > 0)
         {
             <section class="settings-section" aria-labelledby="rest-heading" @key="@($"rest {Whose}")">
-                <h2 id="rest-heading" class="section-title">@(starred.Count > 0 ? "Your other routines" : "Your routines")</h2>
+                <h2 id="rest-heading" class="section-title">@(Whose == "lessons" ? "Guided routines" : starred.Count > 0 ? "More routines" : "All routines")</h2>
                 <ul class="up-list rep-lately rt-rest">
                     @foreach (var standing in rest)
                     {
@@ -207,7 +229,12 @@ else
 }
 
 @code {
-    private static readonly (string Key, string Label)[] Tabs = [("", "Everything"), ("yours", "Yours"), ("claude", "From Claude")];
+    private static readonly (string Key, string Label)[] Tabs = [("", "Everything"), ("lessons", "Built-in"), ("yours", "Yours"), ("claude", "From Claude")];
+
+    [SupplyParameterFromQuery(Name = "collection")] public string? SelectedCollection { get; set; }
+    private string collection = "";
+    protected override void OnParametersSet() => collection = SelectedCollection ?? "";
+    private string stage = "";
 
     /// <summary>Whose routines are shown: "yours" or "claude"; all of them when none.</summary>
     [SupplyParameterFromQuery(Name = "whose")] public string? Whose { get; set; }
@@ -245,7 +272,7 @@ else
             today = DateOnly.FromDateTime(DateTime.Now);
             active = await Routines.ActiveAsync();
             var (times, runs) = (await Routines.TimesAsync(), await Routines.RunsAsync());
-            standings = [.. (await Routines.RoutinesAsync()).Select(r => RoutineStanding.Of(r, times, runs, today))];
+            standings = [.. (await Routines.RoutinesAsync(includeLessons: true)).Select(r => RoutineStanding.Of(r, times, runs, today))];
             var saved = standings.Select(s => s.Routine.Revision).ToHashSet();
             stars = [.. (await Routines.StarredAsync()).Where(saved.Contains)];
             asked = await Routines.RecentAsync();
@@ -267,11 +294,14 @@ else
     private IEnumerable<RoutineStanding> Of(string whose) => whose switch
     {
         "yours" => standings.Where(s => s.Routine.Own),
-        "claude" => standings.Where(s => !s.Routine.Own),
+        "claude" => standings.Where(s => !s.Routine.Own && !s.Routine.BuiltIn),
+        "lessons" => standings.Where(s => s.Routine.BuiltIn),
         _ => standings,
     };
 
-    private IEnumerable<RoutineStanding> Shown() => Of(Whose ?? "");
+    private IEnumerable<RoutineStanding> Shown() => Whose == "lessons"
+        ? Of("lessons").Where(s => (collection.Length == 0 || s.Routine.Collection == collection) && (stage.Length == 0 || s.Routine.Stage == stage))
+        : Of(Whose ?? "");
 
     private void Show(string whose) => Navigation.Replace(Nav.GetUriWithQueryParameter("whose", whose.Length == 0 ? null : whose));
 
@@ -281,14 +311,15 @@ else
     // shapes show, "Yours · 6 · 18 min".
     private static string About(RoutineDefinition routine, bool card = false)
     {
-        var count = card ? $"{routine.Items.Count}" : routine.Items.Count == 1 ? "1 exercise" : $"{routine.Items.Count} exercises";
-        return $"{(routine.Own ? "Yours" : "From Claude")} · {count} · {routine.Items.Sum(i => i.Recipe.Minutes)} min";
+        var count = card ? $"{routine.Items.Count}" : routine.Items.Count == 1 ? "1 activity" : $"{routine.Items.Count} activities";
+        var group = routine.BuiltIn ? $"{routine.Collection} · {routine.Stage}" : routine.Own ? "Yours" : "From Claude";
+        return $"{group} · {count} · {routine.Items.Sum(i => i.Recipe.Minutes)} min";
     }
 
     // When it was last played, how many of its activities went clean that day, and on how many of the last four weeks' days.
     private string Went(RoutineStanding standing) => standing.Last is { } last
         ? string.Join(" · ", new[] { RoutineStanding.When(last, today), standing.CleanOnLast is { } clean ? $"{clean} of {standing.Routine.Items.Count} clean" : null, $"{RoutineStanding.DaysSaid(standing.DaysPlayed)} of {RoutineStanding.Days}" }.OfType<string>())
-        : $"Not practiced yet · made {RoutineStanding.When(DateOnly.FromDateTime(standing.Routine.Accepted.LocalDateTime), today).ToLowerInvariant()}";
+        : standing.Routine.BuiltIn ? "Not practiced yet" : $"Not practiced yet · made {RoutineStanding.When(DateOnly.FromDateTime(standing.Routine.Accepted.LocalDateTime), today).ToLowerInvariant()}";
 
     private string Days(RoutineStanding standing) => standing.Last is { } last
         ? $"Played on {standing.DaysPlayed} of the last {RoutineStanding.Days} days, last {RoutineStanding.When(last, today).ToLowerInvariant()}"

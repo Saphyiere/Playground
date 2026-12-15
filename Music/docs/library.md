@@ -683,7 +683,7 @@ another way to read the music.
   leaving them out, says so, and the run ends with an error, exit code 1 (decided 15 November; before, it left the source out
   and ended as if all was well).
 - **Humdrum** is engraved by Verovio's build that reads it (`verovio-module-hum.mjs` from the npm package of the app's
-  version, 6.3.0); the app's own copy leaves Humdrum out. The MEI it makes is what the app reads. A chorale is set on the grand
+  version, 6.4.1), while the app's own copy leaves Humdrum out. The MEI it makes is what the app reads. A chorale is set on the grand
   staff with Verovio's `satb2gs` filter (soprano and alto above, tenor and bass below).
 - **MuseScore files** are converted to MusicXML with webmscore 1.2.1 (MuseScore's engine for the web, GPL, used only by the
   tool), one file a run, since after some files its memory breaks and every later file fails; under Node 22 it needs Node's own

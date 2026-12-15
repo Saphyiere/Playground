@@ -14,11 +14,8 @@ public sealed record StandardRoutine(string Key, string Title, string Level, str
 }
 
 /// <summary>
-/// The routines that come with Prima, in the order they're listed: a day for each level, warm-ups (a quick one, and two for a
-/// concert), five with one focus each, and a light day. docs/routines.md has the research each is built on and why each activity
-/// is where it is; the safety limits it applied (no technical activity over five minutes, a break every twelve to fifteen at
-/// the keys, warm-ups away from the keys first and stretches only at the end, octaves only in the advanced day) hold for any
-/// change made here.
+/// Keep these original definitions stable. Upgrades compare them with saved routines to recognize personal edits.
+/// Current built-in lessons live in Prima.UI/Routines/Lessons.cs.
 /// </summary>
 public static class StandardRoutines
 {

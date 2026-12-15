@@ -25,7 +25,7 @@
                 <span class="mu-readout-label">@(place is { } at ? $"{RoutineWords.American(at.Routine)} · {at.At} of {at.Of}" : RoutineWords.American(item.Title))</span>
                 <span class="mu-readout-value routine-time" data-over="@(left <= 0 ? "true" : null)">@(left > 0 ? $"{left / 60}:{left % 60:00} left" : "time's up")</span>
             </div>
-            @if (Session is { Fixed: true, Execution: { ActiveSeconds: > 0 } execution })
+            @if (Session is { Fixed: true, Execution: { ActiveSeconds: > 0, Item.Guide: null } execution })
             {
                 <div class="routine-feel" role="group" aria-label="How did it feel?">
                     <span class="control-label">How did it feel?</span>
@@ -39,8 +39,12 @@
             {
                 <button class="mu-btn mu-primary" type="button" data-piano="off" @onclick="Resume">Resume activity</button>
             }
+            @if (Session.Execution?.Item.Guide is not null)
+            {
+                <button type="button" class="mu-btn" data-piano="off" data-action="routine-finish" disabled="@saving" @onclick="() => Nav.NavigateTo(Back)">Finish</button>
+            }
             <button type="button" class="mu-btn" data-piano="off" data-action="routine-skip" disabled="@saving" @onclick="() => Complete(true)">Skip</button>
-            <button type="button" class="mu-btn @(left <= 0 ? "mu-primary" : "")" data-piano="off" data-action="routine-next" disabled="@saving" @onclick="() => Complete(false)">@(next is null ? "Done" : $"Next: {RoutineWords.American(next.Title)}")</button>
+            <button type="button" class="mu-btn @(left <= 0 ? "mu-primary" : "")" data-piano="off" data-action="routine-next" disabled="@saving" @onclick="() => Complete(false)">@(next is null ? "Done" : Session.Execution?.Item.Guide is not null ? "Continue" : $"Next: {RoutineWords.American(next.Title)}")</button>
         }
     </div>
     @if (problem is not null) { <p class="page-note" role="alert">@problem</p> }

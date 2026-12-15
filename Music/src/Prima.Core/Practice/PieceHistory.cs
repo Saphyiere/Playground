@@ -10,6 +10,12 @@ public sealed record PieceRun(DateTimeOffset At, DateOnly Day, bool InTime, doub
     /// <summary>Its place among the runs kept, to find what else was kept with it (its marks).</summary>
     public long Id { get; init; }
 
+    /// <summary>A saved edition of an exercise or a routine's music, so the run can be reviewed after the choices change.</summary>
+    public string? ScoreRevision { get; init; }
+
+    /// <summary>The activity's own title where the run was a routine's instead of a library piece's.</summary>
+    public string? ActivityTitle { get; init; }
+
     /// <summary>The practice session it was played in; none for a play-through from Play, or a run from before there were sessions.</summary>
     public long? Session { get; init; }
 

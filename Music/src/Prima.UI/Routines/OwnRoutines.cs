@@ -11,7 +11,7 @@ namespace Prima.UI.Routines;
 public static class OwnRoutines
 {
     // The drills whose screens keep a routine's time and runs.
-    private static readonly HashSet<string> Drills = ["notes", "ledger", "intervals", "chords", "keys", "geography", "scales", "arpeggios", "independence", "rhythm"];
+    private static readonly HashSet<string> Drills = ["notes", "ledger", "intervals", "chords", "keys", "geography", "scales", "arpeggios", "independence", "rhythm", "playback"];
 
     /// <summary>What an exercise is in a routine: "exercise" or "drill", and its id there (a drill's from its address, "scales").</summary>
     public static (string Kind, string Target) Of(Exercise exercise) =>
@@ -34,6 +34,11 @@ public static class OwnRoutines
     /// <summary>An exercise as an activity, for these minutes.</summary>
     public static PreparedRoutineItem Activity(Exercise exercise, int minutes)
     {
+        if (exercise.Id == "playback")
+        {
+            var echo = Lessons.Echo(minutes);
+            return echo with { Recipe = echo.Recipe with { Id = Guid.NewGuid().ToString("N")[..12] } };
+        }
         var (kind, target) = Of(exercise);
         return new(new RoutineItem
         {
@@ -52,7 +57,8 @@ public static class OwnRoutines
     /// <summary>The exercise an activity is in the catalogue; none for one Claude made from a piece.</summary>
     public static Exercise? ExerciseOf(RoutineItem item) => item.Kind switch
     {
-        "exercise" => Exercises.Find(item.TargetId),
+        "exercise" or "study" => Exercises.Find(item.TargetId),
+        "echo" => Exercises.Find("playback"),
         "drill" => Exercises.All.FirstOrDefault(e => e.Route == $"drills/{item.TargetId}"),
         _ => null,
     };
@@ -60,17 +66,16 @@ public static class OwnRoutines
     /// <summary>Whether a routine has an exercise among its activities.</summary>
     public static bool Holds(RoutineDefinition routine, Exercise exercise)
     {
-        var (kind, target) = Of(exercise);
-        return routine.Items.Any(i => i.Recipe.Kind == kind && i.Recipe.TargetId == target);
+        return routine.Items.Any(i => ExerciseOf(i.Recipe)?.Id == exercise.Id);
     }
 
     /// <summary>
     /// Whether an activity is played as you last left it: an exercise or a drill in a routine of your own. One of Claude's is played
     /// as its recipe says (a key, hands, a mode and a tempo), and leaves your own as they were; so is music Claude made from a
-    /// piece, wherever it is; and so is one of RCM's technique (<see cref="RcmTechnique"/>), in the key and hands its day brings.
+    /// piece, wherever it is; and so is an RCM activity, at the player's current place in its rotation.
     /// </summary>
     public static bool AsLeft(RoutineDefinition routine, RoutineItem item) => routine.Own && item.Kind is "exercise" or "drill" && RcmTechnique.Find(item.Id) is null;
 
-    /// <summary>One of RCM's technique in a routine of yours, as it is on a day; null for any other activity.</summary>
-    public static RcmToday? Rcm(RoutineDefinition routine, RoutineItem item, DateOnly day) => routine.Own ? RcmTechnique.Find(item.Id)?.On(day) : null;
+    /// <summary>Only the opt-in RCM routines use the technique rotation.</summary>
+    public static RcmActivity? Rcm(RoutineDefinition routine, RoutineItem item) => routine.Own ? RcmTechnique.Find(item.Id) : null;
 }

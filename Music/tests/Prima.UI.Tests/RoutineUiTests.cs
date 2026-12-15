@@ -102,6 +102,12 @@ public class RoutineUiTests
         Assert.Equal(execution.Item.Mei, view.FindComponent<Sheet>().Instance.Mei);
         Assert.False(view.FindComponent<PlayAlong>().Instance.ShowMode);
         Assert.Equal(0, host.Claude.Calls);
+        var player = view.FindComponent<PlayAlong>().Instance;
+        var session = view.FindComponent<RoutineBar>().Instance.Session!;
+        await view.InvokeAsync(() => player.OnPracticeStarting.InvokeAsync());
+        await view.InvokeAsync(() => player.OnFinished.InvokeAsync(new(Practice.PlayMode.InTime, null, null, [], true, 1)));
+        Assert.True(session.Counting);
+        Assert.Empty(await host.Store.GetAttemptsAsync(execution.Day));
     }
 
     // Routines Claude wrote before it was asked for American spelling are shown spelled as Prima spells.
@@ -139,15 +145,15 @@ public class RoutineUiTests
         Assert.Equal([leaps.Revision, landing.Revision, trills.Revision], view.FindAll(".rt-card").Select(c => c.GetAttribute("data-routine")));
         Assert.Equal(new[] { scales.Revision, thirds.Revision }.Order(StringComparer.Ordinal), view.FindAll(".rt-rest [data-routine]").Select(r => r.GetAttribute("data-routine")!).Order(StringComparer.Ordinal));
         Assert.Equal("now", view.Find($"[data-routine='{scales.Revision}']").GetAttribute("data-state"));
-        Assert.StartsWith("Yours · 2 · ", view.Find($".rt-card[data-routine='{leaps.Revision}'] .rep-kicker").TextContent);
-        Assert.Equal(["Everything·5", "Yours·3", "From Claude·2"], view.FindAll(".settings-tab").Select(t => t.TextContent.Trim()));
+        Assert.Equal([5, 0, 3, 2], view.FindAll(".settings-tab .tab-n").Select(t => int.Parse(t.TextContent)));
         Assert.Equal(["ready", "failed"], view.FindAll("[data-routine-job]").Select(r => r.GetAttribute("data-state")).Order(StringComparer.Ordinal).Reverse());
-        Assert.Contains("Ready to look over", view.Find($"[data-routine-job='{waiting.Id}']").TextContent);
+        Assert.Equal($"routine/jobs/{waiting.Id}", view.Find($"[data-routine-job='{waiting.Id}']").GetAttribute("href"));
         Assert.Equal($"routine/jobs/{failed.Id}", view.Find($"[data-routine-job='{failed.Id}']").GetAttribute("href"));
 
         // A star on a fourth waits for one to come off; a star taken off puts it with the rest.
         await view.InvokeAsync(() => view.Find($"[data-routine='{thirds.Revision}'] .lb-star").ClickAsync(new MouseEventArgs()));
-        view.WaitForAssertion(() => Assert.Contains("Three are starred", view.Find("[role='status']").TextContent));
+        view.WaitForElement("[role='status']");
+        Assert.Equal([leaps.Revision, landing.Revision, trills.Revision], await service.StarredAsync());
         await view.InvokeAsync(() => view.Find($".rt-card[data-routine='{trills.Revision}'] .lb-star").ClickAsync(new MouseEventArgs()));
         view.WaitForAssertion(() => Assert.Equal(2, view.FindAll(".rt-card").Count));
         Assert.Equal([leaps.Revision, landing.Revision], await service.StarredAsync());

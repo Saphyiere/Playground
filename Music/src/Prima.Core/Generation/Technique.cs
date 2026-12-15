@@ -30,11 +30,14 @@ public sealed record TechniqueItem(string Name, Key Key, ScaleKind Kind, int Oct
     /// <summary>Its notes' value where it's written in other than its own ("in eighths", as RCM writes a scale), else null.</summary>
     public string? Written { get; init; }
 
+    /// <summary>The original progress key for a pattern whose displayed name now depends on the hand.</summary>
+    internal string? ProgressKey { get; init; }
+
     /// <summary>
     /// What its progress is kept under: its name, its octaves past one, as more octaves are their own item, and its notes' value
     /// where that's not its own, since a tempo means another speed in eighths than in sixteenths.
     /// </summary>
-    public string Id => (Octaves > 1 ? $"{Name}, {Octaves} octaves" : Name) + (Written is null ? "" : $", {Written}");
+    public string Id => ProgressKey ?? (Octaves > 1 ? $"{Name}, {Octaves} octaves" : Name) + (Written is null ? "" : $", {Written}");
 }
 
 /// <summary>
@@ -93,6 +96,7 @@ public static class Technique
     [
         new(0), new(0, true), new(1), new(-1), new(2), new(1, true), new(-1, true), new(3), new(-2), new(2, true), new(-2, true),
         new(-3), new(4), new(3, true), new(-3, true), new(5), new(-4), new(4, true), new(-4, true), new(-5), new(6), new(5, true),
+        new(-5, true), new(-6, true),
     ];
 
     /// <summary>
@@ -160,22 +164,34 @@ public static class Technique
     }
 
     /// <summary>
-    /// Finger independence (plan): a five-finger pattern up and down from the tonic (step 1), then trills on the weaker pairs,
-    /// 3–4 (step 2) and 4–5 (step 3), each a bar of sixteenths with fixed fingering.
+    /// Five-finger position followed by two neighbour alternations, each a bar of sixteenths with fixed fingering.
     /// </summary>
     public static TechniqueItem FingerPattern(Key key, int step, HandUse hands)
     {
         var (rightOctave, leftOctave) = Octaves(1);
-        (int[] Degrees, int[] Right, int[] Left, string Name) pattern = step switch
+        (int[] Degrees, int[] Right, int[] Left) pattern = step switch
         {
-            <= 1 => ([0, 1, 2, 3, 4, 3, 2, 1, 0], [1, 2, 3, 4, 5, 4, 3, 2, 1], [5, 4, 3, 2, 1, 2, 3, 4, 5], "five-finger pattern"),
-            2 => ([2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2], [3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3], [3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3], "trill, fingers 3 and 4"),
-            _ => ([3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3], [4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4], [2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2], "trill, fingers 4 and 5"),
+            <= 1 => ([0, 1, 2, 3, 4, 3, 2, 1, 0], [1, 2, 3, 4, 5, 4, 3, 2, 1], [5, 4, 3, 2, 1, 2, 3, 4, 5]),
+            2 => ([2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2], [3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3], [3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3]),
+            _ => ([3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3], [4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4], [2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2]),
         };
         // The left hand plays the same notes an octave down, so its trill pair is 3–2 or 2–1 by position; the right hand's are the weak ones.
         var right = pattern.Degrees.Select((d, i) => (key.Degree(d, rightOctave), pattern.Right[i])).ToList();
         var left = pattern.Degrees.Select((d, i) => (key.Degree(d, leftOctave), pattern.Left[i])).ToList();
-        return Build($"{key.Name} {pattern.Name}", key, ScaleKind.BrokenTriad, 1, hands, right, left, 4);
+        var id = step <= 1 ? $"{key.Name} five-finger pattern" : $"{key.Name} trill, {(step == 2 ? FirstPair : SecondPair)}";
+        return Build(PatternName(id, hands), key, ScaleKind.BrokenTriad, 1, hands, right, left, 4) with { ProgressKey = id };
+    }
+
+    private const string FirstPair = "fingers 3 and 4", SecondPair = "fingers 4 and 5";
+
+    /// <summary>Old progress IDs name only the right hand. Use the actual fingers on screen, including for earlier runs.</summary>
+    public static string PatternName(string id, HandUse hands) =>
+        id.Replace(FirstPair, TrillFingers(2, hands), StringComparison.Ordinal).Replace(SecondPair, TrillFingers(3, hands), StringComparison.Ordinal);
+
+    public static string TrillFingers(int step, HandUse hands)
+    {
+        var (rh, lh) = step == 2 ? ("3–4", "3–2") : ("4–5", "2–1");
+        return hands switch { HandUse.Right => rh, HandUse.Left => lh, _ => $"RH {rh} · LH {lh}" };
     }
 
     // Where each hand starts, so runs stay near their staves: an octave apart for one octave, further apart for more.

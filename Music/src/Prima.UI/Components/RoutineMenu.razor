@@ -80,8 +80,7 @@
         busy = true;
         try
         {
-            var (kind, target) = OwnRoutines.Of(exercise);
-            var items = on ? [.. routine.Items, OwnRoutines.Activity(exercise)] : routine.Items.Where(i => i.Recipe.Kind != kind || i.Recipe.TargetId != target).ToList();
+            var items = on ? [.. routine.Items, OwnRoutines.Activity(exercise)] : routine.Items.Where(i => OwnRoutines.ExerciseOf(i.Recipe)?.Id != exercise.Id).ToList();
             var saved = await Routines.SaveAsync(routine with { Items = items });
             own[own.FindIndex(r => r.Revision == routine.Revision)] = saved;
             await OnSaid.InvokeAsync(on ? $"{exercise.Name} is in “{routine.Title}”, last." : $"{exercise.Name} is out of “{routine.Title}”.");

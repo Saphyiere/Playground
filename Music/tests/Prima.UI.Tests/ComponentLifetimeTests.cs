@@ -93,7 +93,7 @@ public class ComponentLifetimeTests
         Assert.Equal(0, host.Claude.Calls);
     }
 
-    private sealed class LifetimeBrowser : IJSRuntime
+    private sealed class LifetimeBrowser : BrowserStub, IJSRuntime
     {
         public LifetimeModule First { get; } = new();
         public LifetimeModule Fresh { get; } = new();
@@ -103,8 +103,7 @@ public class ComponentLifetimeTests
         private int imports;
         private int pdfImports;
 
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
-        public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        public override async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
             if (identifier != "import") return default!;
             LifetimeModule module;
@@ -116,7 +115,7 @@ public class ComponentLifetimeTests
         }
     }
 
-    private sealed class LifetimeModule : IJSObjectReference
+    private sealed class LifetimeModule : BrowserStub, IJSObjectReference
     {
         public List<string> Calls { get; } = [];
         public int DisposeCount { get; private set; }
@@ -128,8 +127,7 @@ public class ComponentLifetimeTests
         public TaskCompletionSource? OpenReady { get; set; }
         public TaskCompletionSource? ThumbnailReady { get; set; }
 
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
-        public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        public override async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
             ObjectDisposedException.ThrowIf(DisposeCount > 0, this);
             Calls.Add(identifier);

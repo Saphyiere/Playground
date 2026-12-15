@@ -33,8 +33,7 @@ public sealed class RoutineSession(RoutineService service)
     public bool Fixed { get; private set; }
 
     /// <summary>
-    /// One of RCM's technique, as the day has it (its key, form and hands, and RCM's tempo as the target), where that's the
-    /// activity: played as RCM asks, its own tempo kept as a drill's is anywhere.
+    /// The selected RCM pattern. Repetitions on this screen all practice that same key and hand.
     /// </summary>
     public RcmToday? Rcm { get; private set; }
     public string? Problem { get; private set; }
@@ -60,8 +59,9 @@ public sealed class RoutineSession(RoutineService service)
             return false;
         }
         var definition = await service.GetDefinitionAsync(Execution.Revision);
-        Fixed = definition is null || !OwnRoutines.AsLeft(definition, Execution.Item.Recipe);
-        Rcm = definition is null ? null : OwnRoutines.Rcm(definition, Execution.Item.Recipe, Execution.Day);
+        Fixed = Execution.Item.Guide is not null || definition is null || !OwnRoutines.AsLeft(definition, Execution.Item.Recipe);
+        Rcm = definition is not null && OwnRoutines.Rcm(definition, Execution.Item.Recipe) is { } activity
+            ? activity.At((await RcmPractice.ReadAsync(service.Store, Execution.Revision, activity.Id)).Index) : null;
         baseline = Execution.ActiveSeconds;
         clock.Restart();
         return true;
@@ -82,7 +82,7 @@ public sealed class RoutineSession(RoutineService service)
         if (Execution is not null && !clock.IsRunning) clock.Start();
     }
 
-    public async Task<long> RecordAsync(AttemptRecord attempt, int passes = 0)
+    public async Task<long> RecordAsync(AttemptRecord attempt, int passes = 0, bool fullPattern = true)
     {
         if (Execution is null) throw new InvalidOperationException("No routine activity is open.");
         // The time so far is kept with the run, and the clock counts on.
@@ -91,6 +91,11 @@ public sealed class RoutineSession(RoutineService service)
         if (clock.IsRunning) clock.Restart();
         else clock.Reset();
         var id = await service.RecordAttemptAsync(Execution.Id, submission, attempt with { Day = Day }, seconds, passes);
+        if (Rcm is { } rcm && passes > 0 && fullPattern)
+        {
+            var place = new RcmPractice((rcm.Index + 1) % rcm.Activity.Count, rcm.Index);
+            await service.Store.SaveTrackAsync(RcmPractice.Track(Execution.Revision, rcm.Activity.Id), place);
+        }
         Execution = await service.GetExecutionAsync(Execution.Id) ?? Execution;
         return id;
     }

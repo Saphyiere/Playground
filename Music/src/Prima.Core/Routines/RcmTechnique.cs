@@ -1,213 +1,183 @@
-using System.Globalization;
 using Prima.Core.Generation;
 using Prima.Core.Music;
 
 namespace Prima.Core.Routines;
 
 /// <summary>
-/// RCM's technique from Preparatory A to Level 4 (The Royal Conservatory's Piano Syllabus, 2022 Edition, pages 9 to 38): what
-/// each level asks of scales, chords and arpeggios, as Prima's own drills and exercises play them, with RCM's keys and its
-/// minimum tempo as the target (the owner, 25 November 2026: "Do the two", RCM's technique up to Level 4 being the second). Facts
-/// restated in Prima's words, not a copy of the syllabus; Prima isn't affiliated with RCM. A level's technique is one routine of
-/// yours, made when you ask: each activity a key a day, and where RCM asks for hands separately, each hand on a day of its own,
-/// so a day holds a few minutes of each. A tempo here is in the activity's own beat: a drill writes RCM's notes (its scales in
-/// eighths, as RCM does), so it's RCM's number; an exercise keeps its own notes, so RCM's is turned into its beat at the same
-/// number of notes a minute (RCM's triplets at ♩ 50 are this music's quarters at ♩ 150).
+/// Adapted technical practice based on the Royal Conservatory Piano Syllabus, 2022 edition, pp. 9–38 and examples
+/// on pp. 120–121. The numbers are quarter-note beats per minute. The learning tempo is Prima's suggestion.
 /// </summary>
 public static class RcmTechnique
 {
     private static readonly Key C = new(0), G = new(1), D = new(2), A = new(3), F = new(-1), Bb = new(-2), Eb = new(-3);
     private static readonly Key Am = new(0, true), Em = new(1, true), Bm = new(2, true), Dm = new(-1, true), Gm = new(-2, true), Cm = new(-3, true);
 
-    private const string OneOctave = "RCM asks two octaves; Prima's goes one.";
-
-    /// <summary>The levels, Preparatory A to Level 4, each with its technique.</summary>
     public static IReadOnlyList<RcmLevel> Levels { get; } =
     [
-        new("prep-a", "Preparatory A", 9, "the triad sequence broken, in triplets", [
-            Exercise("prep-a", "pentascales", "Pentascales, joined", "five-chord", Keys(C, G, D, Am), true, 100, "in quarters", 100, 2,
-                "Prima's plays the chord broken before it's played solid."),
-            Exercise("prep-a", "detached", "Pentascales, detached", "detached", Keys(C, G, D, Am), true, 100, "in quarters", 100, 2,
-                "Prima's ends on the tonic, not on a chord."),
-            Exercise("prep-a", "triads", "The triad sequence, solid", "triad-walk", Keys(C), true, 72, "with a chord every two beats", 72, 2,
-                "Prima's goes up the scale and back; RCM's goes up."),
+        new("prep-a", "Preparatory A", 9, [
+            .. Pentascales("prep-a", Keys(C, G, D, Am), 1, 100),
+            new("rcm-prep-a-broken", "prep-a", "Ascending triad sequence, broken", "exercise", "triad-walk", Keys(C), true, 1, 3, 60),
+            new("rcm-prep-a-triads", "prep-a", "Ascending triad sequence, solid", "exercise", "triad-walk", Keys(C), true, 1, 0, 72),
         ]),
-        new("prep-b", "Preparatory B", 14, null, [
-            Exercise("prep-b", "pentascales", "Pentascales, joined", "five-chord", Keys(D, A, F, Em, Dm), true, 60, "in eighths", 120, 2,
-                "Prima's plays the chord broken before it's played solid."),
-            Exercise("prep-b", "detached", "Pentascales, detached", "detached", Keys(D, A, F, Em, Dm), true, 60, "in eighths", 120, 2,
-                "Prima's ends on the tonic, not on a chord."),
-            Scales("prep-b", "Scales, one octave", [(C, ScaleKind.Major), (G, ScaleKind.Major), (Am, ScaleKind.NaturalMinor)], true, 1, 60, 3),
-            Exercise("prep-b", "contrary", "Contrary motion", "contrary", Keys(C), false, 60, "in eighths", 60, 2, null),
-            Exercise("prep-b", "broken", "Tonic triads, broken", "broken-inversions", Keys(C, G, Am), true, 50, "in triplets", 150, 2, null),
+        new("prep-b", "Preparatory B", 14, [
+            .. Pentascales("prep-b", Keys(D, A, F, Em, Dm), 2, 60),
+            Scales("prep-b", Keys(C, G, Am), true, 1, 60),
+            Contrary("prep-b", 1, 60),
+            .. Triads("prep-b", Keys(C, G, Am), true, 1, 50),
         ]),
-        new("1", "Level 1", 19, null, [
-            Scales("1", "Scales, two octaves", [.. Keys(C, G, F), .. Forms([Am, Em, Dm], ScaleKind.NaturalMinor, ScaleKind.HarmonicMinor)], true, 2, 69, 3),
-            Exercise("1", "contrary", "Contrary motion", "contrary", Keys(C), false, 69, "in eighths", 69, 2, OneOctave),
-            Exercise("1", "chromatic", "Chromatic scale", "chromatic", Keys(C), true, 69, "in eighths", 69, 2, null),
-            Exercise("1", "broken", "Tonic triads, broken", "broken-inversions", Keys(C, G, F, Am, Em, Dm), true, 50, "in triplets", 150, 2, null),
-            Exercise("1", "solid", "Tonic triads, solid", "inversions", Keys(C, G, F, Am, Em, Dm), true, 100, "with a chord every two beats", 100, 2, null),
+        new("1", "Level 1", 19, [
+            Scales("1", [.. Keys(C, G, F), .. Forms([Am, Em, Dm], ScaleKind.NaturalMinor, ScaleKind.HarmonicMinor)], true, 2, 69),
+            Contrary("1", 2, 69),
+            Chromatic("1", C, 69),
+            .. Triads("1", Keys(C, G, F, Am, Em, Dm), true, 1, 50, 100),
         ]),
-        new("2", "Level 2", 25, "the formula pattern", [
-            Scales("2", "Scales, two octaves", [.. Keys(G, F, Bb), .. Forms([Em, Dm, Gm], ScaleKind.HarmonicMinor, ScaleKind.MelodicMinor)], true, 2, 80, 3),
-            Exercise("2", "chromatic", "Chromatic scale", "chromatic", Keys(G), true, 80, "in eighths", 80, 2, null),
-            Exercise("2", "broken", "Tonic triads, broken", "broken-inversions", Keys(G, F, Bb, Em, Dm, Gm), true, 60, "in triplets", 180, 2, null),
-            Exercise("2", "solid", "Tonic triads, solid", "inversions", Keys(G, F, Bb, Em, Dm, Gm), true, 112, "with a chord every two beats", 112, 2, null),
+        new("2", "Level 2", 25, [
+            Scales("2", [.. Keys(G, F, Bb), .. Forms([Em, Dm, Gm], ScaleKind.HarmonicMinor, ScaleKind.MelodicMinor)], true, 2, 80),
+            Formula("2", Keys(C, G), 80),
+            Chromatic("2", G, 80),
+            .. Triads("2", Keys(G, F, Bb, Em, Dm, Gm), true, 1, 60, 112),
         ]),
-        new("3", "Level 3", 31, "the formula pattern", [
-            Scales("3", "Scales, two octaves", [.. Keys(D, F, Bb), .. Forms([Bm, Dm, Gm], ScaleKind.HarmonicMinor, ScaleKind.MelodicMinor)], false, 2, 80, 3),
-            Exercise("3", "chromatic", "Chromatic scale", "chromatic", Keys(D), true, 80, "in eighths", 80, 2, null),
-            Exercise("3", "broken", "Tonic triads, broken", "broken-inversions", Keys(D, F, Bb, Bm, Dm, Gm), true, 69, "in triplets", 207, 2, OneOctave),
-            Exercise("3", "solid", "Tonic triads, solid", "inversions", Keys(D, F, Bb, Bm, Dm, Gm), true, 120, "with a chord every two beats", 120, 2, OneOctave),
+        new("3", "Level 3", 31, [
+            Scales("3", [.. Keys(D, F, Bb), .. Forms([Bm, Dm, Gm], ScaleKind.HarmonicMinor, ScaleKind.MelodicMinor)], false, 2, 80),
+            Formula("3", Keys(D), 80),
+            Chromatic("3", D, 80),
+            .. Triads("3", Keys(D, F, Bb, Bm, Dm, Gm), true, 2, 69, 120),
         ]),
-        new("4", "Level 4", 38, "the formula pattern", [
-            Scales("4", "Scales, two octaves", [.. Keys(D, A, Bb, Eb), .. Forms([Bm, Gm, Cm], ScaleKind.HarmonicMinor, ScaleKind.MelodicMinor)], false, 2, 92, 3),
-            Exercise("4", "chromatic", "Chromatic scale", "chromatic", Keys(C), true, 104, "in eighths", 104, 2, null),
-            Exercise("4", "broken", "Tonic triads, broken", "broken-inversions", Keys(D, A, Bb, Eb, Bm, Gm, Cm), false, 60, "in triplets", 180, 2, OneOctave),
-            Exercise("4", "solid", "Tonic triads, solid", "inversions", Keys(D, A, Bb, Eb, Bm, Gm, Cm), false, 120, "with a chord every two beats", 120, 2,
-                "RCM asks two octaves with both hands playing the chords; Prima's goes one, the left hand playing their roots."),
-            new("rcm-4-arpeggios", "4", "Arpeggios, two octaves", "drill", "arpeggios", Keys(D, A, Bb, Eb, Bm, Gm, Cm), true, 2, 2, 72, "in eighths", 72, 3, null),
+        new("4", "Level 4", 38, [
+            Scales("4", [.. Keys(D, A, Bb, Eb), .. Forms([Bm, Gm, Cm], ScaleKind.HarmonicMinor, ScaleKind.MelodicMinor)], false, 2, 92),
+            Formula("4", [(Cm, ScaleKind.HarmonicMinor)], 92),
+            Chromatic("4", C, 104),
+            .. Triads("4", Keys(D, A, Bb, Eb, Bm, Gm, Cm), false, 2, 60, 120),
+            new("rcm-4-arpeggios", "4", "Arpeggios, two octaves", "drill", "arpeggios", Keys(D, A, Bb, Eb, Bm, Gm, Cm), true, 2, 2, 72, 3),
         ]),
     ];
 
-    /// <summary>A level by its key ("prep-a", "1"); null for one there isn't.</summary>
     public static RcmLevel? Level(string key) => Levels.FirstOrDefault(l => l.Key == key);
 
-    /// <summary>The activity a routine's activity is, by its id; null for one that isn't RCM's.</summary>
     public static RcmActivity? Find(string id) => id.StartsWith("rcm-", StringComparison.Ordinal) ? Levels.SelectMany(l => l.Activities).FirstOrDefault(a => a.Id == id) : null;
 
-    private static RcmActivity Exercise(string level, string name, string title, string exercise, IReadOnlyList<(Key, ScaleKind)> keys, bool separately, double rcm, string note,
-        double tempo, int minutes, string? differs) =>
-        new($"rcm-{level}-{name}", level, title, "exercise", exercise, keys, separately, 0, 0, rcm, note, tempo, minutes, differs);
+    private static RcmActivity[] Pentascales(string level, IReadOnlyList<(Key, ScaleKind)> keys, int perBeat, int tempo) =>
+    [
+        new($"rcm-{level}-pentascales", level, "Pentascales, joined", "exercise", "five-chord", keys, true, 0, perBeat, tempo),
+        new($"rcm-{level}-detached", level, "Pentascales, detached", "exercise", "detached", keys, true, 0, perBeat, tempo),
+    ];
 
-    private static RcmActivity Scales(string level, string title, IReadOnlyList<(Key, ScaleKind)> keys, bool separately, int octaves, double rcm, int minutes) =>
-        new($"rcm-{level}-scales", level, title, "drill", "scales", keys, separately, octaves, 2, rcm, "in eighths", rcm, minutes, null);
+    private static RcmActivity Scales(string level, IReadOnlyList<(Key, ScaleKind)> keys, bool separately, int octaves, int tempo) =>
+        new($"rcm-{level}-scales", level, $"Scales, {Extent(octaves)}", "drill", "scales", keys, separately, octaves, 2, tempo, 3);
+
+    private static RcmActivity Contrary(string level, int octaves, int tempo) =>
+        new($"rcm-{level}-contrary", level, $"Contrary motion, {Extent(octaves)}", "exercise", "contrary", Keys(C), false, octaves, 2, tempo);
+
+    private static RcmActivity Chromatic(string level, Key start, int tempo) =>
+        new($"rcm-{level}-chromatic", level, "Chromatic scale", "exercise", "chromatic", Keys(start), true, 1, 2, tempo);
+
+    private static RcmActivity Formula(string level, IReadOnlyList<(Key, ScaleKind)> keys, int tempo) =>
+        new($"rcm-{level}-formula", level, "Two-octave formula pattern", "exercise", "scale-parting", keys, false, 2, 2, tempo);
+
+    private static IEnumerable<RcmActivity> Triads(string level, IReadOnlyList<(Key, ScaleKind)> keys, bool separately, int octaves, int broken, int? solid = null)
+    {
+        yield return new($"rcm-{level}-broken", level, $"Broken tonic triads, {Extent(octaves)}", "exercise", "broken-inversions", keys, separately, octaves, 3, broken);
+        if (solid.HasValue) yield return new($"rcm-{level}-solid", level, $"Solid tonic triads, {Extent(octaves)}", "exercise", "inversions", keys, separately, octaves, 0, solid.Value);
+    }
+
+    private static string Extent(int octaves) => octaves == 1 ? "one octave" : "two octaves";
 
     private static (Key, ScaleKind)[] Keys(params Key[] keys) => [.. keys.Select(k => (k, k.Minor ? ScaleKind.NaturalMinor : ScaleKind.Major))];
 
-    // Minor keys each in two forms, one after the other.
     private static IEnumerable<(Key, ScaleKind)> Forms(Key[] keys, ScaleKind first, ScaleKind second) => keys.SelectMany(k => new[] { (k, first), (k, second) });
 }
 
-/// <summary>
-/// A level of RCM's technique: its key ("prep-a", "1"), its name, the syllabus's page, what of it Prima hasn't yet (null for
-/// nothing), and its activities.
-/// </summary>
-public sealed record RcmLevel(string Key, string Name, int Page, string? Missing, IReadOnlyList<RcmActivity> Activities)
+public sealed record RcmLevel(string Key, string Name, int Page, IReadOnlyList<RcmActivity> Activities)
 {
-    /// <summary>The routine's name: "RCM Level 1 technique".</summary>
     public string Title => $"RCM {Name} technique";
 
-    /// <summary>The line over the routine's tracks.</summary>
     public string Summary =>
-        $"What RCM's 2022 piano syllabus asks of {Name}'s technique (page {Page}), a key a day" +
-        (Activities.Any(a => a.Separately) ? " and, where it asks for hands separately, each hand on a day of its own" : "") +
-        ", with RCM's minimum tempo as the target." +
-        (Missing is null ? "" : $" Not in Prima yet: {Missing}.");
+        $"Adapted technical practice from the 2022 RCM piano syllabus, page {Page}. Each activity rotates separately after a complete run. " +
+        "Choose a key and hand or repeat the last one. Start slowly and use the RCM tempo as a reference. Exam preparation also includes musicianship and repertoire.";
 
-    /// <summary>The routine's activities, each as RCM asks it, in its first key.</summary>
     public IReadOnlyList<PreparedRoutineItem> Items => [.. Activities.Select(a => new PreparedRoutineItem(a.Recipe, "", null))];
 }
 
-/// <summary>
-/// One of a level's activities: its id in a routine ("rcm-1-scales"), its level's key, its name, a drill or an exercise and which,
-/// its keys in the order they come round (a minor scale's form with it), whether RCM asks for each hand separately, a drill's
-/// octaves and the notes to a beat it's written in, RCM's minimum tempo and the notes it's in, the same tempo in the activity's
-/// own beat, its minutes, and how Prima's music differs from what RCM asks, where it does.
-/// </summary>
-public sealed record RcmActivity(string Id, string Level, string Name, string Kind, string Target, IReadOnlyList<(Key Key, ScaleKind Form)> Keys, bool Separately,
-    int Octaves, int PerBeat, double Rcm, string Note, double Tempo, int Minutes, string? Differs)
+/// <summary>PerBeat is zero for quarter-note chords followed by quarter rests.</summary>
+public sealed record RcmActivity(string Id, string Level, string Name, string Kind, string Target, IReadOnlyList<(Key Key, ScaleKind Form)> Keys,
+    bool Separately, int Octaves, int PerBeat, double Rcm, int Minutes = 2)
 {
-    /// <summary>The level's name: "Level 1".</summary>
     public string LevelName => RcmTechnique.Level(Level)?.Name ?? Level;
 
-    // Each key, and each hand where RCM asks for them separately: what comes round, a day each.
-    private IReadOnlyList<(Key Key, ScaleKind Form, HandUse Hands)> Round => Separately
-        ? [.. Keys.SelectMany(k => new[] { (k.Key, k.Form, HandUse.Right), (k.Key, k.Form, HandUse.Left) })]
-        : [.. Keys.Select(k => (k.Key, k.Form, HandUse.Together))];
+    public double Tempo => Math.Min(72, Math.Round(Rcm * 0.7));
 
-    /// <summary>What it is on a day: the key, its form and the hands that come round to that day.</summary>
-    public RcmToday On(DateOnly day)
+    public string Note => PerBeat switch { 1 => "in quarters", 2 => "in eighths", 3 => "in triplets", _ => "with a beat of rest between chords" };
+
+    public int Count => Keys.Count * (Separately ? 2 : 1);
+
+    public RcmToday At(int index)
     {
-        var round = Round;
-        var (key, form, hands) = round[day.DayNumber % round.Count];
-        return new(this, key, form, hands);
+        index = Math.Clamp(index, 0, Count - 1);
+        var (key, form) = Keys[Separately ? index / 2 : index];
+        var hands = !Separately ? HandUse.Together : index % 2 == 0 ? HandUse.Right : HandUse.Left;
+        return new(this, index, key, form, hands);
     }
 
-    /// <summary>The routine's activity, played as RCM asks it in its first key: a drill or an exercise of the catalogue.</summary>
-    public RoutineItem Recipe
+    public RoutineItem Recipe => new()
     {
-        get
-        {
-            var first = Round[0];
-            return new RoutineItem
-            {
-                Id = Id,
-                Kind = Kind,
-                TargetId = Target,
-                Title = Name,
-                Purpose = Purpose,
-                Minutes = Minutes,
-                Hands = first.Hands,
-                Mode = "time",
-                Tempo = Tempo,
-                Fifths = first.Key.Fifths,
-                Minor = first.Key.Minor,
-                Step = 1,
-            };
-        }
-    }
+        Id = Id,
+        Kind = Kind,
+        TargetId = Target,
+        Title = Name,
+        Purpose = Focus,
+        Minutes = Minutes,
+        Hands = At(0).Hands,
+        Mode = "time",
+        Tempo = Tempo,
+        Fifths = Keys[0].Key.Fifths,
+        Minor = Keys[0].Key.Minor,
+        Step = 1,
+    };
 
-    /// <summary>
-    /// What it's for, in a line: "RCM Level 1: scales, two octaves, a key and a hand a day, in C, G and F major; A, E and D minor,
-    /// natural and harmonic."
-    /// </summary>
-    public string Purpose
+    public string Focus => Target switch
     {
-        get
-        {
-            var round = (Keys.Count > 1, Separately) switch { (true, true) => ", a key and a hand a day", (true, false) => ", a key a day", (false, true) => ", a hand a day", _ => "" };
-            var keys = Target == "chromatic" ? $"from {Keys[0].Key.Name[..Keys[0].Key.Name.IndexOf(' ')]}" : $"in {KeysSaid}";
-            return $"RCM {LevelName}: {char.ToLowerInvariant(Name[0])}{Name[1..]}{round}, {keys}.";
-        }
-    }
-
-    /// <summary>Its keys in words: "C, G and F major; A, E and D minor, natural and harmonic".</summary>
-    public string KeysSaid
-    {
-        get
-        {
-            static string Tonic(Key key) => key.Name[..key.Name.IndexOf(' ')];
-            static string And(IReadOnlyList<string> words) => words.Count <= 1 ? string.Concat(words) : $"{string.Join(", ", words.Take(words.Count - 1))} and {words[^1]}";
-            var majors = Keys.Where(k => !k.Key.Minor).Select(k => k.Key).Distinct().Select(Tonic).ToList();
-            var minors = Keys.Where(k => k.Key.Minor).Select(k => k.Key).Distinct().Select(Tonic).ToList();
-            var forms = Kind == "drill" && Target == "scales" ? Keys.Where(k => k.Key.Minor).Select(k => k.Form).Distinct().Select(FormName).ToList() : [];
-            var parts = new List<string>();
-            if (majors.Count > 0) parts.Add($"{And(majors)} major");
-            if (minors.Count > 0) parts.Add($"{And(minors)} minor{(forms.Count > 0 ? $", {And(forms)}" : "")}");
-            return string.Join("; ", parts);
-        }
-    }
-
-    /// <summary>RCM's target in a line: "RCM Level 1 asks at least ♩ 50 in triplets: ♩ 150 in this music's beat."</summary>
-    public string Asks => $"RCM {LevelName} asks at least ♩ {Number(Rcm)} {Note}{(Tempo != Rcm ? $": ♩ {Number(Tempo)} in this music's beat" : "")}.";
-
-    internal static string FormName(ScaleKind form) => form switch { ScaleKind.HarmonicMinor => "harmonic", ScaleKind.MelodicMinor => "melodic", _ => "natural" };
-
-    internal static string Number(double tempo) => tempo.ToString("0", CultureInfo.InvariantCulture);
+        "five-chord" => "Join the five notes up and back. Hold the returning tonic, then land all three chord tones at once.",
+        "detached" => "Keep each note short and light. Return to the tonic and finish with one solid chord.",
+        "triad-walk" when PerBeat == 3 => "Move up one scale step per beat. Play three even notes on each beat, finishing with the high tonic triad.",
+        "triad-walk" => "Play one chord and rest for a beat. Move up a scale step in each rest, stopping at the high tonic triad.",
+        "contrary" => "Start an octave apart. Move away from each other, turn together and come back without a pause.",
+        "chromatic" => "Play every key in order for an octave and return. Listen for an even pulse across pairs of white keys.",
+        "scale-parting" => "Climb one octave together, move apart and back, then climb the next octave. Reverse the route on the way down.",
+        "broken-inversions" => "Play one inversion per beat in even threes. Repeat the top note as you reverse the highest chord to come down.",
+        "inversions" => "Play each inversion as one chord. Release and move during the rest. Return through the same shapes.",
+        "arpeggios" => "Hear the tonic, third and fifth before playing. Keep their spacing even through the turn and back.",
+        _ => "Connect the steps going up and down. Listen for a steady pulse across the thumb crossings.",
+    };
 }
 
-/// <summary>An activity on a day: the key, its form and the hands that day.</summary>
-public sealed record RcmToday(RcmActivity Activity, Key Key, ScaleKind Form, HandUse Hands)
+/// <summary>The selected turn in one activity's rotation, fixed while the music is on the stand.</summary>
+public sealed record RcmToday(RcmActivity Activity, int Index, Key Key, ScaleKind Form, HandUse Hands)
 {
-    /// <summary>How it's played that day: "A minor, natural, right hand".</summary>
     public string Played
     {
         get
         {
-            var key = Activity.Target == "chromatic" ? $"From {Key.Name[..Key.Name.IndexOf(' ')]}" : Key.Name;
-            var form = Activity.Kind == "drill" && Activity.Target == "scales" && Key.Minor ? $", {RcmActivity.FormName(Form)}" : "";
+            var key = Activity.Target == "chromatic" ? $"From {Key.Name.Split(' ')[0]}" : Key.Name;
+            var form = Activity.Target is "scales" or "scale-parting" && Key.Minor ? Form switch
+            {
+                ScaleKind.HarmonicMinor => ", harmonic",
+                ScaleKind.MelodicMinor => ", melodic",
+                _ => ", natural",
+            } : "";
             return $"{key}{form}, {(Hands switch { HandUse.Right => "right hand", HandUse.Left => "left hand", _ => "both hands" })}";
         }
     }
+
+    public TechniqueChoice Choice => new(Key, Activity.Target == "arpeggios" ? ScaleKind.Arpeggio : Form, Activity.Octaves, Hands, 1) { PerBeat = Activity.PerBeat };
+
+    /// <summary>Write both parts for the exercise player. Its hand control chooses which part to play.</summary>
+    public Score Music() => Activity.Target switch
+    {
+        "five-chord" or "detached" => FamilyMusic.Pentascale(Key, HandUse.Together, Activity.PerBeat, Activity.Target == "detached" ? Articulation.Staccato : Articulation.None),
+        "triad-walk" or "broken-inversions" or "inversions" => FamilyMusic.TriadStudy(Key, HandUse.Together, Activity.Octaves, Activity.Target == "triad-walk", Activity.PerBeat == 3),
+        "scale-parting" => FamilyMusic.PartingScale(Key, HandUse.Together, adjacent: true),
+        "contrary" => ExerciseMusic.ContraryScale(Key, HandUse.Together, Activity.Octaves),
+        "chromatic" => ExerciseMusic.Chromatic(Key, HandUse.Together),
+        _ => Choice.Item(Activity.Target).Score,
+    };
 }

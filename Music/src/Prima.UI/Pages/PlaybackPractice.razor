@@ -14,7 +14,11 @@
 
 <PageTitle>Listen and play back · Prima</PageTitle>
 
-<PageHead Title="Listen and play back" Kicker="@($"Step {track.Step} of 3")" Class="full-hide" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?type=drills"))" FullScreen="true" Lamp="true" />
+<PageHead Title="Listen and play back" Kicker="@($"Step {track.Step} of 3")" Class="full-hide" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?type=drills"))" FullScreen="true" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
+@if (showAdvice)
+{
+    <ExerciseAdvice Id="playback" />
+}
 
 @if (!(Keyboard.CanSend && Settings.SendToPiano))
 {
@@ -62,6 +66,7 @@ else
 }
 
 @code {
+    private bool showAdvice;
     private enum Stage { Ready, Listen, PlayBack, Shown, Answer }
 
     private const int Tempo = 72;

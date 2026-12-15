@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <base href="/" />
-    <script>try { const html = document.documentElement, accent = localStorage.getItem("accent"); html.dataset.theme = localStorage.getItem("look") ?? "porcelain"; if (accent && accent !== "red") html.dataset.accent = accent; } catch { }</script>
+    <script>try { const html = document.documentElement, accent = localStorage.getItem("accent"); if (localStorage.getItem("look") === "porcelain-night") html.dataset.theme = "porcelain-night"; if (accent && accent !== "red") html.dataset.accent = accent; } catch { }</script>
     <link rel="stylesheet" href="_content/Prima.UI/prima.css" />
     <HeadOutlet />
 </head>

@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 // The owner, 17 November: "I can't even see the full titles ... especially when it's really, really long names." Titles were cut
-// to one line with an ellipsis, and a sonata's movements differ only at their ends. These read Prima's stylesheet: the rules
-// that draw a title in the Library's lists, and in a piece's bar upright, let it run onto as many lines as it takes.
+// to one line with an ellipsis, and a sonata's movements differ only at their ends. Check both the Library rows and
+// the shared PageHead that displays an open piece.
 const css = readFileSync(new URL("../../src/Prima.UI/wwwroot/prima.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 // Every rule for exactly this selector, at the top level or inside a media query whose condition has `media` in it, in order.
@@ -54,9 +54,18 @@ test("a title in the Library's lists runs onto as many lines as it takes", () =>
     assert.equal(last(own, "overflow-wrap"), "anywhere");
 });
 
-test("a piece's title in its bar upright is shown whole", () => {
-    const upright = rules(".piece-bar-title", "orientation: portrait");
-    assert.ok(upright.length > 0, "the bar has a rule for its title upright");
-    for (const property of ["white-space", "text-overflow", "overflow"]) assert.equal(last(upright, property), undefined, `${property} isn't set upright`);
-    assert.notEqual(last(rules(".piece-bar-title"), "white-space"), "nowrap");
+test("a long piece title can wrap in the shared header in portrait", () => {
+    // The shared rules apply in portrait too. A narrower screen may also have overrides.
+    const portrait = selector => [...rules(selector), ...rules(selector, "orientation: portrait")];
+    assert.equal(last(portrait(".page-head-name"), "flex-wrap"), "wrap");
+    assert.equal(last(portrait(".page-head-name > .page-title"), "min-width"), "0");
+
+    for (const selector of [".page-head-name", ".page-head-name > .page-title", ".page-title",
+        ".piece .page-title-long", ".piece-head .page-title", 'html[data-theme^="porcelain"] .page-title']) {
+        const body = portrait(selector);
+        assert.notEqual(last(body, "white-space"), "nowrap", selector);
+        assert.notEqual(last(body, "text-overflow"), "ellipsis", selector);
+        assert.ok(!["hidden", "clip"].includes(last(body, "overflow")), selector);
+        assert.ok(!(parseInt(last(body, "-webkit-line-clamp"), 10) > 0), selector);
+    }
 });

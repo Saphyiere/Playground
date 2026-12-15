@@ -256,11 +256,9 @@ public class LibraryImportTests
     }
 
     // Verovio, for MEI: each file's MEI back as it came.
-    private sealed class PassingVerovio : IJSRuntime, IJSObjectReference
+    private sealed class PassingVerovio : BrowserStub, IJSRuntime, IJSObjectReference
     {
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
-
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => identifier switch
+        public override ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => identifier switch
         {
             "import" => ValueTask.FromResult((TValue)(object)this),
             "toMei" => ValueTask.FromResult((TValue)(object)Encoding.UTF8.GetString((byte[])args![0]!)),

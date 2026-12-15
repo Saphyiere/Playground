@@ -14,7 +14,11 @@
 
 <PageTitle>@(info?.Name ?? "Drill") · Prima</PageTitle>
 
-<PageHead Title="@(info?.Name ?? "Drill")" Kicker="@Kicker()" Class="full-hide" Back="@WayBack" OnBack="Leave" FullScreen="@(info is not null && index < items.Count)" Lamp="true" />
+<PageHead Title="@(info?.Name ?? "Drill")" Kicker="@Kicker()" Class="full-hide" Back="@WayBack" OnBack="Leave" FullScreen="@(info is not null && index < items.Count)" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
+@if (showAdvice)
+{
+    <ExerciseAdvice Id="@Key" />
+}
 
 @* The practice screen every screen with music has, top to bottom: the item on its sheet (Change's steps over it), the word on the
    last answer under it, the bar (where you are in the set, More where there's anything in it, what to play now and Loop), and the
@@ -122,6 +126,7 @@ else
 </div>
 
 @code {
+    private bool showAdvice;
     private sealed record Entry(DrillItem Item, Clef? Clef, Key ItemKey);
 
     private sealed record Answer(bool Right, double Ms, string Note);
@@ -472,7 +477,7 @@ else
         {
             await Store.AddAttemptAsync(attempt);
             await Store.AddMinutesAsync(Today, (DateTime.Now - started).TotalMinutes);
-            if (Key == "notes") await Store.MarkStepAsync(Today, StepKind.Notes, shortPlanDone: false);
+            if (Key == "notes") await Store.MarkStepAsync(Today, StepKind.Notes);
         }
     }
 
@@ -522,7 +527,7 @@ else
         if (slow.Count > 0 && Key == "notes") yield return $"Right but slow, so not yet learned: {string.Join(", ", slow)}. They come back tomorrow.";
         if (Key == "keys" && forgotTheKey > 0) yield return $"Played without the key's sharp or flat {forgotTheKey} {(forgotTheKey == 1 ? "time" : "times")}.";
         if (results.All(r => r.Right)) yield return "All right.";
-        if (Key == "geography") yield return "Hands covered or eyes on the screen: the only check is your own answer below.";
+        if (Key == "geography") yield return "Looking ahead to a landing can help. Only you can say where you looked.";
     }
 
     public void Dispose()

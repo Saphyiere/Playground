@@ -21,11 +21,11 @@ public static class DrillCatalog
         new("chords", "Chords", "Reading", "Play all the notes in the chord together.", 4),
         new("keys", "Key signatures", "Reading", "A signature: play its tonic, then a phrase with its sharps or flats.", 6),
         new("rhythm", "Rhythm", "Reading", "Tap the rhythm on any key. The click fades as you repeat it.", 12),
-        new("geography", "Keyboard geography", "Reading", "A note or a leap: play it without looking down.", 4),
+        new("geography", "Keyboard geography", "Reading", "Find nearby notes by touch. Glance at a distant landing, then return to the music.", 4),
         new("playback", "Listen and play back", "Reading", "Hear a phrase on the piano, play it back, then see it written.", 3, NeedsPiano: true),
         new("scales", "Scales", "Technique", "A scale with its fingering, in time with the click; evenness after each run.", 1),
         new("arpeggios", "Arpeggios", "Technique", "An arpeggio, the same way, with a close look at the crossings.", 1),
-        new("independence", "Finger independence", "Technique", "Five-finger patterns, then trills on the weaker fingers.", 3),
+        new("independence", "Finger independence", "Technique", "Play a five-note pattern, then alternate two neighboring notes with the fingers shown for each hand.", 3),
     ];
 
     public static DrillInfo? Find(string key) => All.FirstOrDefault(d => d.Key == key);

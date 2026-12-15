@@ -1,3 +1,4 @@
+using Prima.Core.Keyboard;
 using Prima.Core.Music;
 
 namespace Prima.Core.Generation;
@@ -35,7 +36,8 @@ public static class Drills
 
     /// <summary>
     /// An interval figure of 2 to 5 notes from <paramref name="first"/>, moving by the given steps (staff positions: 1 a second,
-    /// 2 a third), in quarters. The first note's name is printed above it: the figure is read by its distances.
+    /// 2 a third), in quarters. Reverse an interval at the edge of the keyboard to keep its size playable.
+    /// The first note's name is printed above it: the figure is read by its distances.
     /// </summary>
     public static DrillItem Figure(int staff, Spelled first, IReadOnlyList<int> steps, Key key)
     {
@@ -43,6 +45,7 @@ public static class Drills
         foreach (var step in steps)
         {
             var next = Spelled.FromDiatonic(pitches[^1].Diatonic + step);
+            if (!NoteName.OnPiano(next.Midi + key.AlterOf(next.Step))) next = Spelled.FromDiatonic(pitches[^1].Diatonic - step);
             pitches.Add(next with { Alter = key.AlterOf(next.Step) });
         }
         var notes = pitches.Select((p, i) => (Event)Note($"q{i + 1}", i * Ticks.Quarter, p, Ticks.Quarter)).ToList();
@@ -99,7 +102,7 @@ public static class Drills
         var octave = rng.Chance(0.5) ? 4 : 3;
         List<Spelled> pitches = step switch
         {
-            <= 1 => [key.Degree(root, octave), key.Degree(root + rng.Pick(new[] { 2, 4, 5, 7 }), octave)],
+            <= 1 => [key.Degree(root, octave), key.Degree(root + rng.Pick(new[] { 2, 4 }), octave)],
             2 => [key.Degree(root, octave), key.Degree(root + 2, octave), key.Degree(root + 4, octave)],
             3 => rng.Pick(new[] { new[] { 2, 4, 7 }, new[] { 4, 7, 9 }, new[] { 0, 2, 4 } }).Select(d => key.Degree(root + d, octave)).ToList(),
             _ => [key.Degree(root, 2), key.Degree(root + 4, 3), key.Degree(root + 9, 3), key.Degree(root + 14, 3)],
@@ -154,6 +157,6 @@ public static class Drills
         var target = Spelled.FromDiatonic(home.Diatonic + away);
         var staff = target.Midi >= 60 ? 1 : 2;
         var item = Note(staff, target);
-        return item with { Prompt = step <= 1 ? "Right hand on C to G. Play it without looking down" : "From middle C: play it without looking down" };
+        return item with { Prompt = step <= 1 ? "Right hand on C to G. Play it without looking down" : "Move from middle C. Glance at the target if needed." };
     }
 }

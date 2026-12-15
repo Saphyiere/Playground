@@ -11,7 +11,11 @@
 
 <PageTitle>Endless notes · Prima</PageTitle>
 
-<PageHead Title="Endless notes" Kicker="Reading · faster and faster" Class="full-hide" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?type=drills"))" FullScreen="@(running && stream is not null)" Lamp="true" />
+<PageHead Title="Endless notes" Kicker="Reading · faster and faster" Class="full-hide" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?type=drills"))" FullScreen="@(running && stream is not null)" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
+@if (showAdvice)
+{
+    <ExerciseAdvice Id="endless" />
+}
 
 @if (running && stream is not null)
 {
@@ -98,6 +102,7 @@ else
 }
 
 @code {
+    private bool showAdvice;
     private static readonly (string Value, string Label)[] ClefChoices = [("both", "Both clefs"), ("treble", "Treble"), ("bass", "Bass")];
 
     private NoteStream? stream;

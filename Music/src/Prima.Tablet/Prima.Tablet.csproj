@@ -2,12 +2,13 @@
 
     <PropertyGroup>
         <!-- Android only: the owner's Lenovo tablet. -->
-        <TargetFramework>net10.0-android</TargetFramework>
+        <TargetFramework>net11.0-android</TargetFramework>
         <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
 
         <OutputType>Exe</OutputType>
         <RootNamespace>Prima.Tablet</RootNamespace>
         <UseMaui>true</UseMaui>
+        <MauiVersion>11.0.20</MauiVersion>
         <SingleProject>true</SingleProject>
         <!-- Disable MAUI CSS handling so Blazor can handle it -->
         <EnableDefaultCssItems>false</EnableDefaultCssItems>
@@ -17,21 +18,17 @@
         <ApplicationId>com.saphyiere.prima</ApplicationId>
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
         <ApplicationVersion>1</ApplicationVersion>
-        <!-- Debug builds otherwise run on Mono's interpreter (for Hot Reload), which makes every tap visibly slow. -->
-        <UseInterpreter>false</UseInterpreter>
-        <!-- Release compiles the whole app ahead of time, so it opens fast, rather than only what MAUI's startup profiles list. -->
-        <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
     </PropertyGroup>
 
     <ItemGroup>
         <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#DCD9D2" />
-        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#F2F2F2" BaseSize="128,128" />
+        <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#EBEBEC" BaseSize="128,128" />
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
     </ItemGroup>
 
     <!-- Background conversion owns a JavaScript/Wasm sandbox and native SVG rasterizer, independent of the page WebView. -->
@@ -41,11 +38,11 @@
              machines away ("429 Too Many Requests"), which stopped a release on 8 Dec 2026. Its SHA-1 is Maven Central's,
              165cd28741f4c0c7800d9a717d5dea64d8db0fbd. -->
         <AndroidLibrary Include="Platforms\Android\libs\androidsvg-aar-1.4.aar" Bind="false" />
-        <PackageReference Include="Xamarin.AndroidX.Core" Version="1.16.0.3" />
-        <PackageReference Include="Xamarin.AndroidX.Annotation" Version="1.10.0.1" />
-        <PackageReference Include="Xamarin.Kotlin.StdLib" Version="2.4.0.1" />
+        <PackageReference Include="Xamarin.AndroidX.Core" Version="1.19.1" />
+        <PackageReference Include="Xamarin.AndroidX.Annotation" Version="1.11.0" />
+        <PackageReference Include="Xamarin.Kotlin.StdLib" Version="2.4.21" />
         <PackageReference Include="Xamarin.AndroidX.Concurrent.Futures" Version="1.3.0.4" />
-        <PackageReference Include="Xamarin.Google.Guava" Version="33.7.1" />
+        <PackageReference Include="Xamarin.Google.Guava" Version="33.8.0" />
         <PackageReference Include="Xamarin.JSpecify" Version="1.0.1" />
         <AndroidJavaSource Include="Platforms\Android\NativeRenderer.java" Bind="true" />
         <AndroidAsset Include="..\Prima.UI\wwwroot\verovio\verovio-toolkit-wasm.js" Link="Assets\conversion\verovio.js" LogicalName="conversion/verovio.js" />

@@ -280,13 +280,11 @@ public class SettingsTests
     }
 
     // The page's browser, keeping what was put on the clipboard.
-    private sealed class Clipboard(BrowserCalls browser) : Microsoft.JSInterop.IJSRuntime
+    private sealed class Clipboard(BrowserStub browser) : BrowserStub, Microsoft.JSInterop.IJSRuntime
     {
         public string? Text { get; private set; }
 
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
-
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        public override ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
             if (identifier == "navigator.clipboard.writeText") Text = (string?)args?[0];
             return browser.InvokeAsync<TValue>(identifier, cancellationToken, args);

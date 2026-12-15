@@ -98,14 +98,19 @@ jobs:
           # A folder of the runner's own, so the Android workload installs without sudo.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: ${{ matrix.folder == 'Music' && '11.0.x' || '10.0.x' }}
 
       - name: The Android workload and SDK
+        env:
+          APP_FOLDER: ${{ matrix.folder }}
         run: |
           dotnet workload install maui-android
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses > /dev/null || true
           "$sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          if [[ "$APP_FOLDER" == "Music" ]]; then
+            "$sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+          fi
 
       - name: Test, build, sign and publish
         env:

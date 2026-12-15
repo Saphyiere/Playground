@@ -12,23 +12,26 @@ planning send the requested source information and practice summaries to the con
 - The research behind the Exercises tab, and what it proposes to build next: [docs/exercises.md](docs/exercises.md)
 - Optional local OMR verification and companion-app packaging idea: [docs/local-omr-plugin-idea.md](docs/local-omr-plugin-idea.md)
 
-## Personal routines
+## Guided and personal routines
 
-Make your own with **Routines → New routine** (or Exercises'): name it, then put exercises and drills in it with the **+** on
-any card in Exercises (or **Add to a routine** on an exercise's page). On its page **Edit** changes its name, each activity's
-minutes and place, or takes one out. In a routine of yours each exercise plays as you last left it, and what you change
-playing it is kept, as anywhere.
+Open **Routines → Built-in** for daily sessions from First contact through Advanced, short technique lessons, Hanon,
+classical studies and contemporary accompaniment. Choose a lesson, read the goal and play any activity. **Make an editable
+copy** puts a version in **Yours** where you can change the name, order and minutes or add activities. A guided step opens
+with its own score, hands and tempo and leaves your individual exercise settings alone. **Simplify** offers an easier way to
+play and lets you take your time. **Finish** returns to the routine. You decide when to continue.
 
-Or open **Routines → Ask Claude for one** (or Today's **Ask for routine**) for general practice or help with a library piece.
+Start a blank routine with **New routine**. Add individual exercises and drills with the **+** in Exercises, or use the
+activity builder for guided work. Ordinary exercises added directly from the catalogue remember your last settings.
+In **Exercises** you can browse by type, skill, level, style or collection. Your reading level stays independent.
+
+Open **Routines → Ask Claude for a routine** for general practice or help with a library piece.
 Choose the time available, optionally select bars and describe the difficulty, then generate a proposal. Review its order,
-durations, hands, tempos and music before using it. The accepted routine becomes Today’s default until changed. Claude's are
-kept as accepted; **Make it yours** copies one as a routine of your own.
+durations, hands, tempos and music before using it. The accepted routine becomes Today’s default until changed.
+**Make an editable copy** saves your own version and keeps the accepted proposal intact.
 
-**Routines**, under Practice in the rail, keeps yours and Claude's: three starred on top as cards with how each is going (a lamp
-for each day of the last four weeks it was played, its clean runs, what's next and Start), the rest listed under them, and every
-request that isn't a routine yet, until it's dismissed. A routine's page has **On Today**, to make it the one Today follows.
-Each routine keeps its own progress for the day, so switching between a piece's routine and a technique routine loses nothing,
-and one not on Today can be practiced any day without changing Today.
+Star up to three routines to keep their activity and progress visible at the top of **Routines**. Choose **Use as daily
+routine** to put one on Today. Each routine keeps its own progress, so you can switch between sessions without losing
+your place. You can also keep Today's reading plan and open any lesson from the library.
 
 Suggestions use separate reading, rhythm and technique evidence. Sparse history stays provisional, and Wait for me results
 are kept separate from timed playing. The model chooses existing activities or recipes; Prima constructs and validates source
@@ -83,8 +86,8 @@ library/                  The Library's music (MusicXML, PDF, MIDI), its manifes
 
 ## One-time setup (Windows)
 
-Visual Studio 2026 with the **.NET Multi-platform App UI development** workload, which brings the .NET 10 SDK, the Android SDK
-and a JDK. The repo's [README](../README.md) has the details, and the Workout app's README has the CLI-only route.
+Use the .NET 11 SDK, the **.NET Multi-platform App UI development** workload, Android SDK platform 37.0, build tools
+37.0.0 and JDK 21. Keep platform 36 and .NET 10 available for the shared Kit projects and tests.
 
 ## The Library's music
 

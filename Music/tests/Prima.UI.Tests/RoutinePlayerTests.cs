@@ -449,12 +449,11 @@ public class RoutinePlayerTests
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"exercises/{item.TargetId}?execution={execution.Id}");
         var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, item.TargetId));
 
-        // A routine asks for a key, hands and a tempo, and no variation: sixths, two quick notes, whatever was last chosen.
-        view.WaitForAssertion(() => Assert.Equal(["Sixths", "2 quick notes"], Choosing.Facts(view)));
-        Assert.Equal([64, 72, 64, 72], view.FindComponent<PlayAlong>().Instance.Music!.Notes.Take(4).Select(n => n.Midi));
+        // The fixed activity uses the smaller starting span, independent of the player's octave choice.
+        view.WaitForAssertion(() => Assert.Equal([60, 64, 60, 64], view.FindComponent<PlayAlong>().Instance.Music!.Notes.Take(4).Select(n => n.Midi)));
         // A variation chosen during it is played and not kept.
         await Choosing.Tap(view, "[data-variation=quick] button[aria-label='Three']");
-        view.WaitForAssertion(() => Assert.Equal("Three", Choosing.Chosen(view, "quick")));
+        view.WaitForAssertion(() => Assert.Equal(8, view.FindComponent<PlayAlong>().Instance.Music!.Notes.Count(n => n.Bar == 1)));
         Assert.Equal(kept, await host.Store.GetTrackAsync<ExerciseChoice>("exercise:bounce"));
     }
 

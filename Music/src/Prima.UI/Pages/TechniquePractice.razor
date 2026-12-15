@@ -13,7 +13,11 @@
 
 <PageTitle>@Title · Prima</PageTitle>
 
-<PageHead Title="@Title" Kicker="@(item?.Name ?? "Technique")" Class="full-hide" Back="@WayBack" OnBack="Leave" FullScreen="true" Lamp="true" />
+<PageHead Title="@Title" Kicker="@(item?.Name ?? "Technique")" Class="full-hide" Back="@WayBack" OnBack="Leave" FullScreen="true" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
+@if (showAdvice)
+{
+    <ExerciseAdvice Id="@Key" />
+}
 
 @* The practice screen every screen with music has, top to bottom: the head; the music in a piece's paper frame, taking the rest
    of the screen, with Change's choices over it (the key, any of them in one tap on the piano, or all the keys one after another,
@@ -21,7 +25,11 @@
    hands on it; and the foot, what's chosen on its card with the target and the set, then the way on. In full screen only the
    music, the review and the bar. What to play is yours to choose, whatever your reading level. *@
 <div class="practice-page">
-@if (through)
+@if (routineSession?.Rcm is { } selected && !RcmPattern)
+{
+    <p class="page-note full-hide">Rotation paused. <button type="button" class="text-key" data-action="rcm-restore" disabled="@playing" @onclick="async () => { through = false; await Choose(selected.Choice); }">Return to @selected.Played</button></p>
+}
+else if (through)
 {
     <p class="page-note full-hide">Play in each key, starting in @choice.Key.Name. The tempo stays the same. Stop if anything hurts.</p>
 }
@@ -138,7 +146,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
 {
     <section class="summary" aria-label="The run">
         <PlaySummary Outcome="outcome" StoppedAt="@($"bar {outcome.Bar}")" Review="review">
-            <li>@(through ? "A run through the keys is practice for the notes: it isn't measured for evenness, and no key's tempo moves." : comfortable is { } bpm ? $"You played at about {bpm:0} BPM. Timed practice starts at {state.Tempo:0} BPM." : "Wait for notes records first-try accuracy.")</li>
+            <li>@(outcome.TimesThrough == 0 ? "Only the notes you reached count here. Your tempo stays the same." : through ? "A run through the keys is practice for the notes: it isn't measured for evenness, and no key's tempo moves." : comfortable is { } bpm ? $"You played at about {bpm:0} BPM. Timed practice starts at {state.Tempo:0} BPM." : "Wait for notes records first-try accuracy.")</li>
         </PlaySummary>
     </section>
 }
@@ -163,9 +171,9 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
             }
         </ChoiceCard>
         <div class="mu-readout"><span class="mu-readout-label">Target</span><span class="mu-readout-value">@(state.Target is { } t ? $"±{t:0}%" : "First week")</span></div>
-        @if (routineSession?.Rcm is { } rcm)
+        @if (RcmPattern && routineSession?.Rcm is { } rcm)
         {
-            <div class="mu-readout"><span class="mu-readout-label">RCM @rcm.Activity.LevelName</span><span class="mu-readout-value">♩ @rcm.Activity.Rcm.ToString("0", System.Globalization.CultureInfo.InvariantCulture)</span></div>
+            <div class="mu-readout"><span class="mu-readout-label">RCM reference</span><span class="mu-readout-value">♩ @rcm.Activity.Rcm.ToString("0", System.Globalization.CultureInfo.InvariantCulture)</span></div>
         }
         <div class="mu-readout technique-runs"><span class="mu-readout-label">Runs</span><span class="mu-readout-value">@(runs <= TechniqueState.RunsPerSet ? $"{runs} of {TechniqueState.RunsPerSet}" : $"{runs}")</span></div>
     </What>
@@ -182,7 +190,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
             }
             @if (From == "today" && Key == "scales")
             {
-                <a class="mu-btn play-next @(set ? "mu-primary" : "")" data-piano="@(set ? "go" : "off")" href="drills/arpeggios?from=today"><span class="play-next-where">Next</span><span class="play-next-what">The arpeggio ›</span></a>
+                <a class="mu-btn play-next @(set ? "mu-primary" : "")" data-piano="@(set ? "go" : "off")" href="drills/arpeggios?from=today"><span class="play-next-where">Next</span><span class="play-next-what">@(level == 1 ? "The broken triad" : "The arpeggio") ›</span></a>
             }
             else
             {
@@ -195,7 +203,9 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
 </div>
 
 @code {
-    private static readonly (int Pattern, string Name)[] Patterns = [(1, "Five fingers"), (2, "Trill 3–4"), (3, "Trill 4–5")];
+    private bool showAdvice;
+    private (int Pattern, string Name)[] Patterns =>
+        [(1, "Five fingers"), (2, $"Trill {Technique.TrillFingers(2, choice.Hands)}"), (3, $"Trill {Technique.TrillFingers(3, choice.Hands)}")];
 
     private string Key => new Uri(Nav.Uri).Segments[^1].Trim('/');
 
@@ -242,6 +252,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
     private int runs;
     // The scale, arpeggio or pattern showing, by the address's last part.
     private string? opened;
+    private bool fromToday;
     private int level = 1;
     private DateTime started;
     private double? noiseFloor;
@@ -253,7 +264,9 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
     // An item's own progress, kept by its name (and octaves past one) and hands.
     private string StateKey => $"technique:{Key}:{item?.Id}:{choice.Hands}";
 
-    private double Tempo => state.Tempo ?? 60;
+    private bool RcmPattern => !through && routineSession?.Rcm?.Choice == choice;
+
+    private double Tempo => state.Tempo ?? (RcmPattern ? routineSession!.Rcm!.Activity.Tempo : 60);
 
     private static readonly HandUse[] AllHands = [HandUse.Right, HandUse.Left, HandUse.Together];
 
@@ -289,7 +302,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Key == opened && routineSession?.Execution?.Id == ExecutionId) return;
+        if (Key == opened && routineSession?.Execution?.Id == ExecutionId && fromToday == (From == "today")) return;
         await StopRoutine();
         await Open();
     }
@@ -301,13 +314,15 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         routineSession = new(Routines);
         if (!await routineSession.LoadAsync(ExecutionId, "drill", Key)) return;
         (opened, runs, started) = (Key, 0, DateTime.Now);
-        var plan = DailyPlan.Build(Today, Settings.DailyMinutes, level, false);
+        fromToday = From == "today";
+        var saved = (await Store.GetDaysAsync(Today)).FirstOrDefault(d => d.Day == Today)?.Plan;
+        var plan = (saved is null ? null : System.Text.Json.JsonSerializer.Deserialize<DayPlan>(saved, PrimaStore.Json))
+            ?? DailyPlan.Build(Today, Settings.DailyMinutes, level, false);
         var pattern = (await Store.GetTrackAsync<DrillTrack>("drill:independence") ?? DrillTrack.Start).Step;
         today = TechniqueChoice.Today(Key, plan.ScaleKey, plan.ArpeggioKey, level, pattern, Today);
-        choice = await Store.GetTrackAsync<TechniqueChoice>($"technique-choice:{Key}") ?? today;
-        through = routineSession.Item is null && (await Store.GetSettingsAsync()).GetValueOrDefault(ThroughKey) == "on";
-        // One of RCM's: the key, form and hands its day brings, at its octaves, written as RCM writes it.
-        if (routineSession.Rcm is { } rcm) choice = new TechniqueChoice(rcm.Key, Key == "arpeggios" ? ScaleKind.Arpeggio : rcm.Form, rcm.Activity.Octaves, rcm.Hands, 1) { PerBeat = rcm.Activity.PerBeat };
+        choice = fromToday ? today : await Store.GetTrackAsync<TechniqueChoice>($"technique-choice:{Key}") ?? today;
+        through = !fromToday && routineSession.Item is null && (await Store.GetSettingsAsync()).GetValueOrDefault(ThroughKey) == "on";
+        if (routineSession.Rcm is { } rcm) choice = rcm.Choice;
         else if (routineSession.Item is { } requested) choice = new(new Key(requested.Fifths, requested.Minor), Key == "arpeggios" ? ScaleKind.Arpeggio : requested.Minor ? ScaleKind.HarmonicMinor : ScaleKind.Major, 1, requested.Hands, requested.Step);
         await Build();
     }
@@ -318,7 +333,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
     private async Task GoThrough(bool on)
     {
         through = on;
-        if (routineSession?.Fixed != true) await Store.SetSettingAsync(ThroughKey, on ? "on" : "off");
+        if (!fromToday && routineSession?.Fixed != true) await Store.SetSettingAsync(ThroughKey, on ? "on" : "off");
         await Build();
     }
 
@@ -340,7 +355,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
     private async Task Choose(TechniqueChoice to)
     {
         choice = to;
-        if (routineSession?.Fixed != true) await Store.SaveTrackAsync($"technique-choice:{Key}", to);
+        if (!fromToday && routineSession?.Fixed != true) await Store.SaveTrackAsync($"technique-choice:{Key}", to);
         await Build();
     }
 
@@ -395,20 +410,21 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         if (item is null) return;
         if (how.InTime is null && how.Wait is not { Notes: > 0 }) return;
 
-        // Round a loop, each time round played to its end is a run of the set; anything else is one.
-        runs += Math.Max(1, how.Passes.Count);
+        // Only whole passes count toward the set. An early stop leaves no evidence about evenness or the remaining notes.
+        runs += how.TimesThrough;
         // Its review, but In time on one key, which its evenness gives once it's scored. Through the keys, no one key's sharps and
         // flats are the ones to name.
-        review = how.InTime is { } played ? through ? RunReviews.InTime(played, null, how.Passes, StoppedAt(how)) : null
+        review = how.InTime is { } played ? through || how.TimesThrough == 0 ? RunReviews.InTime(played, null, how.Passes, StoppedAt(how)) : null
             : RunReviews.Waited(how.Wait!, [], how.Passes);
-        if (through)
+        if (through || how is { InTime: not null, TimesThrough: 0 })
         {
-            // Through the keys is practice for the notes: kept as a run of the drill, with nothing for evenness and no tempo moved.
+            // Keep the play bar's judgement for a partial pass or a run across keys.
             var (right, notes) = how.InTime is { } timed ? (timed.Right, timed.Expected) : (how.Wait!.RightFirstTime, how.Wait.Notes);
-            var kept = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "independence" ? "independence" : Key == "arpeggios" ? "arpeggio" : "scale", choice.Hands.ToString(), $"{item.Id}, through the keys", level,
-                how.Mode == PlayMode.InTime ? Tempo : null, null, System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString(), through = true }), "[]", null,
-                System.Text.Json.JsonSerializer.Serialize(new { valid = false, through = true, right, notes, inTime = how.InTime?.InTimeAccuracy, passes = how.Passes.Count, stopped = how.Stopped, hands = choice.Hands.ToString() }), null, false, null);
-            if (routineSession?.Execution is not null) await routineSession.RecordAsync(kept, how.TimesThrough);
+            var kept = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "independence" ? "independence" : Key == "arpeggios" ? "arpeggio" : "scale",
+                how.Mode == PlayMode.WaitForMe ? "wait" : choice.Hands.ToString(), through ? $"{item.Id}, through the keys" : item.Id, level,
+                how.Mode == PlayMode.InTime ? Tempo : null, null, System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString(), through }), "[]", null,
+                System.Text.Json.JsonSerializer.Serialize(new { through, right, notes, inTime = how.InTime?.InTimeAccuracy, passes = how.Passes.Count, stopped = how.Stopped, hands = choice.Hands.ToString() }), null, false, null);
+            if (routineSession?.Execution is not null) await routineSession.RecordAsync(kept, how.TimesThrough, fullPattern: false);
             else await Store.AddAttemptAsync(kept);
         }
         else if (how.Mode == PlayMode.WaitForMe)
@@ -417,7 +433,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
             // next, as beats a minute. Hands together a moment is two keys, and the gap between those isn't the pace.
             var steps = how.Wait!.StepNs;
             var gapMs = steps.Count < 4 ? 0 : Stats.Median(steps.Zip(steps.Skip(1), (a, b) => (b - a) / 1e6).ToArray());
-            if (state.Tempo is null && gapMs > 0)
+            if (how.TimesThrough > 0 && state.Tempo is null && gapMs > 0)
             {
                 comfortable = 60_000 / (gapMs * item.NotesPerBeat);
                 state = state.Comfortable(comfortable.Value, Today);
@@ -425,15 +441,13 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
                 if (review is { Focus: ReviewFocus.None }) review = review with { Next = "In time, a little under your own speed." };
                 if (Keeps) await Store.SaveTrackAsync(StateKey, state);
             }
-            if (routineSession?.Execution is not null)
-            {
-                var waited = how.Wait!;
-                var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "arpeggios" ? "arpeggio" : Key == "scales" ? "scale" : "independence", "wait", item.Id, null, null, null,
-                    System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString() }), "[]", null,
-                    System.Text.Json.JsonSerializer.Serialize(new { rightFirstTime = waited.RightFirstTime, notes = waited.Notes, wrongKeys = waited.WrongKeys, apart = waited.Apart, stopped = how.Stopped }),
-                    waited.Notes == 0 ? null : waited.RightFirstTime / (double)waited.Notes, waited.Finished && waited.WrongKeys == 0 && waited.Apart == 0, null);
-                await routineSession.RecordAsync(attempt, how.TimesThrough);
-            }
+            var waited = how.Wait!;
+            var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "arpeggios" ? "arpeggio" : Key == "scales" ? "scale" : "independence", "wait", item.Id, null, null, null,
+                System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString() }), "[]", null,
+                System.Text.Json.JsonSerializer.Serialize(new { rightFirstTime = waited.RightFirstTime, notes = waited.Notes, wrongKeys = waited.WrongKeys, apart = waited.Apart, stopped = how.Stopped }),
+                waited.Notes == 0 ? null : waited.RightFirstTime / (double)waited.Notes, waited.Finished && waited.WrongKeys == 0 && waited.Apart == 0, null);
+            if (routineSession?.Execution is not null) await routineSession.RecordAsync(attempt, how.TimesThrough, RcmPattern && waited.Finished);
+            else await Store.AddAttemptAsync(attempt);
         }
         else
         {
@@ -475,12 +489,10 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
             state = state.After(result.Valid, result.Valid ? sd : null, Today);
             await Store.SaveTrackAsync(StateKey, state);
         }
-        // Its review, held to the evenness the run was; the next a step on, or where the tempo's moved, that. A run stopped before
-        // its end is reviewed as far as it went, as the play bar scored it: the notes not reached weren't left out.
-        var rcm = routineSession?.Rcm?.Activity;
+        // Its review, held to the evenness of the completed run.
+        var rcm = RcmPattern ? routineSession?.Rcm?.Activity : null;
         var step = state.Tempo > before.Tempo ? "A little faster: the tempo's gone up." : RunReviews.StepOn(tempo, result.Valid ? rcm?.Rcm : null, rcm?.LevelName);
-        review = outcome is { InTime: { } far, Stopped: true, Passes.Count: 0 } ? RunReviews.InTime(far, null, null, StoppedAt(outcome), step)
-            : RunReviews.Technique(result, run, tempo, before.Target, outcome?.Passes, step);
+        review = RunReviews.Technique(result, run, tempo, before.Target, outcome?.Passes, step);
         if (state.Tempo < before.Tempo) review = review with { Next = "A little slower, for every note: the tempo's come down." };
         var measures = new
         {
@@ -493,7 +505,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         };
         var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "independence" ? "independence" : Key == "arpeggios" ? "arpeggio" : "scale", choice.Hands.ToString(), run.Id, level, tempo, null,
             System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString() }), "[]", null, System.Text.Json.JsonSerializer.Serialize(measures), result.Valid ? sd : null, result.Valid, null);
-        if (routineSession?.Execution is not null) await routineSession.RecordAsync(attempt, outcome?.TimesThrough ?? 1);
+        if (routineSession?.Execution is not null) await routineSession.RecordAsync(attempt, outcome?.TimesThrough ?? 1, RcmPattern && played.Count > 0);
         else await Store.AddAttemptAsync(attempt);
     }
 
@@ -524,7 +536,7 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         if (result.SyncSdMs is { } syncSd) yield return $"The hands landed {Math.Abs(result.SyncMeanMs ?? 0):0} ms apart on average, give or take {TechniqueScorer.Describe(syncSd, noiseFloor)}.";
         if (state.InvalidInRow == 0 && !result.Valid && state.Tempo is { } t) yield return $"Next run a little slower: {t:0}.";
         // One of RCM's: this run against the least RCM asks.
-        if (routineSession?.Rcm is { Activity: var rcm } && result.Valid)
+        if (RcmPattern && routineSession?.Rcm is { Activity: var rcm } && result.Valid)
         {
             yield return ranAt >= rcm.Rcm
                 ? $"At RCM {rcm.LevelName}'s tempo: it asks at least ♩ {rcm.Rcm:0}, and this run went at ♩ {ranAt:0}."

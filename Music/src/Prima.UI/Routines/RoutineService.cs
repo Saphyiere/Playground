@@ -14,6 +14,7 @@ namespace Prima.UI.Routines;
 /// <summary>Owns routine preparation independently of a page. Requests run only after an explicit start.</summary>
 public sealed class RoutineService(PrimaStore store, IInferenceProvider provider, PrimaSettings settings, ILibraryBundle bundle)
 {
+    internal PrimaStore Store => store;
     private readonly Task recovered = RecoverAsync(store);
     private const string StarsTrack = "routine-stars";
 
@@ -259,6 +260,7 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
         await store.RecoverRoutineJobsAsync();
         await MoveMyRoutineAsync(store);
         await PutInStandardAsync(store);
+        await RcmPractice.UpgradeAsync(store);
     }
 
     // The exercises once kept as My routine (a list of them, with nothing else to it), now a routine of your own by that name.
@@ -271,26 +273,7 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
         await store.SaveTrackAsync<List<string>>("exercise-routine", []);
     }
 
-    /// <summary>
-    /// The routines that come with Prima, each put in once as one of yours, listed in their own order: one changed stays as it was
-    /// changed, one taken away stays away, and one a later Prima adds comes in once too. Clearing your progress clears what was
-    /// put in, so they come again. Run as Prima starts; the preview runs it for a fresh start.
-    /// </summary>
-    public static async Task PutInStandardAsync(PrimaStore store)
-    {
-        var done = await store.GetTrackAsync<List<string>>(StandardTrack) ?? [];
-        var now = DateTimeOffset.UtcNow;
-        var added = false;
-        foreach (var (standard, at) in StandardRoutines.All.Select((r, i) => (r, i)).Where(x => !done.Contains(x.r.Key)))
-        {
-            var items = standard.Activities.Select(a => (Exercise: Exercises.Find(a.Id), a.Minutes)).Where(a => a.Exercise is not null && OwnRoutines.CanHave(a.Exercise))
-                .Select(a => OwnRoutines.Activity(a.Exercise!, a.Minutes)).ToList();
-            // Listed newest first: each a second older than the one before it, so they come in their own order.
-            if (items.Count > 0) await store.SaveOwnRoutineAsync(Own(standard.Title, items) with { Summary = standard.Purpose, Accepted = now.AddSeconds(-at), StandardKey = standard.Key });
-            (done, added) = ([.. done, standard.Key], true);
-        }
-        if (added) await store.SaveTrackAsync(StandardTrack, done);
-    }
+    public static Task PutInStandardAsync(PrimaStore store) => store.InstallLessonsAsync(Lessons.All);
 
     // A routine of your own as it's first made.
     private static RoutineDefinition Own(string title, IReadOnlyList<PreparedRoutineItem> items)
@@ -324,7 +307,10 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
     public async Task<RoutineDefinition> CopyAsync(string revision)
     {
         var from = await GetDefinitionAsync(revision) ?? throw new InvalidOperationException("That routine isn't saved any more.");
-        return await MakeAsync(from.Title, [.. from.Items.Select(i => i with { Recipe = i.Recipe with { Id = Guid.NewGuid().ToString("N")[..12] } })]);
+        var copy = Own(from.Title, [.. from.Items.Select(i => i with { Recipe = i.Recipe with { Id = Guid.NewGuid().ToString("N")[..12] } })])
+            with { Summary = from.Summary, Collection = from.Collection, Stage = from.Stage, Prerequisite = from.Prerequisite, Source = from.Source };
+        await store.SaveOwnRoutineAsync(copy);
+        return copy;
     }
 
     /// <summary>A routine of yours taken away, with its star; the runs played in it stay, as runs of their exercises.</summary>
@@ -361,17 +347,34 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
     public Task<List<RoutineRun>> RunsAsync() => store.GetRoutineRunsAsync();
 
     /// <summary>Every routine accepted, newest first, the one followed among them.</summary>
-    public async Task<IReadOnlyList<RoutineDefinition>> RoutinesAsync() { await recovered; return await store.GetRoutineDefinitionsAsync(); }
+    public async Task<IReadOnlyList<RoutineDefinition>> RoutinesAsync(bool includeLessons = false)
+    {
+        await recovered;
+        return [.. (await store.GetRoutineDefinitionsAsync()).Where(r => !r.Superseded && (includeLessons || !r.BuiltIn))];
+    }
 
     /// <summary>The last day each routine had an activity practiced, by revision.</summary>
     public Task<Dictionary<string, DateOnly>> LastPracticedAsync() => store.GetRoutineLastPracticedAsync();
 
     /// <summary>Follows another accepted routine: Today has it from now on, in place of the one followed before (kept, to follow again).</summary>
     public async Task FollowAsync(string revision) { await recovered; await store.FollowRoutineAsync(revision); }
-    public Task<RoutineDefinition?> GetDefinitionAsync(string revision) => store.GetRoutineDefinitionAsync(revision);
+    public async Task<RoutineDefinition?> GetDefinitionAsync(string revision) { await recovered; return await store.GetRoutineDefinitionAsync(revision); }
     public async Task<RoutineDay?> TodayAsync(DateOnly? day = null) { await recovered; return await store.GetOrCreateRoutineDayAsync(day ?? DateOnly.FromDateTime(DateTime.Now)); }
     public Task<RoutineDay?> GetDayAsync(string id) => store.GetRoutineDayAsync(id);
-    public Task<RoutineExecution> BeginExecutionAsync(string dayId, string itemId) => store.BeginRoutineExecutionAsync(dayId, itemId);
+    public Task<RoutineExecution> BeginExecutionAsync(string dayId, string itemId) =>
+        store.BeginRoutineExecutionAsync(dayId, itemId, async (item, day) =>
+        {
+            Score? piece = null;
+            if (item.Guide?.PieceId is { } id && item.Mei.Length == 0)
+            {
+                // Use this edition from the distributed bundle even before Library has been opened.
+                if (await bundle.ReadAsync($"pieces/{id}.mei.gz") is not { } bytes) return item;
+                using var zip = new System.IO.Compression.GZipStream(new MemoryStream(bytes), System.IO.Compression.CompressionMode.Decompress);
+                using var reader = new StreamReader(zip);
+                piece = MeiReader.Read(await reader.ReadToEndAsync());
+            }
+            return LessonMusic.Prepare(item, day, piece);
+        });
 
     /// <summary>Begins an activity of the day, or takes it up again, and gives the address of the screen it's practiced on.</summary>
     public async Task<string> OpenAsync(string dayId, string itemId)
@@ -398,7 +401,7 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
     {
         // A routine of yours is played as you leave each exercise: there's nothing of its own to adjust.
         var definition = await ActiveAsync();
-        if (definition is null || definition.Own) return [];
+        if (definition is null || definition.Own || definition.BuiltIn) return [];
         var attempts = await store.GetAttemptsAsync(DateOnly.FromDateTime(DateTime.Now).AddDays(-30));
         var executions = await store.GetRoutineExecutionsAsync(definition.Revision);
         var catalog = RoutineCompiler.Input(definition.Request, definition.Evidence, definition.Source).Catalog;

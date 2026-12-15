@@ -71,4 +71,11 @@ public sealed record RoutineItem
 public sealed record RoutineDraft(string Title, string Summary, IReadOnlyList<RoutineItem> Items);
 
 /// <summary>The accepted recipe and validated notation. Catalogue/drill items dispatch to existing players and have empty Mei.</summary>
-public sealed record PreparedRoutineItem(RoutineItem Recipe, string Mei, string? SourceRevision);
+public sealed record PreparedRoutineItem(RoutineItem Recipe, string Mei, string? SourceRevision)
+{
+    // Kept outside the model's draft schema. Only locally authored lessons carry these choices.
+    public LessonGuide? Guide { get; init; }
+}
+
+public sealed record LessonGuide(string ListenFor, string Easier, string? Variation = null, ScaleKind Form = ScaleKind.Major,
+    int Octaves = 1, int PerBeat = 2, string? PieceId = null);

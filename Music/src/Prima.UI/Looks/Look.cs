@@ -10,7 +10,7 @@ namespace Prima.UI.Looks;
 /// </summary>
 public sealed record Look(string Id, string Name, string Description, bool Dark, string Ground)
 {
-    public static readonly Look Porcelain = new("porcelain", "Porcelain", "White cards on soft shadows, serif titles, and an accent colour you choose.", false, "#F2F2F2");
+    public static readonly Look Porcelain = new("porcelain", "Porcelain", "White cards on soft shadows, serif titles, and an accent colour you choose.", false, "#EBEBEC");
     public static readonly Look Night = new("porcelain-night", "Night", "Porcelain in the dark: near-black layers, the paper a shade softer, the same accent.", true, "#101114");
 
     public static IReadOnlyList<Look> All { get; } = [Porcelain, Night];

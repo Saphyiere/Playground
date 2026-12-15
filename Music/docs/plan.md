@@ -27,20 +27,20 @@ Music/
   README.md                 Building it, putting it on the tablet, connecting the piano.
   docs/                     concept.md, research.md, this plan, and library.md from the Library research.
   build/Prima.Build/        Solution items: the app's and the repo's top-level files and docs.
-  src/Prima.Core/           net10.0, no UI: the music model, MEI in and out, the generator, scoring, the note schedule,
+  src/Prima.Core/           net11.0, no UI: the music model, MEI in and out, the generator, scoring, the note schedule,
                             levels, the daily plan, the streak and progress. All of it tested.
   src/Prima.UI/             Razor class library: the screens, the look (prima.css, fonts), the sheet (Verovio and prima.js),
                             the store (SQLite), the practice sessions, and the interfaces a host fills in.
-  src/Prima.Tablet/         The Android app, MAUI Blazor Hybrid on net10.0-android: USB MIDI in and out, the click,
+  src/Prima.Tablet/         The Android app, MAUI Blazor Hybrid on net11.0-android: USB MIDI in and out, the click,
                             keeping the screen on, rotation, picking files, the icon and splash. com.saphyiere.prima.
   tools/Prima.Preview/      The same screens as a Blazor Server page on http://127.0.0.1:5299, against sample data, with a
                             simulated keyboard, for checking screens from the cloud.
   tests/Prima.Core.Tests/   xUnit v3 on Microsoft.Testing.Platform.
 ```
 
-- The projects copy Workout's settings: the same package versions (Dapper, Microsoft.Data.Sqlite,
-  Microsoft.AspNetCore.Components.Web, MAUI), `UseInterpreter` and profiled AOT off, `EnableDefaultCssItems` off, and
-  `SupportedOSPlatformVersion` 24. Android's MIDI API needs 23.
+- Prima targets .NET 11 and Android API 37 with a minimum API level of 24. The Android SDK uses CoreCLR and
+  enables ReadyToRun for Release. Blazor handles styles with `EnableDefaultCssItems` off. The shared Kit libraries
+  retain their .NET 10 targets for other apps.
 - Android 13 (API 33) replaced two MIDI calls: listing devices and the device callback now take a transport. Prima uses the new
   calls behind `OperatingSystem.IsAndroidVersionAtLeast(33)` and the old ones below it, so the build has no deprecation
   warnings.
@@ -69,7 +69,7 @@ Music/
 
 ## Notation: real sheet music
 
-- **Engraved by Verovio** (6.3.0; LGPL 3.0; [verovio.org](https://www.verovio.org)), the open-source engraving library RISM
+- **Engraved by Verovio** (6.4.1, LGPL 3.0, [verovio.org](https://www.verovio.org)), the open-source engraving library RISM
   develops, used by many digital editions.
   - Prima ships its single-file build, `verovio-toolkit-wasm.js`: 7.3 MB with WebAssembly inside. It goes in
     `Prima.UI/wwwroot/verovio` with its licence and is loaded once in the background at start.

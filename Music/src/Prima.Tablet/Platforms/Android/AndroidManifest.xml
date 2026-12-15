@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <!-- Prima still runs on API 24/25; its optional background renderer checks API 26 before loading this library. -->
-    <uses-sdk android:targetSdkVersion="36" tools:overrideLibrary="androidx.javascriptengine" />
+    <uses-sdk tools:overrideLibrary="androidx.javascriptengine" />
     <!-- Android's backups leave out the Claude key's secure storage (Resources/xml): it's encrypted to this tablet, so a restored
          copy couldn't be read, and the key goes on again by hand. -->
     <application android:allowBackup="true" android:fullBackupContent="@xml/auto_backup_rules" android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true">

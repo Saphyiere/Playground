@@ -175,13 +175,29 @@ public static class FamilyMusic
 
     // ——— Scales ———
 
+    /// <summary>Five notes out and back, then the root-position triad. The returning tonic and the chord fill the closing bar.</summary>
+    public static Score Pentascale(Key key, HandUse hands, int perBeat, Articulation touch)
+    {
+        List<Stroke> Hand(int octave, bool right)
+        {
+            int Finger(int degree) => right ? degree + 1 : 5 - degree;
+            int[] degrees = [0, 1, 2, 3, 4, 3, 2, 1];
+            var line = degrees.Select(d => Note(key.Degree(d, octave), Finger(d), Q / perBeat, touch)).ToList();
+            line.Add(Note(key.Degree(0, octave), Finger(0), H, touch));
+            line.Add(new Stroke([.. new[] { 0, 2, 4 }.Select(d => new Struck(key.Degree(d, octave), Finger(d)))], H));
+            return line;
+        }
+        var (r, l) = Chosen(hands, Hand(4, true), Hand(3, false));
+        return Lay(key, Four, r, l);
+    }
+
     /// <summary>
     /// A scale that parts in the middle, in eighths: both hands up together for <paramref name="octaves"/> (one or two), apart for as
     /// many (the right on up, the left back down) and in again, on up together, back to the middle, apart and in again, and home.
     /// A minor key's is the harmonic minor. Each hand keeps the scale's own fingering. Detached if <paramref name="touch"/> says so,
     /// and marked soft, loud, or growing as the hands go out or up and fading as they come back.
     /// </summary>
-    public static Score PartingScale(Key key, HandUse hands, int octaves = 1, Articulation touch = Articulation.None, Shading loudness = Shading.Plain)
+    public static Score PartingScale(Key key, HandUse hands, int octaves = 1, Articulation touch = Articulation.None, Shading loudness = Shading.Plain, bool adjacent = false)
     {
         var (rightUp, leftUp) = ScaleBook(key);
         var n = 7 * octaves;
@@ -189,6 +205,8 @@ public static class FamilyMusic
         // for the keys that would otherwise run off the top of the piano.
         var leftOctave = octaves == 1 ? 2 : key.Degree(0, 4).Midi <= 64 ? 2 : 1;
         var rightOctave = octaves == 1 ? 4 : leftOctave + 1;
+        // The two-octave formula pattern starts one octave apart and goes one octave on each leg.
+        if (adjacent) (rightOctave, leftOctave) = key.TonicPitchClass <= 6 ? (4, 3) : (3, 2);
         var right = Path([0, n, 2 * n, n, 2 * n, n, 2 * n, n, 0]);
         var left = Path([0, n, 0, n, 2 * n, n, 0, n, 0]);
 
@@ -218,7 +236,8 @@ public static class FamilyMusic
             ],
             _ => [],
         };
-        return Lay(key, Four, [rightLine], [leftLine], marks);
+        var (r, l) = Chosen(hands, rightLine, leftLine);
+        return Lay(key, Four, r, l, marks);
 
         // The degrees a hand goes through, from turning point to turning point, each one once.
         static List<int> Path(int[] turns)
@@ -245,6 +264,45 @@ public static class FamilyMusic
     private static IEnumerable<Tone> Written(Score score, int staff) => score.Bars.SelectMany(b => b.Voices.Where(v => v.Staff == staff).SelectMany(v => v.Events.OfType<Notes>().Select(n => n.Tones[0])));
 
     // ——— Broken chords ———
+
+    /// <summary>
+    /// The preparatory sequence ascends by scale degree. Tonic triads ascend by inversion and return,
+    /// reversing the top chord for the first descending triplet. Blocked chords leave a beat for moving.
+    /// </summary>
+    public static Score TriadStudy(Key key, HandUse hands, int octaves, bool sequence, bool broken)
+    {
+        var top = sequence ? 7 : 3 * octaves;
+        List<Stroke> Hand(int octave, bool right)
+        {
+            var line = new List<Stroke>();
+            var count = sequence ? top + 1 : 2 * top + (broken ? 2 : 1);
+            for (var i = 0; i < count; i++)
+            {
+                var shape = i <= top ? i : count - i - 1;
+                var inversion = sequence ? 0 : shape % 3;
+                var root = sequence ? shape : 7 * (shape / 3);
+                int[] degrees = inversion switch { 1 => [2, 4, 7], 2 => [4, 7, 9], _ => [0, 2, 4] };
+                var middle = (right && inversion == 1 || !right && inversion == 2) ? 2 : 3;
+                int[] fingers = right ? [1, middle, 5] : [5, middle, 1];
+                var triad = degrees.Select((d, n) => new Struck(key.Degree(root + d, octave), fingers[n])).ToArray();
+                if (broken)
+                {
+                    if (i > top) Array.Reverse(triad);
+                    var triplet = new Tuplet(3, 2);
+                    foreach (var tone in triad) line.Add(new Stroke([tone], Q / 3) { Tuplet = triplet });
+                }
+                else
+                {
+                    line.Add(new Stroke(triad, Q));
+                    line.Add(Rest(Q));
+                }
+            }
+            return line;
+        }
+        var start = key.TonicPitchClass <= 6 ? 4 : 3;
+        var (r, l) = Chosen(hands, Hand(start, true), Hand(start - 1, false));
+        return Lay(key, Four, r, l);
+    }
 
     /// <summary>
     /// An arpeggio over <paramref name="octaves"/> with a lean on the first of every <paramref name="group"/> notes: in fours

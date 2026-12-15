@@ -71,6 +71,7 @@ public sealed class LibraryPrep(PrimaStore store, ILibraryBundle bundle, IJSRunt
         var build = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(' ', manifest.Pieces.Select(p => $"{p.Id}:{p.Sha256}")))));
         var again = (await store.GetSettingsAsync()).GetValueOrDefault(ExercisesBuildKey) != build;
         var have = await store.GetPieceIdsAsync();
+        var complete = true;
         await store.RefreshExercisesAsync([.. entries.Select(e => (e.Part!.Id, e.Part.Title, e.Piece))]);
         foreach (var (piece, part) in entries.Where(e => again || !have.Contains(e.Part!.Id)))
         {
@@ -81,10 +82,12 @@ public sealed class LibraryPrep(PrimaStore store, ILibraryBundle bundle, IJSRunt
             }
             catch (Exception e) when (e is InvalidDataException or InvalidOperationException or IOException)
             {
+                complete = false;
                 Skipped.Add(part!.Title);
             }
         }
-        await store.SetSettingAsync(ExercisesBuildKey, build);
+        // A failed replacement still has a row from the previous build. Retry it on the next launch.
+        if (complete && again) await store.SetSettingAsync(ExercisesBuildKey, build);
     }
 
     // A piece as the Library keeps it, from its bundle's or collection's entry: a prepared one's part, or a PDF as it is.
@@ -486,8 +489,17 @@ public sealed class LibraryPrep(PrimaStore store, ILibraryBundle bundle, IJSRunt
     // Verovio makes the MEI; the Core reads it back, numbers its bars, cuts its excerpts and grades them, off the screen's thread.
     private async Task<(string Mei, PieceRecord Graded, IReadOnlyList<BundledExcerpt> Excerpts)> ReadMusic(byte[] bytes, string kind, PieceRecord record)
     {
-        module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/Sheet.razor.js");
-        var raw = await module.InvokeAsync<string?>("toMei", bytes, kind) ?? throw new FormatException("Verovio couldn't read it.");
+        string raw;
+        try
+        {
+            module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/Sheet.razor.js");
+            raw = await module.InvokeAsync<string?>("toMei", bytes, kind) ?? throw new FormatException("Verovio couldn't read it.");
+        }
+        catch (JSDisconnectedException)
+        {
+            module = null;
+            throw;
+        }
         return await Task.Run(() =>
         {
             var score = MeiReader.Read(raw);

@@ -61,7 +61,7 @@
             <div class="control-row">
                 <a class="mu-btn mu-primary" href="routine" data-piano="off">Continue routine</a>
                 <a class="mu-btn" href="routine/ask" data-piano="off">Ask Claude for a routine</a>
-                <button class="mu-btn" type="button" data-piano="off" @onclick="StandardPlan">Use the standard daily plan</button>
+                <button class="mu-btn" type="button" data-piano="off" @onclick="StandardPlan">Use the daily reading plan</button>
             </div>
         </section>
     }
@@ -101,11 +101,11 @@
     <div class="control-row">
         @if (!plan.Short)
         {
-            <button type="button" class="mu-btn" @onclick="ShortPlan">Five minutes today</button>
+            <button type="button" class="mu-btn" @onclick="ShortPlan">Five-minute reading plan</button>
         }
         else
         {
-            <button type="button" class="mu-btn" @onclick="FullPlan">The full plan</button>
+            <button type="button" class="mu-btn" @onclick="FullPlan">Full reading plan</button>
         }
         @if (plan.Steps.All(s => Done(s.Kind)))
         {
@@ -179,7 +179,7 @@
         day = days.FirstOrDefault(d => d.Day == Day0);
         todayMinutes = day?.Minutes ?? 0;
         streak = Streak.Compute(days.Select(d => new PracticeDayRecord(d.Day, d.Minutes, d.ShortDone)), Day0);
-        todayPassages = (await Store.GetAttemptsAsync(Day0, "passage")).Where(a => a.Day == Day0).ToList();
+        todayPassages = (await Store.GetAttemptsAsync(Day0, "passage", "passage-wait")).Where(a => a.Day == Day0).ToList();
         var runs = await Store.GetPieceRunsAsync();
         var played = runs.Where(r => r.Run.Day == Day0).GroupBy(r => r.Piece).Select(g => (Id: g.Key, Done: PieceHistory.Of(g.Select(r => r.Run)))).Where(p => p.Done is not null).ToList();
         var said = new List<string>();
@@ -213,7 +213,9 @@
         }
     }
 
-    private bool Done(StepKind kind) => day?.StepsDone.Contains(kind + ";") == true;
+    private bool Done(StepKind kind) => kind == StepKind.SightReading && plan?.Short == true
+        ? todayPassages.Count(a => a.Kind == "passage") >= 2
+        : day?.StepsDone.Contains(kind + ";") == true;
 
     private PlanStep? NextStep => plan?.Steps.FirstOrDefault(s => !Done(s.Kind));
 
@@ -265,6 +267,7 @@
     {
         plan = DailyPlan.Build(Day0, Settings.DailyMinutes, reading?.Level ?? 1, Keyboard.CanSend && Settings.SendToPiano, shortPlan: true);
         await Store.SavePlanAsync(Day0, System.Text.Json.JsonSerializer.Serialize(plan, PrimaStore.Json));
+        if (Done(StepKind.SightReading)) await Store.MarkStepAsync(Day0, StepKind.SightReading, timedPassages: todayPassages.Count(a => a.Kind == "passage"));
     }
 
     private async Task FullPlan()

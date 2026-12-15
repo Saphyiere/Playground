@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "built": "2026-12-03",
+  "built": "2026-12-15",
   "pieces": [
     {
       "id": "exercise-drop",
@@ -814,9 +814,9 @@
     },
     {
       "id": "exercise-trill-1-3",
-      "title": "Slow trill, thumb and third finger",
+      "title": "Alternating thirds",
       "composer": "Prima",
-      "work": "Slow trill, thumb and third finger",
+      "work": "Alternating thirds",
       "format": "mei",
       "file": "pieces/exercise-trill-1-3.mei.gz",
       "midi": null,
@@ -832,7 +832,7 @@
       "prepared": [
         {
           "id": "exercise-trill-1-3",
-          "title": "Slow trill, thumb and third finger",
+          "title": "Alternating thirds",
           "mei": "pieces/exercise-trill-1-3.mei.gz",
           "level": 6,
           "typicalLevel": 6,
@@ -1240,7 +1240,7 @@
       "format": "mei",
       "file": "pieces/exercise-bounce.mei.gz",
       "midi": null,
-      "sha256": "c9c9107eda973b93e3d8a3fc30a9986940518aa753aca3d27b0b281ecf55547b",
+      "sha256": "d99acd3f62cbf97f952a5ea1fe02f95cf89fcefa60b3b4281d4402779f529c4d",
       "source": "Prima",
       "sourceUrl": "",
       "licence": "",
@@ -1256,7 +1256,7 @@
           "mei": "pieces/exercise-bounce.mei.gz",
           "level": 7,
           "typicalLevel": 7,
-          "reasons": "two notes in the right hand, clef changes",
+          "reasons": "two notes in the right hand",
           "bars": 10,
           "excerpts": []
         }
@@ -2350,7 +2350,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-32.mei.gz",
       "midi": null,
-      "sha256": "a76d737bf44f96a6ab44dec8dbad7ff297cada54e8d5f67cde0c4574f2263ad5",
+      "sha256": "5e2b928762b6eb2bc5d56f7dd63a76221ec9f6b9cdb733d1cf9ebebb8833da36",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-032",
       "licence": "CC BY 4.0",
@@ -2364,9 +2364,9 @@
           "id": "exercise-hanon-32",
           "title": "Hanon No. 32 \u00B7 Thumb under the second finger",
           "mei": "pieces/exercise-hanon-32.mei.gz",
-          "level": 12,
+          "level": 11,
           "typicalLevel": 9,
-          "reasons": "12 ledger lines",
+          "reasons": "a range of 23 notes",
           "bars": 13,
           "excerpts": []
         }
@@ -2380,7 +2380,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-33.mei.gz",
       "midi": null,
-      "sha256": "612955aa5479bb119e12e5859f19e1a8b2df2e0649254c1b3c99dddd933c7caa",
+      "sha256": "f8e42020d259338ca61546e8996fee838c6517fb5a00fd8aeb2830abcb2c8abf",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-033",
       "licence": "CC BY 4.0",
@@ -2394,9 +2394,9 @@
           "id": "exercise-hanon-33",
           "title": "Hanon No. 33 \u00B7 Thumb under the third finger",
           "mei": "pieces/exercise-hanon-33.mei.gz",
-          "level": 12,
-          "typicalLevel": 12,
-          "reasons": "11 ledger lines, 8 ledger lines, 9 ledger lines",
+          "level": 9,
+          "typicalLevel": 9,
+          "reasons": "sixteenth notes, a range of 19 notes",
           "bars": 25,
           "excerpts": []
         }
@@ -2410,7 +2410,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-34.mei.gz",
       "midi": null,
-      "sha256": "ea757adeb274fcfad260515d3f97373417dd4d15f5da4e8fc3aebaca98367779",
+      "sha256": "54a53233547ee5ff8f1be3443bbd44f2cb19312896aa647e84462b1d229abfa3",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-034",
       "licence": "CC BY 4.0",
@@ -2424,9 +2424,9 @@
           "id": "exercise-hanon-34",
           "title": "Hanon No. 34 \u00B7 Thumb under the fourth finger",
           "mei": "pieces/exercise-hanon-34.mei.gz",
-          "level": 12,
+          "level": 7,
           "typicalLevel": 7,
-          "reasons": "9 ledger lines, 11 ledger lines",
+          "reasons": "clef changes, two notes in the right hand, a range of 11 notes",
           "bars": 30,
           "excerpts": []
         }
@@ -2440,7 +2440,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-35.mei.gz",
       "midi": null,
-      "sha256": "b081b6c1b925b8f420a4af9c10c69d2076e4ea5289a9f3fc7af0cfddcc55e864",
+      "sha256": "e047d39fba6681a3dc9324e1a28be6d8709c6269502c29ccf7ae5827e0f2ed45",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-035",
       "licence": "CC BY 4.0",
@@ -2454,9 +2454,9 @@
           "id": "exercise-hanon-35",
           "title": "Hanon No. 35 \u00B7 Thumb under the fifth finger",
           "mei": "pieces/exercise-hanon-35.mei.gz",
-          "level": 12,
-          "typicalLevel": 9,
-          "reasons": "12 ledger lines, 10 ledger lines, 9 ledger lines",
+          "level": 7,
+          "typicalLevel": 7,
+          "reasons": "clef changes, two notes in the right hand, a range of 14 notes",
           "bars": 30,
           "excerpts": []
         }
@@ -2470,7 +2470,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-36.mei.gz",
       "midi": null,
-      "sha256": "29fe16a94ac7bd241019c4b4751d65090f3c5fa73f15303d0fb6b78fc06fceb9",
+      "sha256": "0e25c00f13e941b6e0ba550a478f63d00b4f0aa09ef1e513fb52f451e7a87dc8",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-036",
       "licence": "CC BY 4.0",
@@ -2484,9 +2484,9 @@
           "id": "exercise-hanon-36",
           "title": "Hanon No. 36 \u00B7 Thumb crossings in sequence",
           "mei": "pieces/exercise-hanon-36.mei.gz",
-          "level": 12,
+          "level": 9,
           "typicalLevel": 7,
-          "reasons": "11 ledger lines",
+          "reasons": "a range of 18 notes, a range of 19 notes",
           "bars": 17,
           "excerpts": []
         }
@@ -2530,7 +2530,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-38.mei.gz",
       "midi": null,
-      "sha256": "afcf9d0a342a30a6ab6b29fc838f0664d6a0314643f0d98ec7398b8fd3757652",
+      "sha256": "29c4e2e5aa0dcb8631dabb149b5f129068d26e23337b344fc1b4a0e82ea12195",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-038",
       "licence": "CC BY 4.0",
@@ -2560,7 +2560,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-39.mei.gz",
       "midi": null,
-      "sha256": "03010e4c0efd5ad306960197f6e7ee9ddda7fe1c62c6ce83a7d3522819610df7",
+      "sha256": "fce6ed492666b9708d90131369a9f201cbf0462996a1b8fd6f4593cb508d9ba6",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-039",
       "licence": "CC BY 4.0",
@@ -2576,7 +2576,7 @@
           "mei": "pieces/exercise-hanon-39.mei.gz",
           "level": 12,
           "typicalLevel": 10,
-          "reasons": "G\u266D major, 12 ledger lines, 7 ledger lines",
+          "reasons": "G\u266D major",
           "bars": 360,
           "excerpts": []
         }
@@ -2650,7 +2650,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-42.mei.gz",
       "midi": null,
-      "sha256": "acc989f6e4b68a9037d3d17619ab686e65c9e43a9131dd57f327adb65eee3e39",
+      "sha256": "f80c39f221b95995f52126832625a8475aa64e014e355aba45fa12f1eee39999",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-042",
       "licence": "CC BY 4.0",
@@ -2664,9 +2664,9 @@
           "id": "exercise-hanon-42",
           "title": "Hanon No. 42 \u00B7 Diminished-seventh arpeggios",
           "mei": "pieces/exercise-hanon-42.mei.gz",
-          "level": 12,
-          "typicalLevel": 11,
-          "reasons": "8 ledger lines",
+          "level": 11,
+          "typicalLevel": 10,
+          "reasons": "a range of 27 notes, a range of 28 notes, a range of 23 notes",
           "bars": 30,
           "excerpts": []
         }
@@ -2680,7 +2680,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-43.mei.gz",
       "midi": null,
-      "sha256": "440440ce9a4de9848d5a942eb84da7d53896d455e59b51985167e013a40f8684",
+      "sha256": "757b3a97b16ff7ff0ff201e9157385e7d59f51657f61b2cdc382755ca2a88ea5",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-043",
       "licence": "CC BY 4.0",
@@ -2695,8 +2695,8 @@
           "title": "Hanon No. 43 \u00B7 Dominant-seventh arpeggios",
           "mei": "pieces/exercise-hanon-43.mei.gz",
           "level": 12,
-          "typicalLevel": 12,
-          "reasons": "11 ledger lines, 7 ledger lines, 8 ledger lines",
+          "typicalLevel": 11,
+          "reasons": "7 ledger lines, 8 ledger lines, 6 ledger lines",
           "bars": 33,
           "excerpts": []
         }
@@ -2710,7 +2710,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-44.mei.gz",
       "midi": null,
-      "sha256": "dec989061d0ca1c51416456a4e005fcc2c12a42024a8d989d54c01ed25b9d45c",
+      "sha256": "20311deb840e2ebaae7c7715c2bcdc1bfada5dd0b4a270137ea57a82fc58d53e",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-044",
       "licence": "CC BY 4.0",
@@ -2724,9 +2724,9 @@
           "id": "exercise-hanon-44",
           "title": "Hanon No. 44 \u00B7 Repeated notes in threes",
           "mei": "pieces/exercise-hanon-44.mei.gz",
-          "level": 12,
+          "level": 11,
           "typicalLevel": 9,
-          "reasons": "6 ledger lines, 12 ledger lines, 7 ledger lines",
+          "reasons": "a range of 24 notes",
           "bars": 38,
           "excerpts": []
         }
@@ -2800,7 +2800,7 @@
       "format": "mei",
       "file": "pieces/exercise-hanon-47.mei.gz",
       "midi": null,
-      "sha256": "6e55c23b77a5f310ddeec82a10d82131a956d9023ef45f69aeb1434eeeefc2a9",
+      "sha256": "48532b89283a6a54aa84326e73cbd9c9b6af289ef97bb68d35ae605c83d8502a",
       "source": "RANOTE",
       "sourceUrl": "https://ranote.zzxxccvv.com/en/s/hanon-047",
       "licence": "CC BY 4.0",
@@ -2814,9 +2814,9 @@
           "id": "exercise-hanon-47",
           "title": "Hanon No. 47 \u00B7 Repeated notes in fours",
           "mei": "pieces/exercise-hanon-47.mei.gz",
-          "level": 12,
+          "level": 9,
           "typicalLevel": 7,
-          "reasons": "8 ledger lines",
+          "reasons": "a range of 18 notes",
           "bars": 25,
           "excerpts": []
         }

@@ -126,7 +126,8 @@ public class ClaudeTests
         Assert.Equal("image/png", content[1].GetProperty("source").GetProperty("media_type").GetString());
         Assert.Equal("""{"task":"test.next-lifts","version":3,"today":"2026-11-08","input":{"exerciseIds":[12,14]}}""", Question(body));
         Assert.Equal("high", body.GetProperty("output_config").GetProperty("effort").GetString());
-        Assert.Equal(JsonSerializer.Serialize(AssistSchema.For(typeof(Reply<Plan>))), body.GetProperty("output_config").GetProperty("format").GetProperty("schema").GetRawText());
+        var schema = body.GetProperty("output_config").GetProperty("format").GetProperty("schema");
+        Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(AssistSchema.For(typeof(Reply<Plan>))), schema));
         Assert.Equal("default", body.GetProperty("fallbacks").GetString());
         Assert.Contains("server-side-fallback-2026-07-01", headers["anthropic-beta"]);
         Assert.True(body.GetProperty("stream").GetBoolean());

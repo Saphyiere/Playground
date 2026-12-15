@@ -48,7 +48,12 @@
                 var now = Session.TimeAt(beat);
                 if (Math.Abs(now - told) <= SlackNs || module is not { } shown) continue;
 
-                await InvokeAsync(() => shown.InvokeVoidAsync("shift", beats, (now - told) / 1e6).AsTask());
+                await InvokeAsync(async () =>
+                {
+                    if (stop.IsCancellationRequested) return;
+                    try { await shown.InvokeVoidAsync("shift", beats, (now - told) / 1e6); }
+                    catch (JSDisconnectedException) { if (!stop.IsCancellationRequested) following.Cancel(); }
+                });
                 told = now;
             }
         }

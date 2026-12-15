@@ -29,21 +29,17 @@ public class SightReadFirstTimeTests
         await using var host = new ReadingHost();
         host.Context.Services.GetRequiredService<PrimaSettings>().LookSeconds = 1;
         var view = host.Context.Render<SightRead>();
-        await view.InvokeAsync(() => view.WaitForElement(".control-row-play .mu-primary", TimeSpan.FromSeconds(10)).ClickAsync(new MouseEventArgs()));
-        view.WaitForAssertion(() => Assert.NotNull(Key(view, "Start")), TimeSpan.FromSeconds(10));
+        await view.WaitForElement(".control-row-play .mu-primary").ClickAsync(new MouseEventArgs());
+        view.WaitForElement(".play-start");
 
         // The look runs out, with nothing to play on.
-        await Task.Delay(2000, Xunit.TestContext.Current.CancellationToken);
+        view.WaitForElement(".play-bar .play-why[role=status]", TimeSpan.FromSeconds(5));
         host.Keyboard.Plug();
-        view.WaitForAssertion(() => Assert.NotNull(Key(view, "Start")), TimeSpan.FromSeconds(3));
-
-        await view.InvokeAsync(() => Key(view, "Start")!.ClickAsync(new MouseEventArgs()));
+        await view.WaitForElement(".play-start:enabled").ClickAsync(new MouseEventArgs());
 
         // The run is on: its count-in, with Stop to end it.
-        view.WaitForAssertion(() => Assert.NotNull(Key(view, "Stop")), TimeSpan.FromSeconds(3));
+        view.WaitForElement("[data-explain=stop]", TimeSpan.FromSeconds(3));
     }
-
-    private static AngleSharp.Dom.IElement? Key(IRenderedComponent<SightRead> view, string words) => view.FindAll("button").FirstOrDefault(b => b.TextContent.Trim() == words);
 
     private sealed class ReadingHost : IAsyncDisposable
     {

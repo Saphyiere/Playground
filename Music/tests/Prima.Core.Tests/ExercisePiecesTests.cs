@@ -30,9 +30,9 @@ public class ExercisePiecesTests
 
         // Hanon's studies by their numbers, in his book; Prima's own under their names, a family at its usual.
         var first = ExercisePieces.Find("exercise-hanon-01")!;
-        Assert.Equal(("Hanon No. 1 · The opening third", ExercisePieces.HanonComposer, ExercisePieces.HanonWork), (first.Title, first.Composer, first.Work));
+        Assert.Equal((1, ExercisePieces.HanonComposer, ExercisePieces.HanonWork), (first.Exercise.HanonNumber, first.Composer, first.Work));
         var bounce = ExercisePieces.Find("exercise-bounce")!;
-        Assert.Equal(("Bounced double notes", ExercisePieces.Composer, "Bounced double notes"), (bounce.Title, bounce.Composer, bounce.Work));
+        Assert.Equal((ExercisePieces.Composer, bounce.Exercise.Name), (bounce.Composer, bounce.Work));
         Assert.Equal(new Key(0), bounce.Key);
     }
 

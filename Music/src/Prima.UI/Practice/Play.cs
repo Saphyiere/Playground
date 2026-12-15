@@ -134,6 +134,16 @@ public sealed record PlayMusic(Score Score, IReadOnlyList<ExpectedNote> Notes, l
 /// </summary>
 public sealed record PlayOutcome(PlayMode Mode, PassageResult? InTime, WaitResult? Wait, IReadOnlyList<PlayedNote> Played, bool Stopped, int Bar)
 {
+    // The second sounding group is the first destination. Waiting mode retains each note's first mistake.
+    public bool? FirstLanding(string target, IReadOnlyList<ExpectedNote> notes)
+    {
+        if (target is not ("jump" or "jump-ladder" or "octave-jump" or "chord-jump") || Wait is not { StepNs.Count: >= 2 }) return null;
+        var landing = notes.GroupBy(n => n.Tick).OrderBy(g => g.Key).Skip(1).FirstOrDefault();
+        if (landing is null) return null;
+        var marks = landing.Select(n => Marks.FirstOrDefault(m => m.Id == PlayMusic.SheetId(n.Id))).ToArray();
+        return marks.Any(m => m is null) ? null : marks.All(m => m!.Kind == "right");
+    }
+
     /// <summary>Round a loop, its first and last bars by number.</summary>
     public (int From, int To)? Loop { get; init; }
 

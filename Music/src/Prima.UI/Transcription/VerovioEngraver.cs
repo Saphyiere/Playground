@@ -17,10 +17,18 @@ public sealed class VerovioEngraver(IJSRuntime js) : IEngraver
 
     public async Task<Engraving> EngraveAsync(string mei, int widthPx)
     {
-        module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/Sheet.razor.js");
-        var engraving = await module.InvokeAsync<Engraving>("engrave", mei, widthPx);
-        lock (urls) urls.Add(engraving.Url);
-        return engraving;
+        try
+        {
+            module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/Sheet.razor.js");
+            var engraving = await module.InvokeAsync<Engraving>("engrave", mei, widthPx);
+            lock (urls) urls.Add(engraving.Url);
+            return engraving;
+        }
+        catch (JSDisconnectedException)
+        {
+            module = null;
+            throw;
+        }
     }
 
     async Task<byte[]> IEngraver.EngraveAsync(string mei, int widthPx, CancellationToken ct) => (await EngraveAsync(mei, widthPx)).Png;

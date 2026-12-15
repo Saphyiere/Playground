@@ -1,0 +1,299 @@
+@using Prima.Core.Generation
+@using Prima.Core.Routines
+@using Prima.UI.Routines
+@inject PrimaStore Store
+@inject Prima.UI.Library.LibraryPrep Library
+@inject RoutineService Routines
+
+<div class="control-row">
+    <button class="mu-btn" type="button" data-piano="off" data-action="activity-builder" disabled="@(Disabled || working)"
+            aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">@(open ? "Cancel" : "Add an activity")</button>
+</div>
+@if (open)
+{
+    <section class="settings-section">
+        <div class="control-row">
+            <label class="control-label" for="activity-kind">Activity</label>
+            <select id="activity-kind" class="text-field" data-piano="off" disabled="@working" @bind="kind" @bind:after="ChooseKind">
+                <option value="reading">Fresh sight-reading</option>
+                <option value="echo">Listen and echo</option>
+                <option value="self">Self-check</option>
+                <option value="rest">Rest</option>
+                @foreach (var (id, label) in Sources)
+                {
+                    <option value="@id">@label</option>
+                }
+            </select>
+            <label class="control-label" for="activity-minutes">Minutes</label>
+            <input id="activity-minutes" type="number" class="text-field text-field-short" data-piano="off" disabled="@working" min="1" max="30" @bind="minutes" />
+        </div>
+        @if (kind is "reading" or "echo")
+        {
+            <div class="control-row">
+                <label class="control-label" for="activity-level">@(kind == "reading" ? "Reading level" : "Echo step")</label>
+                <select id="activity-level" class="text-field text-field-short" data-piano="off" @bind="level">
+                    @for (var i = 1; i <= (kind == "reading" ? Ladder.Top : 3); i++) { <option value="@i">@i</option> }
+                </select>
+            </div>
+        }
+        else if (kind == "self")
+        {
+            <div class="control-row">
+                <label class="control-label" for="activity-prompt">What to check</label>
+                <input id="activity-prompt" class="text-field" data-piano="off" maxlength="300" @bind="prompt" @bind:event="oninput" />
+            </div>
+        }
+        else if (FromPiece)
+        {
+            @if (selected is null)
+            {
+                <div class="control-row">
+                    <label class="control-label" for="activity-search">Library piece</label>
+                    <input id="activity-search" type="search" class="text-field" data-piano="off" placeholder="Title or composer" @bind="search" @bind:event="oninput" />
+                </div>
+                var results = pieces.Where(p => $"{p.Title} {p.Composer}".Contains(search, StringComparison.OrdinalIgnoreCase)).Take(limit + 1).ToList();
+                <ul class="piece-list">
+                    @foreach (var piece in results.Take(limit))
+                    {
+                        <li><a class="piece-row" href="@($"library/{Uri.EscapeDataString(piece.Id)}")" data-piano="off" data-piece="@piece.Id" @onclick:preventDefault @onclick="() => LoadPiece(piece)">
+                            <span class="piece-title">@piece.Title</span><span class="piece-meta">@piece.Composer</span>
+                        </a></li>
+                    }
+                </ul>
+                @if (results.Count > limit)
+                {
+                    <button class="mu-btn" type="button" @onclick="() => limit += 12">Show more</button>
+                }
+                else if (!working && pieces.Count == 0) { <p class="section-note">Open the Library to add a piece.</p> }
+                else if (!working && results.Count == 0) { <p class="section-note">Try a different title or composer.</p> }
+            }
+            else
+            {
+                <div class="control-row">
+                    <span class="control-value">@selected.Title</span>
+                    <button class="mu-btn" type="button" data-action="activity-clear" disabled="@working" @onclick="() => (selected, source, problem) = (null, null, null)">Change piece</button>
+                </div>
+                @if (!working && (source is null || source.HasUnresolvedErrors))
+                {
+                    <a class="mu-btn" href="@($"library/{Uri.EscapeDataString(selected.Id)}?conversion=1")">Review the notes</a>
+                }
+                @if (source is { HasUnresolvedErrors: false })
+                {
+                    <div class="control-row">
+                        <label class="control-label" for="activity-first">From bar</label>
+                        <input id="activity-first" class="text-field text-field-short" type="number" min="@start" max="@end" @bind="first" @bind:after="ResetEvent" />
+                        <label class="control-label" for="activity-last">Through bar</label>
+                        <input id="activity-last" class="text-field text-field-short" type="number" min="@first" max="@Math.Min(end, first + 7)" @bind="last" @bind:after="ResetEvent" />
+                    </div>
+                    <p class="section-note">Choose up to eight bars from @start to @end. The activity keeps this edition.</p>
+                    @if (!ValidRange) { <p class="section-note" role="alert">Choose a start and end within eight consecutive bars.</p> }
+                    @if (!source.HandsConfirmed)
+                    {
+                        <p class="section-note">MIDI hand assignments are estimates. Check both staves before confirming.</p>
+                        <button class="mu-toggle" type="button" data-action="activity-confirm-hands" aria-pressed="false" disabled="@working" @onclick="() => LoadPiece(selected, true)"><span class="mu-led"></span>These hands are correct</button>
+                    }
+                    @if (ValidRange)
+                    {
+                        <details>
+                            <summary>Check the source music</summary>
+                            <div class="sheet-frame"><Sheet Mei="@source.Mei" Layout="scroll" Measures="@($"{first - start + 1}-{last - start + 1}")" /></div>
+                        </details>
+                    }
+                    <div class="control-row">
+                        <label class="control-label" for="activity-hands">Hands</label>
+                        <select class="text-field" id="activity-hands" @bind="hands" @bind:after="ResetEvent">
+                            @if (kind is "source" or "coordination") { <option value="Together">Both</option> }
+                            @if (kind != "coordination")
+                            {
+                                <option value="Right">Right</option>
+                                <option value="Left">Left</option>
+                            }
+                        </select>
+                    </div>
+                    @if (NeedsEvent && ValidRange)
+                    {
+                        var options = Transitions().ToList();
+                        <div class="control-row">
+                            <label class="control-label" for="activity-event">@(kind == "chord-shapes" ? "Shape" : "Move")</label>
+                            <select class="text-field" id="activity-event" @bind="eventId">
+                                <option value="">Choose notes</option>
+                                @foreach (var (id, name) in options) { <option value="@id">@name</option> }
+                            </select>
+                        </div>
+                        @if (options.Count == 0) { <p class="section-note">Try another hand or bar range. There are no suitable notes here.</p> }
+                    }
+                    <div class="control-row">
+                        <label class="control-label" for="activity-mode">Play</label>
+                        <select class="text-field" id="activity-mode" @bind="mode" disabled="@(kind == "rhythm")">
+                            <option value="wait">Wait for notes</option>
+                            <option value="time">Timed</option>
+                        </select>
+                        @if (mode == "time")
+                        {
+                            <label class="control-label" for="activity-tempo">Beats/min</label>
+                            <input id="activity-tempo" class="text-field text-field-short" type="number" min="20" max="160" @bind="tempo" />
+                        }
+                    </div>
+                }
+            }
+        }
+        @if (working) { <p class="section-note busy-line" role="status"><Busy />Preparing activity</p> }
+        @if (problem is not null) { <p class="section-note" role="alert">@problem</p> }
+        <div class="control-row">
+            <button class="mu-btn mu-primary" type="button" data-piano="off" data-action="activity-add" disabled="@(!Ready)" @onclick="Add">Add to routine</button>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter, EditorRequired] public EventCallback<PreparedRoutineItem> OnAdd { get; set; }
+
+    private static readonly Dictionary<string, string> Sources = new()
+    {
+        ["source"] = "Library passage", ["jump"] = "Jump", ["chord-shapes"] = "Chord shape", ["chord-changes"] = "Chord change",
+        ["accompaniment"] = "Accompaniment", ["rhythm"] = "Rhythm", ["coordination"] = "Coordination",
+    };
+    private string kind = "reading", mode = "wait", search = "", eventId = "";
+    private string prompt = "Play the opening again. What sounds different?";
+    private string? problem;
+    private int minutes = 2, level = 1, tempo = 60, limit = 12;
+    private int start, end, first, last;
+    private HandUse hands = HandUse.Together;
+    private bool working, open;
+    private List<PieceRecord> pieces = [];
+    private PieceRecord? selected;
+    private RoutineSource? source;
+    private IReadOnlyList<RoutineSourceEvent> events = [];
+    private Dictionary<string, Spelled> pitches = [];
+    private bool FromPiece => Sources.ContainsKey(kind);
+    private bool NeedsEvent => kind is "jump" or "chord-shapes" or "chord-changes";
+    private bool ValidRange => first >= start && last <= end && last >= first && last - first < 8;
+    private bool Ready => !Disabled && !working && minutes is >= 1 and <= 30 && (kind != "self" || !string.IsNullOrWhiteSpace(prompt))
+        && (!FromPiece || source is { HandsConfirmed: true, HasUnresolvedErrors: false } && ValidRange
+            && (!NeedsEvent || eventId.Length > 0 && Transitions().Any(e => e.Id == eventId)) && (mode != "time" || tempo is >= 20 and <= 160));
+
+    private void ResetEvent() => (eventId, problem) = ("", null);
+
+    private async Task ChooseKind()
+    {
+        ResetEvent();
+        hands = kind switch { "source" or "coordination" => HandUse.Together, "accompaniment" => HandUse.Left, _ => HandUse.Right };
+        mode = kind == "rhythm" ? "time" : "wait";
+        if (kind == "echo") level = Math.Min(3, level);
+        if (!FromPiece || pieces.Count > 0) return;
+        working = true;
+        try
+        {
+            await Library.EnsureAsync();
+            pieces = [.. (await Store.GetPiecesAsync()).Where(p => !p.IsExercise)];
+        }
+        catch (Exception error) { problem = error.Message; }
+        finally { working = false; }
+    }
+
+    private async Task LoadPiece(PieceRecord piece, bool confirmed = false)
+    {
+        if (working) return;
+        var reviewed = source?.Revision;
+        (selected, working, source) = (piece, true, null);
+        ResetEvent();
+        try
+        {
+            var prepared = await Routines.PrepareSourceAsync(piece.Id, confirmed);
+            if (confirmed && reviewed != prepared.Revision)
+            {
+                prepared = prepared with { HandsConfirmed = false };
+                problem = "The notes changed. Check the staves again.";
+            }
+            if (prepared.HasUnresolvedErrors) { problem = "Review unresolved notation before using this piece."; return; }
+            var score = await Task.Run(() => MeiReader.Read(prepared.Mei));
+            events = RoutineCompiler.SourceEvents(score);
+            if (events.Count == 0) { problem = "This score has no playable notes."; return; }
+            pitches = score.Bars.SelectMany(b => b.Voices).SelectMany(v => v.Events.OfType<Notes>()).SelectMany(n => n.Tones)
+                .DistinctBy(t => t.Id).ToDictionary(t => t.Id, t => t.Pitch);
+            (start, end) = (score.Bars[0].Number, score.Bars[^1].Number);
+            if (!confirmed) (first, last) = (start, Math.Min(end, start + 1));
+            source = prepared;
+        }
+        catch (Exception error) { problem = error.Message; }
+        finally { working = false; }
+    }
+
+    private IEnumerable<(string Id, string Name)> Transitions()
+    {
+        RoutineSourceEvent? previous = null;
+        string Name(RoutineSourceEvent e) => $"Bar {e.Bar} · {string.Join(" ", e.NoteIds.Select(id => pitches[id]))}";
+        foreach (var current in events.Where(e => e.Bar >= first && e.Bar <= last && e.Staff == (hands == HandUse.Right ? 1 : 2)))
+        {
+            if (current.Span > 12 || current.Pitches.Count > 5) { previous = null; continue; }
+            if (kind == "chord-shapes")
+            {
+                if (current.Pitches.Count > 1) yield return (current.Id, Name(current));
+            }
+            else if (previous is not null && current.PreviousId == previous.Id &&
+                (kind == "jump" ? current.MoveFromPrevious > 2 : previous.Pitches.Count > 1 || current.Pitches.Count > 1))
+                yield return (current.Id, $"{Name(previous)} → {Name(current)}");
+            previous = current;
+        }
+    }
+
+    private async Task Add()
+    {
+        if (!Ready) return;
+        (working, problem) = (true, null);
+        try
+        {
+            var id = Guid.NewGuid().ToString("N")[..12];
+            PreparedRoutineItem item;
+            if (FromPiece)
+            {
+                var selectedEvents = Array.Empty<string>();
+                var (from, to) = (first, last);
+                if (NeedsEvent)
+                {
+                    var arrival = events.Single(e => e.Id == eventId);
+                    selectedEvents = kind == "chord-shapes" ? [arrival.Id] : [arrival.PreviousId!, arrival.Id];
+                    (from, to) = (events.First(e => e.Id == selectedEvents[0]).Bar, arrival.Bar);
+                }
+                var purpose = kind switch
+                {
+                    "source" => "Play the selected bars in their original rhythm.",
+                    "jump" => "Use the rest to prepare the landing. Return to the same move in time.",
+                    "chord-shapes" => "Play each note, then land together. Listen for the top voice.",
+                    "chord-changes" => "Hear the common tones. Keep them steady as the other notes move.",
+                    "accompaniment" => "Play one part quietly while singing the missing line.",
+                    "rhythm" => "Count through every rest, then put the pitches back.",
+                    _ => "Hear each hand alone, then keep both lines clear together.",
+                };
+                var title = $"{Sources[kind]} · {source!.Title}";
+                var recipe = new RoutineItem
+                {
+                    Id = id, Kind = kind == "source" ? "excerpt" : "generated", TargetId = kind, Title = title[..Math.Min(160, title.Length)],
+                    Minutes = minutes, Purpose = purpose, Hands = hands, Mode = mode, Tempo = mode == "time" ? tempo : 60,
+                    FirstBar = from, LastBar = to, SourceEventIds = selectedEvents, PreparationBeats = 1, Repetitions = 1,
+                };
+                var request = new RoutineRequest(minutes, purpose, source.PieceId, first, last);
+                var draft = new RoutineDraft(recipe.Title, purpose, [recipe]);
+                var retained = source;
+                var music = await Task.Run(() => RoutineCompiler.Prepare(draft, request, retained).Single());
+                item = music with { Guide = new("Can you keep the beat through the change?", "Pause before the difficult note and retry.", PieceId: retained.PieceId) };
+            }
+            else
+            {
+                var activity = kind switch
+                {
+                    "reading" => Lessons.Read(minutes, level),
+                    "echo" => Lessons.Echo(minutes, level),
+                    "self" => Lessons.Reflect(minutes, "Self-check", prompt.Trim(), "Describe one sound you heard.", "Compare just two notes."),
+                    _ => Lessons.Reflect(minutes, "Rest", "Take your hands off the keys.", "Resume when you feel ready.", "Finish here if you prefer."),
+                };
+                item = activity with { Recipe = activity.Recipe with { Id = id } };
+            }
+            await OnAdd.InvokeAsync(item);
+            open = false;
+        }
+        catch (Exception error) { problem = error.Message; }
+        finally { working = false; }
+    }
+}

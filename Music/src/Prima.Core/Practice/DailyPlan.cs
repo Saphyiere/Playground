@@ -56,7 +56,7 @@ public static class DailyPlan
         var variantName = variant switch { Variant.ReadAhead => "read ahead", Variant.Duet => "duet", _ => "hear first" };
         return new DayPlan(day,
         [
-            new PlanStep(StepKind.Technique, minutes[0], "Technique", $"{scaleKey.Name} scale and {arpeggioKey.Name} arpeggio, three to five runs each"),
+            new PlanStep(StepKind.Technique, minutes[0], "Technique", $"{scaleKey.Name} scale and {arpeggioKey.Name} {(level == 1 ? "broken triad" : "arpeggio")}, right hand. Listen for even spacing."),
             new PlanStep(StepKind.Notes, minutes[1], "Notes", "The notes due for review, and new ones after a good day"),
             new PlanStep(StepKind.Rhythm, minutes[2], "Rhythm", "Three or four rhythms; the click fades on later tries"),
             new PlanStep(StepKind.Pause, 1, "Pause", "Stand up, shake out your hands, look away"),

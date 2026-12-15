@@ -223,6 +223,13 @@
 
     private string[][]? Labels() => NoteLabels?.Select(l => new[] { l.Id, l.Text }).ToArray();
 
+    private async Task UpdateSheet(string action, params object?[] args)
+    {
+        if (disposed || module is null) return;
+        try { await module.InvokeVoidAsync(action, args); }
+        catch (JSDisconnectedException) { }
+    }
+
     /// <summary>
     /// Starts the cursor: bar 1 is <paramref name="msUntilStart"/> from now, at <paramref name="msPerQuarter"/>, from quarter
     /// <paramref name="startQuarter"/> of the music. Until the music starts it waits there, pulsing with the click's beats: one
@@ -238,75 +245,57 @@
 
         var way = path is null ? null : new { bars = path.Bars.Select(b => new object[] { b.Index, b.Quarter, b.Quarters }), events = path.Printed.Select(e => new object[] { e.Index, e.Id, e.Quarter }), introBars = path.IntroBars, iterations = path.Iterations };
         var beats = times?.Select(t => new[] { t.Quarter, t.Ms });
-        await module.InvokeVoidAsync("cursorStart", element, msUntilStart, msPerQuarter, startQuarter, readAheadQuarters, beatMs, msUntilBeat, way, shown, beats);
+        await UpdateSheet("cursorStart", element, msUntilStart, msPerQuarter, startQuarter, readAheadQuarters, beatMs, msUntilBeat, way, shown, beats);
     }
 
     /// <summary>
     /// The moving cursor's times all moved by <paramref name="ms"/> (later when it's more than 0): the click's beats as they now
     /// stand, once its audio has said when they really sound.
     /// </summary>
-    public async Task ShiftCursor(double ms)
-    {
-        if (module is not null) await module.InvokeVoidAsync("cursorShift", element, ms);
-    }
+    public Task ShiftCursor(double ms) => UpdateSheet("cursorShift", element, ms);
 
     /// <summary>Read ahead's look: only the opening view of <paramref name="quarters"/> shows.</summary>
-    public async Task ShowOpening(double quarters)
-    {
-        if (module is not null) await module.InvokeVoidAsync("showOpening", element, quarters);
-    }
+    public Task ShowOpening(double quarters) => UpdateSheet("showOpening", element, quarters);
 
     /// <summary>Wait for me's cursor: still, at a note, its line kept in view.</summary>
-    public async Task CursorAt(string id)
-    {
-        if (module is not null) await module.InvokeVoidAsync("cursorAt", element, id);
-    }
+    public Task CursorAt(string id) => UpdateSheet("cursorAt", element, id);
 
     /// <summary>A bar outlined, by its MEI id, and brought into view; null takes the outline away.</summary>
-    public async Task Outline(string? measureId)
-    {
-        if (module is not null) await module.InvokeVoidAsync("outline", element, measureId);
-    }
+    public Task Outline(string? measureId) => UpdateSheet("outline", element, measureId);
 
-    public async Task StopCursor()
-    {
-        if (module is not null) await module.InvokeVoidAsync("cursorStop", element);
-    }
+    public Task StopCursor() => UpdateSheet("cursorStop", element);
 
     /// <summary>The marks after a run, in place of any before.</summary>
-    public async Task ShowMarks(IEnumerable<SheetMark> marks)
-    {
-        if (module is not null) await module.InvokeVoidAsync("showMarks", element, marks.Select(m => new { id = m.Id, kind = m.Kind, played = m.Played, steps = m.Steps, q = m.Quarter, written = m.Written }));
-    }
+    public Task ShowMarks(IEnumerable<SheetMark> marks) =>
+        UpdateSheet("showMarks", element, marks.Select(m => new { id = m.Id, kind = m.Kind, played = m.Played, steps = m.Steps, q = m.Quarter, written = m.Written }));
 
     /// <summary>Marks during a run, as notes are judged, added to those already shown (a note marked again takes its new mark).</summary>
-    public async Task MarkLive(IEnumerable<SheetMark> marks)
-    {
-        if (module is not null) await module.InvokeVoidAsync("markLive", element, marks.Select(m => new { id = m.Id, kind = m.Kind, played = m.Played, steps = m.Steps, q = m.Quarter, written = m.Written }));
-    }
+    public Task MarkLive(IEnumerable<SheetMark> marks) =>
+        UpdateSheet("markLive", element, marks.Select(m => new { id = m.Id, kind = m.Kind, played = m.Played, steps = m.Steps, q = m.Quarter, written = m.Written }));
 
-    public async Task ClearMarks()
-    {
-        if (module is not null) await module.InvokeVoidAsync("clearMarks", element);
-    }
+    public Task ClearMarks() => UpdateSheet("clearMarks", element);
 
     /// <summary>Stop: no more of a scroll is drawn than is there already.</summary>
-    public async Task StopDrawing()
-    {
-        if (module is not null) await module.InvokeVoidAsync("stop", element);
-    }
+    public Task StopDrawing() => UpdateSheet("stop", element);
 
     /// <summary>The rest of a scroll that was stopped part-way.</summary>
-    public async Task DrawTheRest()
-    {
-        if (module is not null) await module.InvokeVoidAsync("rest", element);
-    }
+    public Task DrawTheRest() => UpdateSheet("rest", element);
 
     /// <summary>The page a note is on (1 for the first), or 0 when it isn't in the music.</summary>
-    public async Task<int> PageOf(string id) => module is null ? 0 : await module.InvokeAsync<int>("pageOf", element, id);
+    public async Task<int> PageOf(string id)
+    {
+        if (disposed || module is null) return 0;
+        try { return await module.InvokeAsync<int>("pageOf", element, id); }
+        catch (JSDisconnectedException) { return 0; }
+    }
 
     /// <summary>Which of these notes are on the page showing.</summary>
-    public async Task<string[]> OnPage(IEnumerable<string> ids) => module is null ? [] : await module.InvokeAsync<string[]>("onPage", element, ids.ToArray());
+    public async Task<string[]> OnPage(IEnumerable<string> ids)
+    {
+        if (disposed || module is null) return [];
+        try { return await module.InvokeAsync<string[]>("onPage", element, ids.ToArray()); }
+        catch (JSDisconnectedException) { return []; }
+    }
 
     // The pen's layer over the music (wwwroot/pen.js): the owner's writing, rings and highlights, each pinned to its bar, staff or
     // note, and drawn again wherever the music is drawn. A module of its own, loaded when a screen first asks for it.

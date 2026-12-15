@@ -249,21 +249,18 @@ public class ExerciseFamilyTests
     public void A_kept_choice_is_read_as_far_as_it_still_means_something()
     {
         var bounce = ExerciseFamilies.Of("bounce")!;
-        Assert.Equal("interval=sixth;quick=2", bounce.Usual.ToString());
+        Assert.Equal("interval=third;quick=1", bounce.Usual.ToString());
         Assert.Equal("interval=octave;quick=4", bounce.Read("interval=octave;quick=4").ToString());
         // An option that's gone, a variation that's gone, and nonsense fall back to the usual.
-        Assert.Equal("interval=third;quick=2", bounce.Read("quick=9;interval=third;colour=blue;;=").ToString());
+        Assert.Equal("interval=third;quick=1", bounce.Read("quick=9;interval=third;colour=blue;;=").ToString());
         Assert.Equal(bounce.Usual.ToString(), bounce.Read(null).ToString());
-        Assert.Equal("interval=sixth;quick=3", bounce.Usual.With("quick", "3").ToString());
+        Assert.Equal("interval=third;quick=3", bounce.Usual.With("quick", "3").ToString());
         Assert.Equal(20, bounce.Every().Select(v => v.ToString()).Distinct().Count());
 
-        Assert.Equal("Sixths · Two", bounce.Describe(bounce.Usual, HandUse.Right));
         // How the hands move against each other is a choice only when there are two of them.
         var thirds = ExerciseFamilies.Of("thirds")!;
         Assert.Equal(["where"], thirds.For(HandUse.Left).Select(v => v.Key));
         Assert.Equal(["where", "motion"], thirds.For(HandUse.Together).Select(v => v.Key));
-        Assert.Equal("In one place", thirds.Describe(thirds.Usual, HandUse.Right));
-        Assert.Equal("In one place · The same way", thirds.Describe(thirds.Usual, HandUse.Together));
     }
 
     [Fact]

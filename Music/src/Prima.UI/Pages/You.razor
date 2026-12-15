@@ -213,7 +213,7 @@
 
     private void BuildTechnique(List<AttemptRecord> all, Dictionary<string, string> tracks)
     {
-        foreach (var group in all.Where(a => a.Kind is "scale" or "arpeggio" or "independence" && a.SetId is not null).GroupBy(a => (a.SetId, a.Variant)))
+        foreach (var group in all.Where(a => a.Kind is "scale" or "arpeggio" or "independence" && a.SetId is not null && a.Variant != "wait").GroupBy(a => (a.SetId, a.Variant)))
         {
             var valid = group.Where(a => a.Clean).ToList();
             var last = valid.LastOrDefault();
@@ -231,7 +231,9 @@
                 using var doc = JsonDocument.Parse(last.Measures);
                 if (doc.RootElement.TryGetProperty("sync", out var s) && s.ValueKind == JsonValueKind.Number) sync = $"{Math.Abs(s.GetDouble()):0} ms";
             }
-            techniqueRows.Add((group.Key.SetId!, group.Key.Variant ?? "", last?.Headline is { } sd ? $"±{sd:0.0}%" : "–", state?.BestEvenTempo is { } best ? $"{best:0} bpm" : "–", Hand("CrossingMs", "+0;−0;0", " ms"), Hand("SeamMs", "+0;−0;0", " ms"), Hand("VelocitySd", "±0", ""), Hand("LegatoMs", "+0;−0;0", " ms"), sync));
+            var name = group.Key.SetId!;
+            if (group.First().Kind == "independence" && Enum.TryParse<HandUse>(group.Key.Variant, out var hands)) name = Technique.PatternName(name, hands);
+            techniqueRows.Add((name, group.Key.Variant ?? "", last?.Headline is { } sd ? $"±{sd:0.0}%" : "–", state?.BestEvenTempo is { } best ? $"{best:0} bpm" : "–", Hand("CrossingMs", "+0;−0;0", " ms"), Hand("SeamMs", "+0;−0;0", " ms"), Hand("VelocitySd", "±0", ""), Hand("LegatoMs", "+0;−0;0", " ms"), sync));
         }
     }
 

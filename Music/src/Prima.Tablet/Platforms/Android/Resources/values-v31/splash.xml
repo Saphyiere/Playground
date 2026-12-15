@@ -3,7 +3,7 @@
     <!-- Porcelain's and Night's splash: a card with a staff on the look's ground. Android shows the look's from the start after
          it's chosen (TabletLookSetting, Android 13 and later); before that, the app's own (MauiSplashScreen). -->
     <style name="Prima.Splash.Porcelain" parent="Maui.SplashTheme">
-        <item name="android:windowSplashScreenBackground">#F2F2F2</item>
+        <item name="android:windowSplashScreenBackground">#EBEBEC</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_porcelain</item>
     </style>
     <style name="Prima.Splash.Night" parent="Maui.SplashTheme">

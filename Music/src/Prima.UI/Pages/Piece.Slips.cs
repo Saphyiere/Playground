@@ -192,7 +192,8 @@ public partial class Piece
 
         var today = DateOnly.FromDateTime(DateTime.Now);
         var last = tries[^1];
-        var measures = KeptRun.Lock(tries, (s.From, s.To), RunHands(), session?.Id, (DateTime.Now - spotStarted).TotalSeconds, new RunLock(s.Streak.Needed, ended), RunKey);
+        var revision = hostMusicTaken is null ? null : await Store.KeepRunScoreAsync(hostMusicTaken);
+        var measures = KeptRun.Lock(tries, (s.From, s.To), RunHands(), session?.Id, (DateTime.Now - spotStarted).TotalSeconds, new RunLock(s.Streak.Needed, ended), RunKey, revision);
         await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, today, "piece", "in time", Id, LevelNow, s.Tempo, null, null, "[]", null, measures,
             last.Notes == 0 ? null : last.Right / (double)last.Notes, CleanStreak.IsClean(last, false), null));
     }

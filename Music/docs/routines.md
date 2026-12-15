@@ -1,10 +1,17 @@
 # Routines that come with Prima
 
-Prima starts with twelve routines of yours, put in once (`Prima.Core/Routines/StandardRoutines.cs`): a day for each level, a
-quick warm-up, two concert warm-ups, five with one focus each, and a light day. Each is made only of exercises and drills in
-the catalogue, and can be changed or taken away like any routine of yours; one taken away doesn't come back. The owner asked
-for them on 24 November 2026; this is the research they were built on, read that day, building on
-[exercises.md](exercises.md) and [research.md](research.md). Everything here is summarized in my own words.
+The live library starts in [Lessons.cs](../src/Prima.UI/Routines/Lessons.cs). It combines daily practice for seven stages,
+preparation, reading, technique, Hanon, classical studies and contemporary music. The six opt-in RCM technique routines
+have their own progress by key and hand. See [how routines work](concept.md) for the player controls.
+
+Each built-in has a stable key and a version derived from its activities and instructions. The practice session holds
+the score it opened. Copying a lesson to Yours preserves its guided settings. The old definitions in
+[StandardRoutines.cs](../src/Prima.Core/Routines/StandardRoutines.cs) are used to recognize untouched defaults on upgrade.
+
+## Research for the original twelve routines · 24 November 2026
+
+The following notes describe the first catalogue-only routines. Later versions added passages from pieces, listening,
+sight-reading and personal copies. The original research builds on [exercises.md](exercises.md) and [research.md](research.md).
 
 ## What the sources agree on
 

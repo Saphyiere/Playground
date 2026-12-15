@@ -2,6 +2,7 @@
 @page "/library/{Id}/history"
 @inject PrimaStore Store
 @inject AppNavigation Navigation
+@using Prima.Core.Generation
 @using Prima.Core.Practice
 
 <PageTitle>Practice history · Prima</PageTitle>
@@ -22,7 +23,7 @@ else if (selected is not null && review is not null)
             <section class="settings-section">
                 <h2 class="section-title">@BarWords.Capital(PieceWords.Bar(bar))@(barRun?.KeyName is { } key ? $" · in {key}" : "")</h2>
                 <div class="sheet-frame">
-                    <Sheet @key="(selected, bar)" @ref="sheet" Mei="@MeiIn(barRun?.Transposed ?? default)" Measures="@((barNumbers.IndexOf(bar) + 1).ToString(CultureInfo.InvariantCulture))" OnPainted="_ => sheet?.ShowMarks(barMarks) ?? Task.CompletedTask" />
+                    <Sheet @key="(selected, bar)" @ref="sheet" Mei="@MeiIn(barRun?.Transposed ?? default)" Measures="@measure" OnPainted="_ => sheet?.ShowMarks(barMarks) ?? Task.CompletedTask" />
                 </div>
                 @if (barMarks.Count == 0) { <p class="section-note">No saved note marks for this bar.</p> }
             </section>
@@ -105,6 +106,8 @@ else
     private List<int> barNumbers = [];
     private IReadOnlyList<ExpectedNote> expected = [];
     private Dictionary<long, string> savedMarks = [];
+    private readonly Dictionary<string, (string Mei, List<int> Bars, IReadOnlyList<ExpectedNote> Notes)> scores = [];
+    private string? measure;
     private List<SheetMark> barMarks = [];
     // The run whose marks the bar shows, and the piece's music in each key a run shown was played in.
     private PieceRun? barRun;
@@ -123,7 +126,7 @@ else
         var pieces = (await Store.GetPiecesAsync()).ToDictionary(p => p.Id, p => p.Title);
         pieceTitle = Id is null ? "Library pieces" : pieces.GetValueOrDefault(Id);
         var sessions = await Store.GetSessionsAsync(Id);
-        var runs = await Store.GetPieceRunsAsync(Id);
+        var runs = await Store.GetPieceRunsAsync(Id, includeActivities: Id is null);
         var bySession = runs.ToLookup(r => (r.Piece, r.Run.Session), r => r.Run);
         var known = sessions.Select(s => (s.Piece, (long?)s.Id)).ToHashSet();
         foreach (var session in sessions.Where(s => s.Finished is not null))
@@ -131,7 +134,7 @@ else
             entries.Add(new(session.Piece, pieces.GetValueOrDefault(session.Piece, "Removed piece"), session, [.. bySession[(session.Piece, session.Id)].OrderBy(r => r.At).ThenBy(r => r.Id)]));
         }
         foreach (var (piece, run) in runs.Where(r => !known.Contains((r.Piece, r.Run.Session))))
-            entries.Add(new(piece, pieces.GetValueOrDefault(piece, "Removed piece"), null, [run]));
+            entries.Add(new(piece, run.ActivityTitle ?? pieces.GetValueOrDefault(piece, "Removed piece"), null, [run]));
         entries = [.. entries.OrderByDescending(e => e.At).ThenByDescending(e => e.Session?.Id ?? e.Runs[0].Id)];
     }
 
@@ -140,6 +143,7 @@ else
         var version = ++selectionVersion;
         (ready, details, review, picked, sheet, mei, barRun) = (false, false, null, null, null, null, null);
         keyed.Clear();
+        scores.Clear();
         barNumbers = [];
         expected = [];
         parentSession = null;
@@ -158,9 +162,20 @@ else
         {
             try
             {
-                var notation = await Store.GetMeiAsync(record.Piece);
-                if (version != selectionVersion) return;
-                if (notation is not null)
+                // The default edition cannot tell us which key or variation was played. Legacy exercises still have results.
+                if (ExercisePieces.Is(record.Piece) || record.Runs.Any(r => r.ActivityTitle is not null))
+                {
+                    foreach (var revision in record.Runs.Select(r => r.ScoreRevision).OfType<string>().Distinct())
+                    {
+                        if (await Store.GetRunScoreAsync(revision) is not { } text) continue;
+                        var score = await Task.Run(() => MeiReader.Read(text));
+                        if (version != selectionVersion) return;
+                        scores[revision] = (text, [.. score.Bars.Select(b => b.Number)], score.Expected());
+                    }
+                    if (version != selectionVersion) return;
+                    barNumbers = [.. scores.Values.SelectMany(v => v.Bars).Distinct().Order()];
+                }
+                else if (await Store.GetMeiAsync(record.Piece) is { } notation)
                 {
                     var score = await Task.Run(() => MeiReader.Read(notation));
                     if (version != selectionVersion) return;
@@ -169,7 +184,7 @@ else
                     mei = notation;
                 }
             }
-            catch (Exception error) when (error is FormatException or InvalidOperationException or ArgumentException or System.Xml.XmlException)
+            catch (Exception error) when (error is FormatException or InvalidOperationException or ArgumentException or System.Xml.XmlException or InvalidDataException or System.Text.Json.JsonException)
             {
                 // The recorded results remain readable without usable notation.
             }
@@ -199,6 +214,23 @@ else
     private void SelectBar(int bar)
     {
         picked = bar;
+        if (scores.Count > 0)
+        {
+            // Different runs of one session may have different music, even at the same numbered bar.
+            (barMarks, barRun, mei) = ([], null, null);
+            foreach (var run in selected!.Runs.Reverse())
+            {
+                if (run.ScoreRevision is null || !scores.TryGetValue(run.ScoreRevision, out var written)) continue;
+                var index = written.Bars.IndexOf(bar);
+                if (index < 0) continue;
+                var (marks, _) = KeptRun.LatestForBar(bar, written.Notes, [run], savedMarks);
+                if (mei is null || marks.Count > 0)
+                    (barMarks, barRun, mei, measure) = (marks, run, written.Mei, (index + 1).ToString(CultureInfo.InvariantCulture));
+                if (marks.Count > 0) break;
+            }
+            return;
+        }
+        measure = (barNumbers.IndexOf(bar) + 1).ToString(CultureInfo.InvariantCulture);
         (barMarks, barRun) = KeptRun.LatestForBar(bar, expected, selected!.Runs, savedMarks);
     }
 

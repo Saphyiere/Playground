@@ -1,6 +1,6 @@
 # Playground
 
-Personal apps for my Android phone, tablet and Galaxy Watch, built with .NET 10. Not meant for app stores.
+Personal apps for my Android phone, tablet and Galaxy Watch. Prima uses .NET 11. The other apps use .NET 10.
 
 | Folder | What it is |
 |---|---|
@@ -34,13 +34,13 @@ artifacts/                All build output (git-ignored).
 
 ## Setup
 
-**Cloud sessions (Claude Code on the web).** The environment's setup script installs the .NET 10 SDK with its Android workload,
+**Cloud sessions (Claude Code on the web).** The environment's setup script installs the .NET 10 and 11 SDKs, the Android workload,
 and the Android SDK. Paste [tools/cloud-setup.sh](tools/cloud-setup.sh) into the environment's settings (the environment menu in
 the session's title bar, then **Edit**, then **Setup script**); it takes about a minute and a half, and later sessions reuse the
 result. Start a session per app or task, with this repo selected.
 
-**Windows.** Visual Studio 2026 with the **.NET Multi-platform App UI development** workload, which brings the .NET 10 SDK, the
-Android SDK and a JDK. Open an app's solution, e.g. `Workout/AdaptiveWorkout.slnx`. Each app's README covers putting it on the
+**Windows.** Use Visual Studio 2026 with the **.NET Multi-platform App UI development** workload, the SDK for the app,
+the Android SDK and a JDK. Open an app's solution, e.g. `Workout/AdaptiveWorkout.slnx`. Each app's README covers putting it on the
 phone, tablet or watch.
 
 **Keys and installing.** Every build of every app, Debug or Release, from Visual Studio or the command line, is signed with one

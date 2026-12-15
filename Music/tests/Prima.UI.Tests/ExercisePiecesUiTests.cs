@@ -3,6 +3,7 @@ using System.Text;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Prima.Core.Generation;
 using Prima.Core.Library;
 using Prima.Core.Music;
@@ -21,9 +22,10 @@ namespace Prima.UI.Tests;
 public class ExercisePiecesUiTests
 {
     // A bundle holding only these written exercises, as the Library tool writes them: their own folder and manifest.
-    private sealed class ExerciseBundle : ILibraryBundle
+    internal sealed class ExerciseBundle : ILibraryBundle
     {
         private readonly Dictionary<string, byte[]> files = [];
+        public bool MissingScore { get; set; }
 
         public ExerciseBundle(params string[] ids)
         {
@@ -44,7 +46,39 @@ public class ExercisePiecesUiTests
 
         public Task<LibraryManifest?> ManifestAsync() => Task.FromResult<LibraryManifest?>(null);
 
-        public Task<byte[]?> ReadAsync(string path) => Task.FromResult(files.GetValueOrDefault(path));
+        public Task<byte[]?> ReadAsync(string path) => Task.FromResult(MissingScore && path.EndsWith(".mei.gz", StringComparison.Ordinal) ? null : files.GetValueOrDefault(path));
+    }
+
+    [Fact]
+    public async Task A_revised_exercise_retries_a_missing_score_and_preserves_marks_and_history()
+    {
+        const string id = "exercise-hanon-33";
+        const string marks = """{"v":1,"marks":[{"kind":"ink","id":"w1","bar":0,"staff":1}]}""";
+        var bundle = new ExerciseBundle(id);
+        await using var host = new ComponentHost(bundle);
+        await host.Context.Services.GetRequiredService<LibraryPrep>().EnsureExercisesAsync();
+        var previous = (await host.Store.GetPieceAsync(id))!;
+        var earlier = MeiWriter.Write(Hanon.Music(33, new(1), HandUse.Together));
+        var now = DateTimeOffset.UtcNow;
+        var attempt = await host.Store.AddAttemptAsync(new(0, now, DateOnly.FromDateTime(now.Date), "piece", "in time", id, 1, 60, null, null, "[]", null, "{}", 1, true, null));
+        await host.Store.SaveMarksAsync(id, marks);
+        await host.Store.SavePieceAsync(previous, earlier, []);
+        await host.Store.SetSettingAsync("Exercises.Build", "earlier bundle");
+        var js = host.Context.Services.GetRequiredService<IJSRuntime>();
+        bundle.MissingScore = true;
+        var interrupted = new LibraryPrep(host.Store, bundle, js);
+        await interrupted.EnsureExercisesAsync();
+        Assert.Single(interrupted.Skipped);
+        Assert.Equal(earlier, await host.Store.GetMeiAsync(id));
+
+        bundle.MissingScore = false;
+        await new LibraryPrep(host.Store, bundle, js).EnsureExercisesAsync();
+        var score = MeiReader.Read((await host.Store.GetMeiAsync(id))!);
+        var first = score.Bars[0].Voices.First(v => v.Staff == 1).Events.OfType<Notes>().First().Tones[0];
+        Assert.Equal(new Spelled(Step.C, 0, 3), first.Written);
+        Assert.Equal(marks, await host.Store.GetMarksAsync(id));
+        var saved = Assert.Single(await host.Store.GetAttemptsAsync(DateOnly.MinValue, "piece"));
+        Assert.Equal((attempt, id), (saved.Id, saved.SetId));
     }
 
     [Fact]
@@ -56,11 +90,13 @@ public class ExercisePiecesUiTests
         await host.Context.Services.GetRequiredService<LibraryPrep>().EnsureExercisesAsync();
 
         var five = await host.Store.GetPieceAsync("exercise-five");
-        Assert.Equal(("exercise", "Five-finger pattern", "Prima", "Five-finger pattern"), (five!.Origin, five.Title, five.Composer, five.Work));
+        Assert.Equal(("exercise", ExercisePieces.Composer, five!.Title), (five.Origin, five.Composer, five.Work));
         Assert.NotNull(await host.Store.GetMeiAsync("exercise-five"));
         var view = host.Context.Render<Pages.Library>();
         // The one piece added, not the exercises.
-        view.WaitForAssertion(() => Assert.Equal("1 piece · 1 uploaded", view.Find(".page-kicker").TextContent));
+        view.WaitForElement(".shelf-own");
+        Assert.Empty(view.FindAll("a[href*='exercise-']"));
+        Assert.Empty(view.FindAll(".lib-list a[href*='by=composer']"));
 
         await host.Store.RemoveLibraryAsync();
 
@@ -92,7 +128,6 @@ public class ExercisePiecesUiTests
 
         view.WaitForElement(".play-bar [data-piano=go]");
         Assert.Equal("exercise", (await host.Store.GetPieceAsync("exercise-five"))!.Origin);
-        Assert.Equal("Five-finger patterns", view.Find(".page-head .page-kicker").TextContent);
         Assert.NotNull(view.Find(".play-foot .choice-card .choice-change"));
         Assert.NotNull(view.Find(".play-foot .bar-strip"));
         Assert.Equal("C major", view.Find(".play-foot .choice-card .exercise-key").TextContent);

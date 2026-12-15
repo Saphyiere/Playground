@@ -18,13 +18,11 @@ public class SheetLyricsTests
         """;
 
     // A browser that keeps what the sheet gives Verovio to engrave: the music, and the options with it.
-    private sealed class Engraving : IJSRuntime, IJSObjectReference
+    private sealed class Engraving : BrowserStub, IJSRuntime, IJSObjectReference
     {
         public List<(string Mei, JsonElement Options)> Renders { get; } = [];
 
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
-
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        public override ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
             if (identifier == "import") return ValueTask.FromResult((TValue)(object)this);
             if (identifier == "render") lock (Renders) Renders.Add(((string)args![1]!, JsonSerializer.SerializeToElement(args[2])));

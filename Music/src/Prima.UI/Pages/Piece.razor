@@ -895,7 +895,7 @@ else
             mei = text;
         }
 
-        if (piece.Position is { } position && JsonSerializer.Deserialize<Dictionary<string, double>>(position) is { } saved)
+        if (KeepRun is null && piece.Position is { } position && JsonSerializer.Deserialize<Dictionary<string, double>>(position) is { } saved)
         {
             page = (int)saved.GetValueOrDefault("page", 1);
             y = saved.GetValueOrDefault("y", 0);
@@ -1031,10 +1031,24 @@ else
         if (!listening)
         {
             listening = true;
-            turns = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/turns.js");
-            bars = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/bars.js");
-            self = DotNetObjectReference.Create(this);
-            keys = await turns.InvokeAsync<IJSObjectReference>("listenKeys", self);
+            try
+            {
+                var turning = turns ?? await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/turns.js");
+                if (gone) { await turning.DisposeAsync(); return; }
+                turns = turning;
+                var choices = bars ?? await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/bars.js");
+                if (gone) { await choices.DisposeAsync(); return; }
+                bars = choices;
+                self ??= DotNetObjectReference.Create(this);
+                var listener = await turns.InvokeAsync<IJSObjectReference>("listenKeys", self);
+                if (gone) { await listener.InvokeVoidAsync("dispose"); return; }
+                keys = listener;
+            }
+            catch (JSDisconnectedException)
+            {
+                listening = false;
+                return;
+            }
             Keyboard.Received += Heard;
             StateHasChanged();
             return;
@@ -1259,7 +1273,7 @@ else
     private async Task SetTempo(double bpm)
     {
         tempo = Math.Clamp(bpm, 20, 240);
-        await Store.SetPieceAsync(Id, tempo: tempo);
+        if (AskTempo is null) await Store.SetPieceAsync(Id, tempo: tempo);
         await TempoSet.InvokeAsync(tempo);
     }
 
@@ -1268,6 +1282,7 @@ else
     // last bar, and the first bar on the screen.
     private Task SavePosition()
     {
+        if (KeepRun is not null) return Task.CompletedTask;
         var place = new Dictionary<string, double> { ["page"] = page, ["y"] = y };
         if (score is not null) place["from"] = from;
         if (loopTo is { } to) place["to"] = to;
@@ -1391,7 +1406,7 @@ else
     {
         handStaff = staff;
         StartAt(from);
-        await Store.SetSettingAsync(HandsKey, HandName);
+        if (AskHands is null) await Store.SetSettingAsync(HandsKey, HandName);
         await HandsChanged.InvokeAsync(HandOf(handStaff));
     }
 
@@ -1564,9 +1579,11 @@ else
     {
         var today = DateOnly.FromDateTime(DateTime.Now);
         var (right, notes, clean) = KeptRun.Figures(how);
+        var revision = hostMusicTaken is null ? null : await Store.KeepRunScoreAsync(hostMusicTaken);
         var measures = KeptRun.Measures(how, RunFrom(), RunHands(), stage == Stage.Practice ? session?.Id : null, stage == Stage.Play, expected.ToDictionary(n => n.Id, n => n.Bar), (DateTime.Now - started).TotalSeconds, RunKey,
-            locked: LoopLock(how));
-        lastRun = await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, today, "piece", how.Mode == PlayMode.InTime ? "in time" : "wait", Id, LevelNow, how.Mode == PlayMode.InTime ? tempo : null, null, null, KeptRun.Keys(how), null, measures, notes == 0 ? null : right / (double)notes, clean, null));
+            locked: LoopLock(how), scoreRevision: revision);
+        var settings = HostKey is null ? null : JsonSerializer.Serialize(new { key = HostKey.Now.Name, scoreRevision = revision });
+        lastRun = await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, today, "piece", how.Mode == PlayMode.InTime ? "in time" : "wait", Id, LevelNow, how.Mode == PlayMode.InTime ? tempo : null, null, settings, KeptRun.Keys(how), null, measures, notes == 0 ? null : right / (double)notes, clean, null));
         // Practice's minutes are its clock's, counted as it goes; Play's are its run's.
         if (stage != Stage.Practice) await Store.AddMinutesAsync(today, (DateTime.Now - started).TotalMinutes);
         latestRun = (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).MaxBy(r => (r.At, r.Id));
@@ -1733,7 +1750,8 @@ else
         picked = bar;
         if (sheet is null) return;
 
-        var marks = KeptRun.MarksForBar(bar, expected, reviewed, marksKept, transposed);
+        var revision = hostMusicTaken is null ? null : Core.Routines.RoutineCompiler.SourceRevision(hostMusicTaken);
+        var marks = KeptRun.MarksForBar(bar, expected, [.. reviewed.Where(r => r.ScoreRevision == revision)], marksKept, transposed);
         await sheet.ShowMarks(marks);
         await sheet.Outline(MeasureOf(bar));
     }
@@ -1813,6 +1831,7 @@ else
     private async Task Listened()
     {
         playing = false;
+        await PlayingChanged.InvokeAsync(false);
         if (stage == Stage.Practice) clock?.RunEnded(DateTimeOffset.Now);
         if (finishAfterRun)
         {
@@ -1911,12 +1930,17 @@ else
     private double frameHeight;
     private double frameWidth;
 
-    private async Task Measure()
+    private async Task<bool> Measure()
     {
-        if (turns is null) return;
-
-        var box = await turns.InvokeAsync<double[]>("size", frame);
-        (frameWidth, frameHeight) = (box[0], box[1]);
+        if (turns is null || gone) return false;
+        try
+        {
+            var box = await turns.InvokeAsync<double[]>("size", frame);
+            if (gone) return false;
+            (frameWidth, frameHeight) = (box[0], box[1]);
+            return true;
+        }
+        catch (JSDisconnectedException) { return false; }
     }
 
     private async Task ShowPdf()
@@ -1924,7 +1948,7 @@ else
         if (pdf is null || ratios.Count == 0 || readingNotes) return;
         if (turns is null) { redrawPdf = true; return; }
 
-        await Measure();
+        if (!await Measure()) return;
         if (readingNotes || frameWidth <= 0 || frameHeight <= 0) return;
         var fit = view == View.Pages && frameHeight >= frameWidth / ratios.Min();
         var portraitFit = view == View.Pages && frameWidth < frameHeight;
@@ -1963,7 +1987,7 @@ else
     {
         if (pdf is null || ratios.Count == 0) return;
 
-        await Measure();
+        if (!await Measure()) return;
         var whole = view == View.Pages && frameWidth < frameHeight;
         if (whole)
         {
@@ -2033,7 +2057,7 @@ else
         var systems = Systems();
         if (systems.Count == 0) return;
 
-        await Measure();
+        if (!await Measure()) return;
         scrolling = true;
         scrollSystem = -1;
         // A bar of count-in on the click, then the music; the click goes quiet after the count-in.

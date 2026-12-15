@@ -29,6 +29,7 @@
     private bool loaded;
     private string? shownLook;
     private string? shownAccent;
+    private bool applyingLook;
     private IJSObjectReference? page;
     private IJSObjectReference? sheet;
 
@@ -46,18 +47,40 @@
 
         // The page's colors, fonts and shapes follow data-theme on <html>, and Porcelain's accent data-accent, which index.html
         // restores before the first paint.
-        if (!loaded || (shownLook == LookSetting.Current.Id && shownAccent == LookSetting.CurrentAccent.Id)) return;
+        if (!loaded || applyingLook || (shownLook == LookSetting.Current.Id && shownAccent == LookSetting.CurrentAccent.Id)) return;
 
-        shownLook = LookSetting.Current.Id;
-        shownAccent = LookSetting.CurrentAccent.Id;
+        applyingLook = true;
         try
         {
-            page ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Layout/MainLayout.razor.js");
-            await page.InvokeVoidAsync("showLook", shownLook, shownAccent);
-            // The first screen is drawn: Prima's opening mark goes as it arrives.
-            await page.InvokeVoidAsync("opened");
+            // A choice may change while the page is loading. Confirm each change before recording it as shown.
+            var retried = false;
+            while (shownLook != LookSetting.Current.Id || shownAccent != LookSetting.CurrentAccent.Id)
+            {
+                var (look, accent) = (LookSetting.Current.Id, LookSetting.CurrentAccent.Id);
+                try
+                {
+                    page ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Layout/MainLayout.razor.js");
+                    await page.InvokeVoidAsync("showLook", look, accent);
+                    await page.InvokeVoidAsync("opened");
+                    (shownLook, shownAccent) = (look, accent);
+                }
+                catch (JSException) when (!retried)
+                {
+                    retried = true;
+                }
+            }
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException)
+        {
+            // A later render can try again after the page reconnects.
+            return;
+        }
+        finally { applyingLook = false; }
+
+        try
+        {
             // Verovio is a 7 MB script: it loads in the background now, so the first sheet doesn't wait for it.
-            if (firstRender || sheet is null)
+            if (sheet is null)
             {
                 sheet = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/Sheet.razor.js");
                 await sheet.InvokeVoidAsync("warm");

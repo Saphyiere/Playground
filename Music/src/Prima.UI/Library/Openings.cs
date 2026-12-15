@@ -37,9 +37,15 @@ public sealed class Openings(PrimaStore store, ILibraryBundle bundle, IKeyboard 
     public event Action? Changed;
 
     /// <summary>Plays the piece's opening, or stops it if it's the one playing. Null when it went; otherwise why it couldn't.</summary>
-    public async Task<string?> ToggleAsync(PieceRecord piece)
+    public Task<string?> ToggleAsync(PieceRecord piece) => ToggleAsync(piece.Id, () => NotesAsync(piece),
+        piece.IsPdf && !piece.HasNotes ? $"{piece.Title} came without MIDI, so there's nothing to play until its notes are read." : $"{piece.Title} has no notes to play.");
+
+    public Task<string?> ToggleAsync(string id, Score score) =>
+        ToggleAsync(id, () => Task.FromResult(Opening.Of(score, 600)), "No notes to play.");
+
+    private async Task<string?> ToggleAsync(string id, Func<Task<IReadOnlyList<FileNote>>> read, string empty)
     {
-        if (Playing == piece.Id)
+        if (Playing == id)
         {
             Stop();
             return null;
@@ -50,7 +56,7 @@ public sealed class Openings(PrimaStore store, ILibraryBundle bundle, IKeyboard 
 
         long ask;
         lock (gate) ask = ++asks;
-        var notes = await NotesAsync(piece);
+        var notes = await read();
         CancellationTokenSource mine;
         CancellationToken stop;
         bool piano;
@@ -58,11 +64,11 @@ public sealed class Openings(PrimaStore store, ILibraryBundle bundle, IKeyboard 
         {
             // Another opening asked for, or a stop, while these notes were read: that's what's wanted now, so this one says nothing.
             if (ask != asks) return null;
-            if (notes.Count == 0) return piece.IsPdf && !piece.HasNotes ? $"{piece.Title} came without MIDI, so there's nothing to play until its notes are read." : $"{piece.Title} has no notes to play.";
+            if (notes.Count == 0) return empty;
 
             mine = playing = new CancellationTokenSource();
             stop = mine.Token;
-            Playing = piece.Id;
+            Playing = id;
             piano = onThePiano = keyboard.CanSend;
         }
         if (piano) _ = OnThePiano(notes, stop);

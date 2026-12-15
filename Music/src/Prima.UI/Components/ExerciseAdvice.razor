@@ -1,0 +1,22 @@
+@using Prima.Core.Generation
+@if (ExerciseGuide.Entries.TryGetValue(Id, out var entry))
+{
+    var goal = ExerciseGuide.Topics[entry.Skills[0]];
+    <section class="settings-section full-hide">
+        <h2 class="section-title">@goal.Name @(entry.Stage > 0 ? $"· {ExerciseGuide.Levels[entry.Stage]}" : "")</h2>
+        <p class="exercise-notice">@goal.Ready @entry.Cue</p>
+        <p class="control-note"><b>Make it easier</b> · @goal.Easier</p>
+        <p class="control-note"><b>In music</b> · @goal.Apply</p>
+        @if (Id is "hanon" or "hanon-01")
+        {
+            <a class="mu-btn" href="@(Id == "hanon" ? "exercises/hanon-01" : "exercises/hanon")">@(Id == "hanon" ? "Full study" : "Short version")</a>
+        }
+        @if (Id == "trill-1-2")
+        {
+            <a class="mu-btn" href="exercises/trill-2-3">Compare finger pairs</a>
+        }
+    </section>
+}
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+}

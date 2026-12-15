@@ -1,7 +1,7 @@
 # Prima background rendering gate
 
 This separate diagnostic APK has no Activity and makes no network or model calls. Its foreground service owns AndroidX
-JavaScriptEngine, runs the app's existing Verovio 6.3 JS/Wasm bundle, and rasterizes its SVG using AndroidSVG. Android's native
+JavaScriptEngine, runs the app's bundled Verovio JS/Wasm toolkit, and rasterizes its SVG using AndroidSVG. Android's native
 `PdfRenderer` renders and segments an original synthetic PDF. It never opens Prima's database or secure storage.
 
 The service is exported only to callers holding Android's `DUMP` permission, such as the ADB shell. The Release manifest has

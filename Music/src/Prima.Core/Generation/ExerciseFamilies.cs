@@ -146,12 +146,12 @@ public static class ExerciseFamilies
 
         Family("bounce", "double", "Bounced double notes", ExerciseLevel.Beginner,
             "Two notes at once, repeated from a loose wrist: a few quick ones that bounce into a longer one, a step higher each bar.",
-            ["One small throw of the wrist makes the quick notes: the hand rebounds off the keys like a ball. The fingers only keep their shape.", "Land on the long note and stay there; move up in the rest.", "Start with one quick note before the long one, then two, three, four.", "Sixths are the usual. A smaller interval is easier on the hand; octaves only if an octave is an easy reach for you, and then quietly."],
+            ["One small throw of the wrist makes the quick notes: the hand rebounds off the keys like a ball. The fingers only keep their shape.", "Land on the long note and stay there; move up in the rest.", "Start with one quick note before the long one, then two, three, four.", "Start with thirds. Use octaves only if they are an easy reach, and then quietly."],
             "The quick notes light and even, both keys sounding every time. A forearm that tightens means too fast or too loud: stop and shake it out.",
             ExerciseKeys.Majors, Any, 60, 316,
             [
-                new("interval", "Interval", [new("third", "Thirds"), new("fourth", "Fourths"), new("fifth", "Fifths"), new("sixth", "Sixths"), new("octave", "Octaves")]) { Usual = "sixth" },
-                new("quick", "Quick notes", [new("1", "One"), new("2", "Two"), new("3", "Three"), new("4", "Four")]) { Usual = "2" },
+                new("interval", "Interval", [new("third", "Thirds"), new("fourth", "Fourths"), new("fifth", "Fifths"), new("sixth", "Sixths"), new("octave", "Octaves")]) { Usual = "third" },
+                new("quick", "Quick notes", [new("1", "One"), new("2", "Two"), new("3", "Three"), new("4", "Four")]) { Usual = "1" },
             ],
             (key, hands, v) => FamilyMusic.Bounce(key, hands, Enum.Parse<DoubleNote>(v["interval"], ignoreCase: true), int.Parse(v["quick"])),
             // Its last bounce is on the step it started from: round a loop that's the next time round's first, so it goes with the close.
@@ -204,7 +204,20 @@ public static class ExerciseFamilies
     public static IReadOnlyList<Exercise> All { get; } = [.. Families.Select(f => f.Exercise)];
 
     /// <summary>An exercise's family, if it is one: its variations and its music for each.</summary>
-    public static ExerciseFamily? Of(string exerciseId) => Families.FirstOrDefault(f => f.Exercise.Id == exerciseId).Family;
+    private static readonly ExerciseFamily Dotted = new(
+        [new("rhythm", "Rhythm", [new("long", "Long–short"), new("short", "Short–long")])],
+        (key, hands, choice) => ExerciseMusic.LongShort(key, hands, choice["rhythm"] == "short"));
+
+    private static readonly ExerciseFamily Neighbours = new(
+        [new("pair", "Fingers", [new("2", "2 and 3"), new("1", "1 and 2")])],
+        (key, hands, choice) => ExerciseMusic.Rock(key, hands, choice["pair"] == "1" ? (1, 2) : (2, 3), quick: true));
+
+    public static ExerciseFamily? Of(string exerciseId) => exerciseId switch
+    {
+        "long-short" => Dotted,
+        "trill-2-3" => Neighbours,
+        _ => Families.FirstOrDefault(f => f.Exercise.Id == exerciseId).Family,
+    };
 
     /// <summary>The lesson an exercise's idea is from, if it's from one.</summary>
     public static ExerciseLesson? LessonOf(string exerciseId) => Families.FirstOrDefault(f => f.Exercise.Id == exerciseId).Lesson;

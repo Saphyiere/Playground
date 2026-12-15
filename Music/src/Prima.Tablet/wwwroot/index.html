@@ -6,7 +6,7 @@
     <title>Prima</title>
     <base href="/" />
     <!-- The look in use and its accent (MainLayout keeps them in local storage), set before the first paint so the app opens in them. -->
-    <script>try { const html = document.documentElement, accent = localStorage.getItem("accent"); html.dataset.theme = localStorage.getItem("look") ?? "porcelain"; if (accent && accent !== "red") html.dataset.accent = accent; } catch { }</script>
+    <script>try { const html = document.documentElement, accent = localStorage.getItem("accent"); if (localStorage.getItem("look") === "porcelain-night") html.dataset.theme = "porcelain-night"; if (accent && accent !== "red") html.dataset.accent = accent; } catch { }</script>
     <link rel="stylesheet" href="_content/Prima.UI/prima.css" />
     <link rel="icon" href="data:,">
 </head>

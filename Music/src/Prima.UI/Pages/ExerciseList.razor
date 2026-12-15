@@ -15,7 +15,7 @@
    it was last done; it opens the exercise, or the drill, and its + puts it in one of your routines. The drills are a type of
    their own: new every time, each moving you on a step as you get it right. The search looks in every name and word. *@
 <div class="lib ex-lib">
-    <PageHead Title="Exercises" Kicker="@($"{Exercises.All.Count} exercises · {Exercises.All.Count(e => e.Kind == ExerciseKind.Drill)} drills")">
+    <PageHead Title="Exercises" Kicker="@($"{Exercises.All.Count} entries · includes {Exercises.All.Count(e => e.Kind == ExerciseKind.Drill)} drills")">
         <input class="text-field head-search" type="search" placeholder="Find one: trill, pedal…" aria-label="Find an exercise" value="@search" @oninput="e => search = e.Value?.ToString()" />
         <a class="mu-btn" data-piano="off" data-action="new-routine" href="routines?new=1">New routine</a>
     </PageHead>
@@ -35,10 +35,20 @@
             <p class="col-by">
                 @foreach (var (key, label) in Lists)
                 {
-                    <a href="@Address(by: key)" aria-current="@(ListShown == key ? "true" : null)" @onclick="@(() => See(by: key))" @onclick:preventDefault>@label</a>
+                    var current = ListShown == key || key == "skills" && ListShown == "trains";
+                    <a href="@Address(by: key)" aria-current="@(current ? "true" : null)" @onclick="@(() => See(by: key))" @onclick:preventDefault>@label</a>
                 }
             </p>
-            @if (ListShown == "trains")
+            @if (ListShown is "skills" or "styles" or "collections")
+            {
+                @foreach (var (topic, label) in Topics(ListShown))
+                {
+                    <a class="col-item" href="@Address(by: ListShown, trains: topic)" aria-current="@(Trains == topic && Search is null ? "true" : null)">
+                        <span>@label</span><span class="n">@Exercises.All.Count(e => ExerciseGuide.Includes(e, topic))</span>
+                    </a>
+                }
+            }
+            else if (ListShown == "trains")
             {
                 @foreach (var focus in ExerciseFocus.All)
                 {
@@ -47,9 +57,9 @@
             }
             else if (ListShown == "levels")
             {
-                @foreach (var (level, name) in Levels)
+                @foreach (var level in Enumerable.Range(1, ExerciseGuide.Levels.Length - 1))
                 {
-                    <a class="col-item" href="@Address(by: "levels", level: LevelKey(level))" aria-current="@(Level == LevelKey(level) && Search is null ? "true" : null)"><span>@name</span><span class="n">@Exercises.All.Count(e => e.ToPlay && e.Level == level)</span></a>
+                    <a class="col-item" href="@Address(by: "levels", level: LevelKey(level))" aria-current="@(Level == LevelKey(level) && Search is null ? "true" : null)"><span>@ExerciseGuide.Levels[level]</span><span class="n">@Exercises.All.Count(e => e.ToPlay && ExerciseGuide.Entries[e.Id].Stage == level)</span></a>
                 }
             }
             else
@@ -82,8 +92,9 @@
                 <div class="control-row">
                     @if (focusRoutine is not null)
                     {
-                        <a class="mu-btn" data-piano="off" href="@($"routines/{focusRoutine}")">Hanon Focus</a>
+                        <a class="mu-btn" data-piano="off" href="@($"routines/{focusRoutine}")">Light returns and rotation</a>
                     }
+                    <a class="mu-btn" data-piano="off" href="routines?whose=lessons&amp;collection=Hanon">Guided studies</a>
                     <a class="mu-btn" data-piano="off" href="routines/hanon/keys">Through the Keys</a>
                     <a class="mu-btn" data-piano="off" href="routines/hanon/book">Complete Hanon</a>
                 </div>
@@ -147,9 +158,14 @@
     private static readonly (string Key, string Label)[] Picks = [("start", "Start here"), ("new", "Not tried yet"), ("lately", "Played lately")];
 
     // What the catalogue is listed by, as the Library lists by composers, kinds or levels.
-    private static readonly (string Key, string Label)[] Lists = [("types", "Types"), ("trains", "Trains"), ("levels", "Levels")];
+    private static readonly (string Key, string Label)[] Lists = [("types", "Types"), ("skills", "Skills"), ("levels", "Levels"), ("styles", "Styles"), ("collections", "Collections")];
 
-    private static readonly (ExerciseLevel Level, string Name)[] Levels = [(ExerciseLevel.Start, "First weeks"), (ExerciseLevel.Beginner, "Beginner"), (ExerciseLevel.Intermediate, "Later")];
+    private static IEnumerable<(string Key, string Name)> Topics(string by) => by switch
+    {
+        "skills" => ExerciseGuide.Topics.Select(t => ("skill/" + t.Key, t.Value.Name)),
+        "styles" => ExerciseGuide.Styles.Keys.Select(s => ("style/" + s, s)),
+        _ => ExerciseGuide.Collections.Keys.Select(s => ("collection/" + s, s)),
+    };
 
     /// <summary>A pick shown ("start", "new", "lately"): the ones to start with when nothing else is chosen.</summary>
     [SupplyParameterFromQuery(Name = "show")] public string? Show { get; set; }
@@ -182,7 +198,7 @@
     // The words looked for, when there are any.
     private string? Search => string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
-    private string ListShown => By is "trains" or "levels" ? By : Trains is not null ? "trains" : Level is not null ? "levels" : "types";
+    private string ListShown => By is "trains" or "levels" or "skills" or "styles" or "collections" ? By : Trains is not null ? "trains" : Level is not null ? "levels" : "types";
 
     protected override async Task OnInitializedAsync()
     {
@@ -192,13 +208,13 @@
         _ = Prep.EnsureExercisesAsync();
         done = await Store.GetDoneAsync("exercise", [.. Exercises.All.Where(e => e.Route is not null).Select(e => KindOf(e.Route!))]);
         played = [.. (await Store.GetDoneAsync("piece")).Where(d => d.SetId is { } id && ExercisePieces.Is(id))];
-        var own = (await Routines.RoutinesAsync()).Where(r => r.Own).ToList();
-        focusRoutine = own.FirstOrDefault(r => r.StandardKey == "hanon-focus")?.Revision;
-        Mine(own);
+        var routines = await Routines.RoutinesAsync(includeLessons: true);
+        focusRoutine = routines.FirstOrDefault(r => r.BuiltIn && r.StandardKey == "hanon-focus")?.Revision;
+        Mine(routines.Where(r => r.Own).ToList());
         ready = true;
     }
 
-    private void Mine(IReadOnlyList<RoutineDefinition> own) => mine = [.. own.SelectMany(r => r.Items).Select(i => (i.Recipe.Kind, i.Recipe.TargetId))];
+    private void Mine(IReadOnlyList<RoutineDefinition> own) => mine = [.. own.SelectMany(r => r.Items).Select(i => OwnRoutines.ExerciseOf(i.Recipe)).OfType<Exercise>().Select(OwnRoutines.Of)];
 
     private bool InARoutine(Exercise exercise) => mine.Contains(OwnRoutines.Of(exercise));
 
@@ -228,15 +244,16 @@
     };
 
     // A type's exercises: the drills every drill, wherever its section is; any other its section's.
-    private static IEnumerable<Exercise> InType(string type) => type == "drills" ? Exercises.All.Where(e => e.Kind == ExerciseKind.Drill) : Exercises.All.Where(e => e.Section == type);
+    private static IEnumerable<Exercise> InType(string type) => type == "drills" ? Exercises.All.Where(e => e.Kind == ExerciseKind.Drill)
+        : Exercises.All.Where(e => e.Section == type && e.Id is not ("trill-1-2" or "hanon"));
 
-    private static string LevelKey(ExerciseLevel level) => level switch { ExerciseLevel.Start => "start", ExerciseLevel.Intermediate => "later", _ => "beginner" };
+    private static string LevelKey(int level) => level switch { 1 => "start", 3 => "beginner", 5 => "later", _ => level.ToString(CultureInfo.InvariantCulture) };
 
     private IEnumerable<Exercise> Picked(string pick) => pick switch
     {
         "new" => Exercises.All.Where(e => e.ToPlay && Done(e) is null),
         "lately" => Exercises.All.Select(e => (Exercise: e, Done: Done(e))).Where(x => x.Done is { } d && d.Last >= Today.AddDays(-30)).OrderByDescending(x => x.Done!.Last).Select(x => x.Exercise),
-        _ => Exercises.All.Where(e => e.ToPlay && e.Level == ExerciseLevel.Start),
+        _ => Exercises.All.Where(e => e.ToPlay && ExerciseGuide.Entries[e.Id].Stage == 1),
     };
 
     // What's shown beside the lists: what was searched for, or the type, focus or level chosen, or a pick. A pick or a type keeps
@@ -244,8 +261,8 @@
     private IEnumerable<Exercise> Shown() =>
         Search is { } words ? ByType(Exercises.All.Where(e => Exercises.Matches(e, words)))
         : Type is { } type ? InType(type)
-        : Trains is { } trains ? ByType(Exercises.All.Where(e => ExerciseFocus.Trains(e.Id, trains)))
-        : Level is { } level ? ByType(Exercises.All.Where(e => e.ToPlay && LevelKey(e.Level) == level))
+        : Trains is { } trains ? ByType(Exercises.All.Where(e => ExerciseGuide.Includes(e, trains)))
+        : Level is { } level ? ByType(Exercises.All.Where(e => e.ToPlay && LevelKey(ExerciseGuide.Entries[e.Id].Stage) == level))
         : Show is "lately" ? Picked("lately")
         : Show is "hanon" ? Hanon.All
         : ByType(Picked(Show ?? "start"));
@@ -257,7 +274,8 @@
         Search is { } words ? ($"Found for “{words}”", "in every name and word")
         : Type is { } type && Exercises.Sections.FirstOrDefault(s => s.Key == type) is { } section ? (Short(section), section.About)
         : Trains is { } trains && ExerciseFocus.All.FirstOrDefault(f => f.Key == trains) is { } focus ? (focus.Name, focus.About)
-        : Level is { } level ? (Levels.First(l => LevelKey(l.Level) == level).Name, level == "start" ? "The ones for the first weeks" : level == "later" ? "For when the basics are easy" : "The heart of it")
+        : Trains is { } group && group.Contains('/') ? (Topics(ListShown).FirstOrDefault(t => t.Key == group).Name ?? group.Split('/')[1], "Related practice")
+        : Level is { } level ? (ExerciseGuide.Levels[Enumerable.Range(1, 8).FirstOrDefault(i => LevelKey(i) == level)], "Choose a comfortable starting point")
         : (Show ?? "start") switch
         {
             "new" => ("Not tried yet", "to play, not played yet"),
@@ -273,7 +291,7 @@
         if (exercise.Kind == ExerciseKind.Drill) yield return "Drill";
         if (ExerciseFamilies.Of(exercise.Id) is not null) yield return "Variations";
         if (!exercise.ToPlay) yield return "To read";
-        else if (exercise.Level == ExerciseLevel.Intermediate) yield return "Later";
+        else yield return ExerciseGuide.Levels[ExerciseGuide.Entries[exercise.Id].Stage];
     }
 
     // When an exercise was done: its own attempts, or a drill's under its kind; for one played from its music, the latest of
@@ -287,7 +305,7 @@
     // The address of a list: a pick, a type, a focus or a level, with the left column's listing kept.
     private string Address(string? show = null, string? type = null, string? trains = null, string? level = null, string? by = null)
     {
-        var listed = by ?? (By is "trains" or "levels" ? By : null);
+        var listed = by ?? (By is "trains" or "levels" or "skills" or "styles" or "collections" ? By : null);
         var parts = new[] { show is null or "start" ? null : $"show={show}", type is null ? null : $"type={Uri.EscapeDataString(type)}", trains is null ? null : $"trains={Uri.EscapeDataString(trains)}", level is null ? null : $"level={level}", listed is null or "types" ? null : $"by={listed}" };
         var query = string.Join('&', parts.Where(p => p is not null));
         // Listing by something else keeps what's shown beside it.

@@ -9,6 +9,49 @@ namespace Prima.Core.Tests;
 public class HanonTests
 {
     [Fact]
+    public void Written_openings_match_the_independently_engraved_notes_in_each_hand()
+    {
+        // First attacks from Brigham's MusicXML, by voice (not by the staff on which the noteheads appear).
+        var openings = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "hanon-opening-spelling.txt"));
+        Assert.Equal(Enumerable.Range(1, 60), openings.Select(line => int.Parse(line.Split('|')[0])));
+        foreach (var line in openings)
+        {
+            var fields = line.Split('|');
+            var number = int.Parse(fields[0]);
+            var score = MeiReader.Read(MeiWriter.Write(Hanon.Printed(number)));
+            foreach (var staff in new[] { 1, 2 })
+            {
+                var reference = fields[staff].Split(' ');
+                var opening = score.Bars[0].Voices.Where(v => v.Staff == staff).SelectMany(v => v.Events).ToList();
+                var tones = opening.OfType<Notes>().SelectMany(n => n.Tones).Take(reference.Length).ToList();
+                Assert.Equal(reference, tones.Select(t => t.Written.ToString()));
+                Assert.All(tones, t => Assert.Equal(0, t.Ottava));
+                // Schirmer pp. 43–50 and 69–78 place these low right-hand openings in the bass clef.
+                if (staff == 1 && number is 32 or 33 or 34 or 35 or 36 or 38 or 39 or 42 or 43 or 44 or 47)
+                    Assert.Equal(Clef.Bass, Assert.IsType<ClefChange>(opening[0]).Clef);
+            }
+        }
+    }
+
+    [Fact]
+    public void Scales_keep_printed_octave_signs_and_the_raised_leading_note_of_G_sharp_minor()
+    {
+        var c = Hanon.Music(39, new(0), HandUse.Together);
+        var right = c.Bars.Select(b => b.Voices.First(v => v.Staff == 1).Events).ToList();
+        Assert.Equal(Clef.Bass, Assert.IsType<ClefChange>(right[0][0]).Clef);
+        Assert.Equal(Clef.Treble, Assert.IsType<ClefChange>(right[1][0]).Clef);
+        Assert.All(right.Take(3).SelectMany(v => v.OfType<Notes>()).SelectMany(n => n.Tones), t => Assert.Equal(0, t.Ottava));
+        Assert.All(right[3].OfType<Notes>().SelectMany(n => n.Tones), t => Assert.Equal(1, t.Ottava));
+        foreach (var number in new[] { 39, 53, 56 })
+        {
+            var notes = Hanon.Printed(number).Bars.SelectMany(b => b.Voices).SelectMany(v => v.Events.OfType<Notes>()).SelectMany(n => n.Tones);
+            var doubles = notes.Where(t => Math.Abs(t.Written.Alter) == 2).ToList();
+            Assert.Equal(number == 39 ? 26 : 16, doubles.Count);
+            Assert.All(doubles, t => Assert.Equal((Step.F, 2), (t.Written.Step, t.Written.Alter)));
+        }
+    }
+
+    [Fact]
     public void Every_written_attack_and_printed_repeat_matches_the_independent_playback_map()
     {
         var reference = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "hanon-reference.txt"));

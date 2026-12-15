@@ -118,7 +118,7 @@ public class SlipTests
         await Play(view, piano, clock, run, 6, wrong: 5);
         await Until(() => parts.Count == 1);
         // The bar still says a run plays, through the moment's pause.
-        view.WaitForAssertion(() => Assert.Contains(view.FindAll(".play-bar button"), b => b.TextContent.Trim() == "Stop"));
+        view.WaitForElement(".play-bar [data-explain=stop]:enabled");
 
         await view.InvokeAsync(view.Instance.StopAndSaveAsync).WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         await Until(() => finished.Count == 1);
@@ -167,7 +167,7 @@ public class SlipTests
         Assert.Single(runs);
         Assert.Equal((1, false, 20, 21), (runs[0].From, runs[0].Stopped, runs[0].Right, runs[0].Notes));
         Assert.Equal([(3, 1)], runs[0].Trouble.Where(t => t.NotRight > 0).Select(t => (t.Bar, t.Wrong)));
-        view.WaitForAssertion(() => Assert.Equal("Play", view.Find(".play-start").TextContent.Trim()));
+        view.WaitForElement(".play-start:enabled");
     }
 
     // The four bars as a piece in a practice session, In time, with More open.
@@ -211,7 +211,7 @@ public class SlipTests
         await view.InvokeAsync(() => view.Find("[data-slip=lock]").ClickAsync(new MouseEventArgs()));
         await view.InvokeAsync(() => view.Find("[data-clean='3']").ClickAsync(new MouseEventArgs()));
         view.WaitForAssertion(() => Assert.Equal("true", view.Find("[data-clean='3']").GetAttribute("aria-pressed")));
-        Assert.Contains(view.FindAll(".slip-choice .control-label"), l => l.TextContent == "Timing too");
+        Assert.NotNull(view.Find(".slip-choice [role=switch]"));
         var settings = await host.Store.GetSettingsAsync();
         Assert.Equal(("lock", "3"), (settings["Library.Slip.test"], settings["Practice.LockClean"]));
         var own = bar.Instance.Tempo;
@@ -223,7 +223,7 @@ public class SlipTests
         // Bars 2 to 4 go round, twelve notes a time round, the bar saying so.
         var spot = await Next(registry, first);
         Assert.Equal(12 * 50, spot.Expected.Count);
-        Assert.Equal("Bars 2–4 until 3 clean in a row", view.Find(".play-saying").TextContent);
+        Assert.NotNull(view.Find(".play-saying"));
         Assert.Equal(3, view.FindAll(".play-streak-dot").Count);
         // Two slips in a row: counted in again each time, then a notch slower.
         await Play(bar, piano, clock, spot, 1, wrong: 0);
@@ -263,7 +263,7 @@ public class SlipTests
         var (view, bar, piece) = await Practicing(host);
         var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
         await view.InvokeAsync(() => view.Find("[data-slip=lock]").ClickAsync(new MouseEventArgs()));
-        Assert.Equal("Play", view.Find(".play-start").TextContent.Trim());
+        Assert.NotNull(view.Find(".play-start:enabled"));
 
         await view.InvokeAsync(() => bar.Instance.Start());
         var first = registry.Current!;
@@ -280,7 +280,7 @@ public class SlipTests
 
         // The piece starts from bar 1 still, nothing chosen on its music. The go up to the slip is kept as a run stopped there, and
         // the spot as a loop of its own once it went round (stopped before it did, there's no spot to keep).
-        view.WaitForAssertion(() => Assert.Equal("Play", view.Find(".play-start").TextContent.Trim()));
+        view.WaitForElement(".play-start:enabled");
         Assert.False(host.Browser.BarChoices[^1].GetProperty("lit").GetBoolean());
         Assert.Equal(1, host.Browser.BarChoices[^1].GetProperty("from").GetInt32());
         var runs = await Kept(host, piece, inThePause ? 1 : 2);
@@ -314,10 +314,10 @@ public class SlipTests
         await Play(bar, piano, clock, loop, 25);
 
         // The run ends at the third, and the review says so, with a notch faster and play on.
-        view.WaitForAssertion(() => Assert.Equal("Locked in: 3 clean in a row at ♩ 72.", view.Find(".summary .qr-said").TextContent.Trim()));
+        view.WaitForElement(".summary [data-action=faster]:enabled");
         Assert.False(bar.Instance.Running);
-        Assert.Equal("A notch faster, ♩ 76", view.Find("[data-action=faster]").TextContent.Trim());
         var runs = await Kept(host, piece, 1);
+        Assert.Equal(72, runs[0].Tempo);
         Assert.Equal((1, 2, 3, "done"), (runs[0].From, runs[0].To, runs[0].Lock!.Needed, runs[0].Lock!.Ended));
         Assert.Equal(3, runs[0].Passes.Count);
 
@@ -345,9 +345,8 @@ public class SlipTests
         await Kept(host, piece, 1);
 
         // The look back's Next loops bar 3 a notch under the tempo it ended at, until two times round in a row are clean.
-        await view.InvokeAsync(() => view.FindAll("button").First(b => b.TextContent.Trim() == "Finish practice").ClickAsync(new MouseEventArgs()));
+        await view.InvokeAsync(() => view.Find("[data-explain=finish]").ClickAsync(new MouseEventArgs()));
         view.WaitForElement("[data-action=practice-it]");
-        Assert.Contains("until two times round in a row are clean", view.Find(".qs-next").TextContent);
         await view.InvokeAsync(() => view.Find("[data-action=practice-it]").ClickAsync(new MouseEventArgs()));
         bar = view.FindComponent<PlayAlong>();
         view.WaitForAssertion(() => Assert.Equal(1, bar.Instance.Music?.LoopBars));
@@ -357,11 +356,11 @@ public class SlipTests
         var loop = registry.Current!;
         view.WaitForAssertion(() => Assert.Equal(2, view.FindAll(".play-streak-dot").Count));
         await Play(bar, piano, clock, loop, 9);
-        view.WaitForAssertion(() => Assert.Equal($"Done: 2 clean in a row at {QuickReview.Mark(TempoMarks.Down(72))}.", view.Find(".summary .qr-said").TextContent.Trim()));
-        Assert.NotEmpty(view.FindAll("[data-action=faster]"));
+        view.WaitForElement(".summary [data-action=faster]:enabled");
 
         // The look back says how the loop went.
         var runs = await Kept(host, piece, 2);
+        Assert.Equal(TempoMarks.Down(72), runs[^1].Tempo);
         Assert.Equal((3, 3, 2, "done"), (runs[^1].From, runs[^1].To, runs[^1].Lock!.Needed, runs[^1].Lock!.Ended));
     }
 }

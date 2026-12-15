@@ -1,5 +1,5 @@
 #!/bin/bash
-# Cloud environment setup for the apps: the .NET 10 SDK with its Android workload, and the Android SDK, so a session can build
+# Cloud environment setup for the apps: the .NET SDKs, Android workload and Android SDK, so a session can build
 # and test the phone, tablet and watch apps. Runs as root on Ubuntu 24.04, which already has Java 21, Node, Python and git.
 set -euo pipefail
 
@@ -8,9 +8,10 @@ ANDROID=/opt/android-sdk
 export DOTNET_ROOT=$DOTNET DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 
-# .NET 10 SDK, the newest of the 10.0 line, and the Android workload (MAUI's Android pieces).
+# Prima uses .NET 11. Keep .NET 10 available for the other apps and shared Kit tests.
 curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
 bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$DOTNET"
+bash /tmp/dotnet-install.sh --channel 11.0 --install-dir "$DOTNET"
 "$DOTNET/dotnet" workload install maui-android
 ln -sf "$DOTNET/dotnet" /usr/local/bin/dotnet
 
@@ -23,7 +24,7 @@ unzip -q /tmp/cmdline-tools.zip -d "$ANDROID/cmdline-tools"
 mv "$ANDROID/cmdline-tools/cmdline-tools" "$ANDROID/cmdline-tools/latest"
 sdkmanager="$ANDROID/cmdline-tools/latest/bin/sdkmanager"
 (yes || true) | "$sdkmanager" --sdk_root="$ANDROID" --licenses > /dev/null
-"$sdkmanager" --sdk_root="$ANDROID" "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+"$sdkmanager" --sdk_root="$ANDROID" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
 
 # Every shell in a session finds them, so a plain `dotnet build` works. Login shells read /etc/profile.d, but the shells a
 # Claude Code session runs its commands in don't, and without ANDROID_HOME an Android build stops with "The Android SDK

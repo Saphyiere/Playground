@@ -1,13 +1,16 @@
 @page "/routine/play/{ExecutionId}"
 @implements IAsyncDisposable
 @inject RoutineService Routines
+@inject PrimaStore Store
+@inject Prima.UI.Library.Openings Examples
 @inject AppNavigation Navigation
 @using System.Text.Json
 @using Prima.Core.Routines
+@using Prima.Core.Generation
 @using Prima.UI.Routines
 
 <PageTitle>Routine practice · Prima</PageTitle>
-<PageHead Title="@(session?.Item?.Title is { } title ? RoutineWords.American(title) : "Routine practice")" Kicker="From your piece" Class="full-hide" Back="@(Navigation.PreviousName ?? "Routine")" OnBack="Leave" FullScreen="@(music is not null)" Lamp="true" />
+<PageHead Title="@(session?.Item?.Title is { } title ? RoutineWords.American(title) : "Routine practice")" Kicker="@ActivityLabel" Class="full-hide" Back="@(Navigation.PreviousName ?? "Routine")" OnBack="Leave" FullScreen="@(music is not null)" Lamp="true" />
 
 @* The practice screen every screen with music has: the music, a run's review under it, the play bar, and the foot, with the way to
    the piece it's from on its left and the routine's time, Skip and Next on its right. *@
@@ -16,21 +19,40 @@
 {
     <p class="page-note" role="alert">@problem</p>
 }
+else if (session?.Item is { Kind: "reflect" } task && guide is not null)
+{
+    <section class="settings-section">
+        <h2 class="section-title">@task.Purpose</h2>
+        <p class="exercise-notice">@guide.ListenFor</p>
+        <button type="button" class="mu-btn" aria-expanded="@simple" @onclick="() => simple = !simple">Simplify</button>
+        @if (simple) { <p class="section-note">@guide.Easier</p> }
+    </section>
+}
 else if (music is not null && session?.Item is { } item)
 {
-    <p class="exercise-does full-hide">@RoutineWords.American(item.Purpose)</p>
+    <p class="exercise-does full-hide">@RoutineWords.American(item.Purpose) @if (guide is not null) { <strong>@(" " + (simple ? guide.Easier : guide.ListenFor))</strong> }</p>
     @if (sourceWarning is not null) { <p class="section-note full-hide" role="status">@sourceWarning</p> }
     @if (item.TargetId == "rhythm") { <p class="section-note full-hide">Tap this rhythm on any key. The pitch is not judged.</p> }
     <div class="piece-stage">
-        <div class="piece-frame sheet-frame piece-frame-scroll" data-follow=""><Sheet @ref="sheet" Mei="@(loop ? looped ??= MeiReader.WithRepeat(mei) : mei)" Layout="scroll" Class="piece-sheet" /></div>
+        @if (item.Kind == "echo" && !revealed)
+        {
+            <div class="control-row"><button class="mu-btn" type="button" @onclick="() => revealed = true">Show the phrase</button></div>
+        }
+        <div hidden="@(item.Kind == "echo" && !revealed)" class="piece-frame sheet-frame piece-frame-scroll" data-follow=""><Sheet @ref="sheet" Mei="@(loop ? looped ??= MeiReader.WithRepeat(mei) : mei)" Layout="scroll" Class="piece-sheet" /></div>
     </div>
     @if (outcome is not null)
     {
-        <section class="summary" aria-label="How it went"><PlaySummary Outcome="outcome" StoppedAt="@($"bar {outcome.Bar}")" /></section>
+        <section class="summary" aria-label="How it went">
+            <PlaySummary Outcome="outcome" StoppedAt="@($"bar {outcome.Bar}")" />
+            @if (outcome.FirstLanding(item.TargetId, music.Notes) is { } landed)
+            {
+                <p class="section-note">@(landed ? "Your first landing was clean." : "Your first landing took another try.")</p>
+            }
+        </section>
     }
-    <PlayAlong @ref="player" Name="routine-generated" Music="music" SheetOf="() => sheet" Tempo="tempo" TempoChanged="SetTempo"
-               Ask="@(item.Mode == "time" ? PlayMode.InTime : PlayMode.WaitForMe)" ShowMode="false" RhythmOnly="@(item.TargetId == "rhythm")"
-               StartLabel="Play" OnStarting="Starting" OnPracticeStarting="PracticeStarting" OnFinished="Finished" ShowListen="true" Again="true" ShowLoop="@(item.TargetId != "rhythm")" LoopChanged="Looped" />
+    <PlayAlong @key="(ExecutionId, simple)" @ref="player" Name="routine-generated" Music="music" SheetOf="() => sheet" Tempo="tempo" TempoChanged="SetTempo"
+               Ask="@(item.Mode == "time" && !simple ? PlayMode.InTime : PlayMode.WaitForMe)" ShowMode="false" RhythmOnly="@(item.TargetId == "rhythm")"
+               ShowStart="@(item.Mode is not ("listen" or "self"))" StartLabel="@(outcome is null ? "Play" : "Repeat")" OnStarting="Starting" OnPracticeStarting="PracticeStarting" OnFinished="Finished" ShowListen="@(guide is null)" Again="true" ShowLoop="@(guide is null && item.TargetId != "rhythm")" LoopChanged="Looped" />
 }
 else
 {
@@ -40,6 +62,14 @@ else
 {
     <PlayFoot>
         <What>
+            @if (guide is not null && music is not null)
+            {
+                <div class="control-row">
+                    <button type="button" class="mu-btn" data-action="lesson-listen" disabled="@(player?.Running == true)" @onclick="Hear">@(Examples.Playing == ExecutionId ? "Stop" : "Listen")</button>
+                    <button type="button" class="mu-btn" data-action="lesson-easier" aria-pressed="@simple" disabled="@(player?.Running == true)" @onclick="Simplify">@(simple ? "Original" : "Simplify")</button>
+                    @if (listenProblem is not null) { <span class="control-note">@listenProblem</span> }
+                </div>
+            }
             @if (problem is null && sourcePiece is not null)
             {
                 <a class="mu-btn" data-piano="off" href="@($"library/{Uri.EscapeDataString(sourcePiece)}{(sourceBar is { } bar ? $"?bar={bar}" : "")}")">Return to the piece</a>
@@ -68,6 +98,41 @@ else
     private string? sourceWarning;
     private string? problem;
     private double tempo;
+    private LessonGuide? guide;
+    private bool simple, revealed;
+    private HandUse playedHands;
+
+    private string ActivityLabel
+    {
+        get
+        {
+            if (guide is null) return "From your piece";
+            if (session?.Item?.Mode == "self") return "Self-check";
+            if (music is null) return "Guided practice";
+            var hand = playedHands switch { HandUse.Left => "Left hand", HandUse.Right => "Right hand", _ => "Both hands" };
+            var mode = session?.Item?.Mode switch { "listen" => "Listen", "time" when !simple => "In time", _ => "Wait for me" };
+            return $"{hand} · {mode}";
+        }
+    }
+    private string? listenProblem;
+
+    protected override void OnInitialized() => Examples.Changed += Heard;
+    private void Heard() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task Hear()
+    {
+        if (music is not null && player?.Running != true)
+            listenProblem = await Examples.ToggleAsync(ExecutionId, ExercisePieces.WithTempo(music.Score, tempo));
+    }
+
+    private void Simplify()
+    {
+        if (player?.Running == true) return;
+        Examples.Stop();
+        simple = !simple;
+        tempo = Math.Max(20, session!.Item!.Tempo * (simple ? 0.75 : 1));
+        outcome = null;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -76,27 +141,43 @@ else
         {
             await StopAndSave();
             (music, outcome, sourcePiece, sourceBar, sourceWarning) = (null, null, null, null, null);
+            (simple, revealed, loop, problem, listenProblem, guide, sheet, player) = (false, false, false, null, null, null, null, null);
             session = new RoutineSession(Routines);
-            if (!await session.LoadAsync(ExecutionId) || session.Item?.Kind is not ("generated" or "excerpt"))
+            if (!await session.LoadAsync(ExecutionId) || session.Execution?.Item.Guide is null && session.Item?.Kind is not ("generated" or "excerpt"))
             {
                 problem = session.Problem ?? "This activity opens in another practice screen. Return to the routine and choose it again.";
                 return;
             }
             (mei, looped) = (session.Execution!.Item.Mei, null);
+            guide = session.Execution.Item.Guide;
+            if (session.Item!.Kind == "reflect") return;
+            if (mei.Length == 0)
+            {
+                problem = $"The score is unavailable. {guide?.Easier} Continue when ready or skip this step.";
+                return;
+            }
             var score = MeiReader.Read(mei);
             music = new PlayMusic(score, score.Expected());
-            tempo = session.Item.Tempo;
-            var source = (await Routines.GetDefinitionAsync(session.Execution.Revision))?.Source;
-            sourcePiece = source?.PieceId;
-            sourceBar = session.Item.FirstBar;
-            if (source is not null)
+            playedHands = session.Item.Kind is "reading" or "echo" ? music.Notes.Select(n => n.Staff).Distinct().ToArray() switch
             {
-                if (sourceBar is null && session.Item.SourceEventIds.Count > 0)
+                [1] => HandUse.Right,
+                [2] => HandUse.Left,
+                _ => HandUse.Together,
+            } : session.Item.Hands;
+            tempo = session.Item.Tempo;
+            if (guide is not null && session.Item.Kind is not ("excerpt" or "generated")) return;
+            // Personal activities can come from different pieces. A planned routine can share one source.
+            var source = guide is null ? (await Routines.GetDefinitionAsync(session.Execution.Revision))?.Source : null;
+            sourcePiece = guide?.PieceId ?? source?.PieceId;
+            sourceBar = session.Item.FirstBar;
+            if (sourcePiece is not null)
+            {
+                if (sourceBar is null && source is not null && session.Item.SourceEventIds.Count > 0)
                     sourceBar = RoutineCompiler.SourceEvents(MeiReader.Read(source.Mei)).FirstOrDefault(e => e.Id == session.Item.SourceEventIds[0])?.Bar;
                 try
                 {
-                    var current = await Routines.PrepareSourceAsync(source.PieceId, true);
-                    if (current.Revision != source.Revision)
+                    var current = await Routines.PrepareSourceAsync(sourcePiece, true);
+                    if (current.Revision != (session.Execution.Item.SourceRevision ?? source?.Revision))
                     {
                         sourceWarning = "The library piece has changed. This exercise uses your accepted edition; returning opens the updated piece.";
                         sourceBar = null;
@@ -113,32 +194,44 @@ else
         catch (Exception error) { problem = error.Message; }
     }
 
-    private void Starting() => outcome = null;
+    private void Starting()
+    {
+        if (guide is not null) Examples.Stop();
+        outcome = null;
+    }
     private void Looped(bool on) => loop = on;
     private void PracticeStarting() => session!.Start();
     private void SetTempo(double value) => tempo = Math.Clamp(value, 20, 160);
 
     private async Task Finished(PlayOutcome how)
     {
+        if (how is { InTime: null, Wait: null or { Notes: 0 } }) return;
         outcome = how;
-        if (how is { InTime: null, Wait: null or { Notes: 0 } }) { await session!.PauseAsync(); return; }
+        revealed = true;
         var item = session!.Item!;
-        var (right, notes, clean) = how.InTime is { } timed ? (timed.Right, timed.Expected, timed.Clean) : (how.Wait!.RightFirstTime, how.Wait.Notes, how.Wait.WrongKeys == 0 && how.Wait.Apart == 0 && how.Wait.Finished);
-        object measures = how.InTime is { } result
-            ? new { inTime = result.InTimeAccuracy, right = result.Right, wrong = result.Wrong, missed = result.Missed, extra = result.Extra, holds = result.HoldsJudged, letGoEarly = result.LetGoEarly, stopped = how.Stopped }
-            : new { rightFirstTime = how.Wait!.RightFirstTime, notes = how.Wait.Notes, wrongKeys = how.Wait.WrongKeys, apart = how.Wait.Apart, seconds = how.Wait.Seconds, stopped = how.Stopped };
+        var (right, notes, clean) = KeptRun.Figures(how);
         // The keys kept with it: those played, or round a loop its last pass's, not half an hour's.
-        var keysKept = how.Loop is null ? how.Played : how.Judged;
-        var origin = keysKept.Count == 0 ? 0 : keysKept[0].OnNs;
-        var played = JsonSerializer.Serialize(keysKept.Select(p => new[] { p.Midi, (p.OnNs - origin) / 1e6 }));
-        var settings = JsonSerializer.Serialize(new { hands = item.Hands.ToString(), item.Fifths, item.Minor, sourceRevision = session.Execution!.Item.SourceRevision, template = item.TargetId });
-        var attempt = new AttemptRecord(0, DateTimeOffset.Now, session.Day, "routine-generated", how.Mode == PlayMode.InTime ? "in time" : "wait", item.Id, null,
-            how.Mode == PlayMode.InTime ? tempo : null, null, settings, played, null, JsonSerializer.Serialize(measures), notes == 0 ? null : right / (double)notes, clean && how.TimesThrough > 0, null);
-        try { await session.RecordAsync(attempt, how.TimesThrough); }
+        var played = KeptRun.Keys(how.Loop is null ? how : how with { Played = how.Judged });
+        try
+        {
+            var revision = await Store.KeepRunScoreAsync(mei);
+            var hands = playedHands switch { HandUse.Right => "right", HandUse.Left => "left", _ => "both" };
+            var measures = KeptRun.Measures(how, music!.Score.Bars[0].Number, hands, null, false,
+                music.Notes.ToDictionary(n => n.Id, n => n.Bar), scoreRevision: revision, activityTitle: item.Title);
+            var settings = JsonSerializer.Serialize(new { hands = playedHands.ToString(), music.Score.Key.Fifths, music.Score.Key.Minor, sourceRevision = session.Execution!.Item.SourceRevision, template = item.TargetId,
+                variation = guide?.Variation, form = guide?.Form, octaves = guide?.Octaves, perBeat = guide?.PerBeat, item.FirstBar, item.LastBar, simplified = simple });
+            var attempt = new AttemptRecord(0, DateTimeOffset.Now, session.Day, "routine-generated", how.Mode == PlayMode.InTime ? "in time" : "wait", item.Id, null,
+                how.Mode == PlayMode.InTime ? tempo : null, null, settings, played, null, measures, notes == 0 ? null : right / (double)notes, clean && how.TimesThrough > 0, null);
+            await session.RecordAsync(attempt, how.TimesThrough);
+        }
         catch (Exception error) { problem = error.Message; }
     }
 
-    private Task StopAndSave() => player?.StopAndSaveAsync() ?? Task.CompletedTask;
+    private Task StopAndSave()
+    {
+        if (Examples.Playing == ExecutionId) Examples.Stop();
+        return player?.StopAndSaveAsync() ?? Task.CompletedTask;
+    }
 
     // The way back: to the routine it was opened from, by its name.
     private async Task Leave()
@@ -149,6 +242,7 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        Examples.Changed -= Heard;
         await StopAndSave();
         if (session is not null) await session.PauseAsync();
     }

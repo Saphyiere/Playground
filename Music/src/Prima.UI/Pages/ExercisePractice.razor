@@ -20,25 +20,35 @@ else
     // What comes after this one in its section. In a routine, the routine's keys in the foot have its next.
     var next = routineSession?.IsRoutine == true || Place is not null ? null : exercise.HanonNumber is int n ? Hanon.All.ElementAtOrDefault(n)
         : Exercises.All.SkipWhile(e => e.Id != Id).Skip(1).FirstOrDefault(e => e.Section == exercise.Section && e.HanonNumber is null);
-    var section = Place is not null ? Book ? "Complete Hanon" : "Hanon Through the Keys" : Exercises.Sections.First(s => s.Key == exercise.Section).Name;
+    var section = routineSession?.Rcm is { } study ? $"RCM {study.Activity.LevelName} · {study.Activity.Name}"
+        : Place is not null ? Book ? "Complete Hanon" : "Hanon Through the Keys" : Exercises.Sections.First(s => s.Key == exercise.Section).Name;
 
     // Its words: what you do in a line, how, what to notice (why, for a way to practice), what it trains and the lesson its idea is
     // from, and the key that puts it in one of your routines. One that's played has them in About (practice mode's, with what
     // it says of the piece); one that isn't is its words, with what's been done of it and the next in its section at their end.
     RenderFragment words = @<text>
-        @if (played)
+        @if (routineSession?.Rcm is { } practiceTurn)
         {
-            <p class="exercise-does">@exercise.Does</p>
+            <p class="exercise-does">@practiceTurn.Activity.Focus</p>
+            <p class="exercise-notice">Start at a comfortable tempo and aim for a steady beat. Play the full pattern with the selected hand or hands to advance the rotation.</p>
         }
-        <h2 class="section-title">How to play</h2>
-        <ol class="exercise-steps">
-            @foreach (var step in exercise.How)
+        else
+        {
+            @if (played)
             {
-                <li>@step</li>
+                <p class="exercise-does">@exercise.Does</p>
             }
-        </ol>
-        <h2 class="section-title">@(exercise.Kind == ExerciseKind.Way ? "Purpose" : "What to notice")</h2>
-        <p class="exercise-notice">@exercise.Notice</p>
+            <h2 class="section-title">How to play</h2>
+            <ol class="exercise-steps">
+                @foreach (var step in exercise.How)
+                {
+                    <li>@step</li>
+                }
+            </ol>
+            <h2 class="section-title">@(exercise.Kind == ExerciseKind.Way ? "Purpose" : "What to notice")</h2>
+            <p class="exercise-notice">@exercise.Notice</p>
+            <ExerciseAdvice Id="@exercise.Id" />
+        }
         @if (ExerciseFocus.Of(exercise.Id) is { Count: > 0 } trains)
         {
             <p class="control-note exercise-trains">Trains @string.Join(", ", trains.Select(f => f.Name.ToLowerInvariant())).</p>
@@ -206,10 +216,10 @@ else
             }
             <RoutineBar Session="routineSession" BeforeLeaving="StopRoutine" />
         </text>;
-        RenderFragment? asks = routineSession?.Rcm is { } rcm ? @<span class="rcm-asks">@rcm.Played. @rcm.Activity.Asks@(rcm.Activity.Differs is { } differs ? $" {differs}" : "")</span> : null;
+        RenderFragment? asks = routineSession?.Rcm is { } rcm ? @<span class="rcm-asks">@(hands == rcm.Hands ? rcm.Played : $"Rotation paused. Return to {rcm.Played}.") · RCM reference ♩ @rcm.Activity.Rcm @rcm.Activity.Note</span> : null;
 
         <div class="exercise exercise-played">
-            <Piece @key="pieceId" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" HostKicker="@section" BackName="Exercises" BackRoute="exercises"
+            <Piece @key="(pieceId, ExecutionId)" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" HostKicker="@section" BackName="Exercises" BackRoute="exercises"
                    FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" Over="@(changing && choosing ? change : null)" AboutHost="words" Note="asks" HostKey="hostKey"
                    OpensInPractice="true" Sessions="@(routineSession?.IsRoutine != true && Place is null)" KeepRun="@(routineSession?.Execution is not null ? KeepInRoutine : null)"
                    OnRun="Ran" OnRunStarting="PracticeStarting" PlayingChanged="p => playing = p" Ask="asked" Again="@(routineSession?.IsRoutine == true)"
@@ -327,8 +337,12 @@ else
         // An activity of one of Claude's routines is the one key, hands, tempo and mode it was planned in.
         if (routineSession.Item is { } requested)
             (key, through, asked, askHands, askTempo) = (new Key(requested.Fifths, requested.Minor), false, requested.Mode == "wait" ? PlayMode.WaitForMe : PlayMode.InTime, requested.Hands, requested.Tempo);
-        // One of RCM's technique: the key and hands its day brings, at RCM's tempo in this music's beat.
-        if (routineSession.Rcm is { } rcm) (key, askHands, askTempo) = (rcm.Key, rcm.Hands, rcm.Activity.Tempo);
+        // RCM choices are made in the routine itself and use their own notation and learning tempo.
+        if (routineSession.Rcm is { } rcm)
+        {
+            (key, askHands, askTempo, asked) = (rcm.Key, rcm.Hands, rcm.Activity.Tempo, PlayMode.InTime);
+            (family, variant, keys) = (null, null, [key]);
+        }
         pieceId = ExercisePieces.IdOf(exercise);
         // Its piece as it's kept in the Library, should the Library not have it yet: its own file gives the rest when it's stored.
         hostPiece = ExercisePieces.Find(pieceId!) is { } written
@@ -359,9 +373,10 @@ else
     // Key, which is its own key.
     private void Build()
     {
-        var score = through ? Exercises.Through(exercise!, key, HandUse.Together, Written, keys) : Written(key, HandUse.Together);
-        mei = MeiWriter.Write(ExercisePieces.WithTempo(score, exercise!.Tempo), exercise.Tempo);
-        hostKey = new HostKeys(keys, key, keys[0], exercise.KeyName, Choose);
+        var score = routineSession?.Rcm?.Music() ?? (through ? Exercises.Through(exercise!, key, HandUse.Together, Written, keys) : Written(key, HandUse.Together));
+        var tempo = routineSession?.Rcm?.Activity.Tempo ?? exercise!.Tempo;
+        mei = MeiWriter.Write(ExercisePieces.WithTempo(score, tempo), tempo);
+        hostKey = new HostKeys(keys, key, keys[0], exercise!.KeyName, Choose);
     }
 
     // What's kept of how it was last played: an activity of one of Claude's routines, played as its recipe says, leaves that as it
@@ -480,7 +495,9 @@ else
         if (how.Loop is not null) chosen["passes"] = how.Passes.Count;
         var inTime = how.Mode == PlayMode.InTime;
         var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, "exercise", inTime ? "in time" : "wait", Id, null, inTime ? practice.TempoNow : null, null, JsonSerializer.Serialize(chosen), played, null, JsonSerializer.Serialize(measures), notes == 0 ? null : right / (double)notes, clean && how.TimesThrough > 0, null);
-        await routineSession.RecordAsync(attempt, how.TimesThrough);
+        var fullPattern = routineSession.Rcm is not { } rcm || practice.HandsNow == rcm.Hands && how.Loop is null &&
+            practice.MusicNow?.FromTick == 0 && how.Played.Count > 0;
+        await routineSession.RecordAsync(attempt, how.TimesThrough, fullPattern);
     }
 
     // One with nothing for Prima to follow is done when you say so; in a routine, as a run of its activity.

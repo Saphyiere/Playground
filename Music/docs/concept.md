@@ -746,9 +746,9 @@ keeps its star, and shows again when it's put back.
 
 ### Routines
 
-Your routines and Claude's, kept to come back to as the Repertoire keeps pieces, so several can go at once (one for a piece, one
-for technique, one to warm up). **New routine** in its head makes one of yours: named, then filled from the exercises (Exercises
-has the key too); **Ask Claude for one** asks Claude for one. Tabs show Everything, Yours or From Claude, each with how many.
+Keep separate routines for a piece, technique and warming up. **New routine** creates a personal routine. Add activities
+on its page or from Exercises. The tabs show Everything, Built-in, Yours and From Claude. Filter the built-in lessons by
+collection and playing level.
 
 - **Starred**, on top as cards, three at most (a fourth star waits for one to come off): whose it is, how many exercises and its
   minutes, and On Today on the one Today follows; its name; its exercises' shapes in a row, as on their cards (six, and how many
@@ -768,46 +768,33 @@ A routine opens on its own page (the one Today follows at routine, any of them a
 tracks, each with its shape, its name, how it's played, how it's going there (faster, "66 → 76" from its first run In time in
 the routine to its latest; or its clean runs; or New) and its minutes, and each opening its activity. Beside them, **How it's
 going**: the four weeks' lamps, the days and the last, this week's minutes, the clean runs of the four weeks, how many of its
-activities got faster and since when, what's next, and **On Today**, which makes it the routine Today follows, or gives Today
+activities got faster and since when, what's next, and **Use as daily routine**, which makes it the routine Today follows, or gives Today
 back its standard plan. In its head, the star and **Start**; for one of yours, **Edit**: its name, each activity a minute more
 or less, moved up or down, or taken out, and **Remove this routine…**, which asks first (its days go; the runs played in it
 stay, as runs of their exercises); with **Add exercises** under the tracks, to the catalogue, where a card's **+** puts one in.
-One of Claude's is kept as it was accepted, with its summary over the tracks; **Make it yours** copies it as one of yours to
+One of Claude's is kept as it was accepted, with its summary over the tracks; **Make an editable copy** saves it as one of yours to
 change, and its suggested adjustments, from your results, are looked over and make a routine of their own, as before.
 
-In a routine of yours an exercise or a drill is just itself, played as you last left it, and what's changed playing it (the
-key, the hands, a variation, the tempo, Loop, a drill's step) is kept as it would be anywhere: the routine is the practice, and
-each exercise remembers its own. Its track says how it's played now ("C major · right hand · ♩ 76", "Step 2 of 4"). In one of
-Claude's, an activity is played as its recipe says (a key, hands, a mode, a tempo, a step), and what's yours is left as it was.
-Either way the routine's keys at its foot's right (the activity's place in the routine and its minutes counting down, how it
-felt in one of Claude's, **Skip** and **Next**) go on to the next activity not done, then back to the routine's page, and its
-head's way back goes to the routine; a routine not on Today keeps its own day's progress, so it can be practiced any day without Today changing.
-The exercises once kept as My routine, a list with nothing else to it, are now a routine of yours by that name.
+A standalone exercise added from the catalogue to a personal routine uses your last settings. Guided activities, including
+those in personal copies, use the lesson's own settings. Review the objective and prerequisites, then start anywhere. Listen
+to the model, repeat a passage, simplify, skip or continue. Finish returns to the overview. The original **My routine**
+list remains a personal routine.
 
-Prima comes with twelve routines of yours, put in the first time it starts ([routines.md](routines.md) has the research behind
-them): Beginner daily, Intermediate daily and Advanced daily; Quick warm-up, Concert warm-up and Short concert warm-up; Reading
-focus, Even scales and arpeggios, Two hands, two jobs, Chords and jumps, and Touch and pedal; and Light day. Each has its line
-on what it's for over its tracks, saying what follows it (Sight-read, your pieces) where that matters. They're yours like any
-other: changed, they stay changed; taken away, they stay away; and one a later Prima adds is put in once. Starting over puts
-them in again.
+**Routines → Built-in** has seven daily practice budgets from eight to forty minutes, preparation, reading and technique
+lessons, Hanon, classical studies and contemporary music. A lesson can include new reading, a phrase to echo, an exercise
+variation, a passage from the Library, a self-check or a rest. The saved activity keeps its music and settings. A stopped
+run keeps the notes actually played and stays out of completed-performance comparisons. You decide whether you can apply
+the skill in music. The separate Complete Hanon bookmark remembers your place in the book.
 
-**RCM technique**, beside New routine, makes RCM's technique for a level a routine of yours: Preparatory A, Preparatory B or
-Level 1 to 4, as The Royal Conservatory's Piano Syllabus, 2022 Edition asks it (pages 9 to 38), named "RCM Level 1 technique"
-with its line on what it is over its tracks; asked for again, the one made before opens. Its activities are the catalogue's
-own: the Scales and Arpeggios drills, and the exercises for pentascales (The pattern, then its chord; Five fingers, detached),
-contrary motion, the chromatic scale, the triad sequence (One shape up the scale) and tonic triads broken and solid (through
-the inversions). Each plays as RCM asks it, as one of Claude's activities plays its recipe: RCM's keys come round a key a day,
-and where RCM asks for hands separately, each hand on a day of its own (Level 1's nine scales, two hands each, come round in
-eighteen days), so a day holds two or three minutes of each, about ten in all. Its track says how it's played that day ("Today:
-A minor, natural, right hand · RCM ♩ 69 in eighths"). RCM's minimum tempo is the target. A drill writes RCM's notes (its scales
-in eighths, two octaves from Level 1) and shows RCM's tempo beside its own target, finding your own speed first in Wait for me
-and building towards RCM's as it does anywhere, its tempo kept by the item in eighths apart from the drill's own; each valid
-run says how it stood against RCM's. An exercise keeps its own notes, so it starts at RCM's tempo in its beat at the same notes
-a minute (RCM's triplets at ♩ 50 are its quarters at ♩ 150), and says so over the music, with where Prima's differs from RCM's
-(one octave where RCM asks two; the left hand playing the chords' roots). Not in Prima yet: the formula pattern (Levels 2 to 4)
-and Preparatory A's triad sequence broken. Prima isn't affiliated with RCM. What's changed playing them (the key, the hands,
-the tempo of an exercise) isn't kept as yours, as with Claude's; the routine itself is yours, to rename, time, reorder, add to
-or take away.
+**Make an editable copy** keeps your changes separate from future lesson updates. On upgrade, edited older routines stay
+in Yours. Untouched defaults move to the corresponding built-in, with stars and Today selection carried over. Removed defaults
+stay removed. A session already underway keeps its edition.
+
+**RCM technique** creates a personal routine for Preparatory A or B or Levels 1–4. Each activity advances through its keys
+and hands after a full practice pass. You can repeat the previous pattern or choose a different one. The written rhythmic
+grouping, learning tempo and target tempo are separate. The selections include the preparatory endings, contrary motion,
+formula patterns from Level 2 and two-octave triads from Level 3. These are technical preparation for the 2022 syllabus.
+Other exam requirements are outside the routines. Prima is independent of RCM.
 
 The Routines key in the rail is lit on every routine screen: this one, a routine's page, asking for one, a request and an
 activity, an exercise or a drill opened from a routine among them (Exercises is lit when they're opened from there). Routines
@@ -1314,25 +1301,19 @@ goes under an octave line, and a held key under moving ones is a second line on 
 are from the lesson, each linked from its page; the names, the words and the notes are Prima's
 (`exercises/the_ten_daily_exercises.md` says what the lesson shows and where Prima's differ). Octaves, double notes and
 held fingers are the kind of work `exercises.md` found hands get overworked by, so their words say to keep them quiet and
-short, and the scale in octaves is marked Later.
+short. Specialist studies are available for deliberate selection.
 
-Each exercise to play also has a **focus**, one to three of thirteen: reading (the reading drills'), finger strength, finger
-independence, evenness, the thumb, arm and wrist, rotation, double notes, chords and landing, touch, loud and soft, hands
-together, pedal. A section
-says what the notes are; a focus says what playing them is for, across the sections.
+Browse by **Types**, **Skills**, **Levels**, **Styles** or **Collections**. Each exercise can train several skills, such as
+crossings and articulation. First contact, Early beginner, Established beginner, Early intermediate, Intermediate, Late
+intermediate and Advanced describe technique readiness independent of reading levels, Library difficulty and examination
+grades. Choose a different starting level for each skill as needed. Setup and comfort notes are available separately.
 
-The catalogue is laid out as the Library is. Down the left: three picks of the ones to play, **Start here** (the first weeks', which the tab opens on), **Not tried yet** and **Played lately** (the last
-month's, the latest first); then the catalogue itself, listed by **Types**, **Trains** or **Levels** as the Library lists by
-composers, kinds or levels. Types are the Drills first, then the sections to play by short names (Arm and wrist, Five
-fingers, Scales, Broken chords, Chords, Jumps, Thumb under, Trills, Double notes, Two hands, Touch, Pedal), and under **To
-read** the three with nothing to play (Sitting, Warm-ups, Ways to practice); Trains lists the focuses, Reading first; Levels
-are First weeks, Beginner and Later. What's chosen shows beside the lists as **cards** under its name and a line on it: a
-type's in its own order, the rest by type, a family among its type's others. A card has the exercise's **shape**, its name,
-its tags (Drill, Variations for a family, To read, and Later for when the basics are easy) and when it was last done (Today,
+**Start here** opens the first stage. **Not tried yet** and **Played lately** use practice history. A card shows its shape,
+name, tags and when it was last done (Today,
 a date, or Not tried). Its **+**, over the corner of its shape, puts it in one of your routines: a menu of them, each ticked
 while it's in it (a tap puts it in at the end, or takes it out), and **New routine…** to make one with it in; the + is lit
 while it's in one. Any exercise to play, any done away from the keys and the drills whose screens keep a routine's time can be
-in one (all but Endless notes and Listen and play back); a way to practice is to read. The shape is how the notes move, drawn small, so what an exercise is shows before a word is
+in one (all but Endless notes); a way to practice is to read. The shape is how the notes move, drawn small, so what an exercise is shows before a word is
 read: each note a bar at its pitch and time, the right hand's in the look's accent and the left's in ink, with a faint line
 at each C. It's the exercise's own opening in C, in its first hands, two bars (four where two hold few notes): a scale is a
 ramp, a trill a zigzag, a chord a stack, a jump two blocks far apart. A drill's, new every time, is what a set of it is like;
@@ -1507,8 +1488,8 @@ Everything lives in one SQLite file on the tablet, with the music imported and w
 
 ## How it's built
 
-Like the workout app: .NET 10 MAUI Blazor, with the logic in a plain library tested with xUnit. [plan.md](plan.md) has the
-details.
+Prima uses .NET 11 MAUI Blazor Hybrid. The music and practice logic lives in a separate library tested with xUnit.
+See [plan.md](plan.md) for the project layout.
 
 - **Core**: the music model, the passage generator, the note-review schedule, scoring (matching played notes to the score,
   timing, evenness), levels and progress. No UI, all tested.

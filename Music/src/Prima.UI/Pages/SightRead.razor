@@ -17,7 +17,11 @@
 <div class="reading @(stage == Stage.Choose ? "" : "reading-on practice-page")">
     <PageHead Title="@(passage?.Description ?? (Spot == 1 ? "One spot" : "Sight-read"))" Kicker="@Kicker()" Class="full-hide" FullScreen="@(stage != Stage.Choose && passage is not null)" Lamp="true" />
 
-    @if (stage == Stage.Choose && Spot == 1)
+    @if (!initialized)
+    {
+        <p class="page-note busy-line" role="status"><Busy />Opening today's reading</p>
+    }
+    else if (stage == Stage.Choose && Spot == 1)
     {
         <section class="mu-screen reading-start" aria-label="One spot">
             <div class="mu-screen-head"><span>Bar practice</span><span>@(spotFrom is null ? "" : $"Bar {spotBar}")</span></div>
@@ -208,6 +212,7 @@
     [SupplyParameterFromQuery(Name = "spot")] public int? Spot { get; set; }
 
     private Stage stage = Stage.Choose;
+    private bool initialized;
     // The reading track: level 1's start on a new Prima, until it's kept.
     private ReadingState reading = ReadingState.Start;
     private Passage? passage;
@@ -235,6 +240,7 @@
     private bool repeat;
     private readonly List<double> findResults = [];
     private int passagesToday;
+    private int timedToday;
     private Key? lastKey;
     private Key? avoidKey;
     private string? tapped;
@@ -257,10 +263,12 @@
     protected override async Task OnInitializedAsync()
     {
         reading = await Store.GetTrackAsync<ReadingState>("reading") ?? ReadingState.Start;
-        var todays = (await Store.GetAttemptsAsync(Today, "passage")).Where(a => a.Day == Today).ToList();
+        var todays = (await Store.GetAttemptsAsync(Today, "passage", "passage-wait")).Where(a => a.Day == Today).ToList();
         (passagesToday, lastKey) = (todays.Count, DayPassages.KeyOf(todays.LastOrDefault()));
+        timedToday = todays.Count(a => a.Kind == "passage");
         chosen = variant = Enum.TryParse<Variant>(VariantQuery, true, out var v) ? v : null;
         if (Spot == 1) await FindSpot(todays);
+        initialized = true;
     }
 
     private void Show(ReadyPassage next)
@@ -414,8 +422,6 @@
         {
             stage = Stage.Run;
             runStarted = DateTime.Now;
-            // Drawn now: the look's end calls this from its timer, not from a tap.
-            StateHasChanged();
         }
     }
 
@@ -429,10 +435,28 @@
     {
         if (passage is null) return;
 
+        if (how is { InTime: null, Wait: null or { Notes: 0 } })
+        {
+            // Stop during the count-in: keep the music and wait for a deliberate restart.
+            (stage, lookRanOut, lookStarted) = (Stage.Look, true, DateTime.Now);
+            return;
+        }
+
         stage = Stage.Summary;
         if (how.Mode == PlayMode.WaitForMe)
         {
             waited = how;
+            // A fresh passage is used up, even at your own pace. Keep it out of the timed track and Find my level.
+            if (!repeat && !finding && spotPart == 0 && !how.Stopped && how.Wait is { Finished: true } done)
+            {
+                var key = new { fifths = passage.Score.Key.Fifths, minor = passage.Score.Key.Minor };
+                var settings = System.Text.Json.JsonSerializer.Serialize(new { key, excerpt = ready?.Excerpt?.Id });
+                var measures = System.Text.Json.JsonSerializer.Serialize(new { rightFirstTime = done.RightFirstTime, notes = done.Notes, wrongKeys = done.WrongKeys, apart = done.Apart });
+                await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, Today, "passage-wait", "wait", null, passage.Spec.Level, null,
+                    (long)passage.Seed, settings, "[]", null, measures, done.RightFirstTime / (double)done.Notes, done.WrongKeys == 0 && done.Apart == 0, null));
+                passagesToday++;
+                if (ready?.Excerpt is { } read) await Store.MarkExcerptReadAsync(read.Id, Today);
+            }
             await Store.AddMinutesAsync(Today, (DateTime.Now - lookStarted).TotalMinutes);
             return;
         }
@@ -542,7 +566,8 @@
         }
         else if (variant is null) reading = Reading.After(reading, result.InTimeAccuracy, result.KeptGoing).State;
         await Store.SaveTrackAsync("reading", reading);
-        if (passagesToday >= 4) await Store.MarkStepAsync(Today, StepKind.SightReading);
+        timedToday++;
+        if (timedToday >= 2) await Store.MarkStepAsync(Today, StepKind.SightReading, timedPassages: timedToday);
     }
 
     private void Again()
@@ -622,7 +647,12 @@
             if (stage == Stage.Look && !lookRanOut && LookSeconds is { } limit && LookedSeconds >= limit)
             {
                 lookRanOut = true;
-                _ = InvokeAsync(Run);
+                // Only the timer needs an explicit render. The play bar starts through an EventCallback.
+                _ = InvokeAsync(async () =>
+                {
+                    await Run();
+                    if (stage == Stage.Run) StateHasChanged();
+                });
             }
             else if (stage is Stage.Look or Stage.Hear) _ = InvokeAsync(StateHasChanged);
         }, null, 250, 250);

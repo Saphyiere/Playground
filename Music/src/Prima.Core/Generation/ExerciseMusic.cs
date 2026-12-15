@@ -173,10 +173,10 @@ public static class ExerciseMusic
         Lay(key, Four, Line(key, 4, [.. UpAndBack, 0], [.. RightFive, 1], Q, W), Line(key, 3, [0, -1, -2, -3, -4, -3, -2, -1, 0], [.. RightFive, 1], Q, W));
 
     /// <summary>The pattern long–short: a dotted eighth and a sixteenth to each beat, twice through, and the tonic held.</summary>
-    public static Score LongShort(Key key, HandUse hands)
+    public static Score LongShort(Key key, HandUse hands, bool shortFirst = false)
     {
         List<Stroke> Hand(int octave, int[] fingers, int last) =>
-            [.. Enumerable.Range(0, 16).Select(i => Note(key.Degree(UpAndBack[i % 8], octave), fingers[i % 8], i % 2 == 0 ? E + S : S)), Note(key.Degree(0, octave), last, W)];
+            [.. Enumerable.Range(0, 16).Select(i => Note(key.Degree(UpAndBack[i % 8], octave), fingers[i % 8], (i % 2 == 0) != shortFirst ? E + S : S)), Note(key.Degree(0, octave), last, W)];
         var (r, l) = Chosen(hands, Hand(4, RightFive, 1), Hand(3, LeftFive, 5));
         return Lay(key, Four, r, l);
     }
@@ -214,14 +214,19 @@ public static class ExerciseMusic
     /// A scale in contrary motion over an octave, in eighths: the right hand up and back, the left down and back, an octave apart.
     /// A major key's scale, or a minor key's harmonic one, its seventh raised, each hand with the scale's own fingering.
     /// </summary>
-    public static Score ContraryScale(Key key, HandUse hands)
+    public static Score ContraryScale(Key key, HandUse hands) => ContraryScale(key, hands, 1);
+
+    public static Score ContraryScale(Key key, HandUse hands, int octaves)
     {
         var (rightUp, leftUp) = Technique.Fingers(key);
-        // Going down from its tonic, the left hand takes its fingering backwards.
-        var steps = Enumerable.Range(0, 8).Concat(Enumerable.Range(0, 7).Reverse()).ToList();
-        var right = steps.Select((d, i) => Note(InChord(key, d, 4), rightUp[d], i == steps.Count - 1 ? Q : E)).ToList();
-        var left = steps.Select((d, i) => Note(InChord(key, -d, 3), leftUp[7 - d], i == steps.Count - 1 ? Q : E)).ToList();
-        return Lay(key, Four, right, left);
+        // Use the end finger only on the outer turn, crossing at any intermediate tonic.
+        var end = 7 * octaves;
+        var steps = Enumerable.Range(0, end + 1).Concat(Enumerable.Range(0, end).Reverse()).ToList();
+        int FingerIndex(int d) => d == end ? 7 : d % 7;
+        var right = steps.Select((d, i) => Note(InChord(key, d, 4), rightUp[FingerIndex(d)], i == steps.Count - 1 ? Q : E)).ToList();
+        var left = steps.Select((d, i) => Note(InChord(key, -d, 3), leftUp[7 - FingerIndex(d)], i == steps.Count - 1 ? Q : E)).ToList();
+        var (r, l) = Chosen(hands, right, left);
+        return Lay(key, Four, r, l);
     }
 
     /// <summary>

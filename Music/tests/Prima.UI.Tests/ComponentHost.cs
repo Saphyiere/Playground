@@ -70,7 +70,7 @@ internal sealed class ComponentHost : IAsyncDisposable
         Store = Context.Services.GetRequiredService<PrimaStore>();
         // A test starts without the routines that come with Prima, as if they'd been put in and taken away; StandardRoutineTests
         // puts them in.
-        Store.SaveTrackAsync(Prima.UI.Routines.RoutineService.StandardTrack, Prima.Core.Routines.StandardRoutines.All.Select(r => r.Key).ToList()).GetAwaiter().GetResult();
+        Store.SaveTrackAsync(Prima.UI.Routines.RoutineService.StandardTrack, Prima.UI.Routines.Lessons.All.Select(r => r.StandardKey!).ToList()).GetAwaiter().GetResult();
         Jobs = Context.Services.GetRequiredService<ConversionJobs>();
         ConversionHost.Run = Jobs.RunAsync;
     }
@@ -183,8 +183,16 @@ internal sealed class SystemBars : ISystemBars
     public void Show(bool shown) => Shown.Add(shown);
 }
 
-internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
+internal abstract class BrowserStub
 {
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
+    public abstract ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args);
+}
+
+internal sealed class BrowserCalls : BrowserStub, IJSRuntime, IJSObjectReference
+{
+    public bool FailNextLook { get; set; }
+    public List<(string Look, string Accent)> AppliedLooks { get; } = [];
     public List<bool> Fullscreen { get; } = [];
     public List<(ElementReference Element, string? Id)> Outlines { get; } = [];
     public List<ElementReference> ShownPdfs { get; } = [];
@@ -243,11 +251,19 @@ internal sealed class BrowserCalls : IJSRuntime, IJSObjectReference
     /// <summary>The steps back the page was asked to take (history.go), as the way back asks them.</summary>
     public List<int> WentBack { get; } = [];
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
-
-    public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+    public override async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (identifier == "primaProblems.take") return (TValue)(object)"[]";
+        if (identifier == "showLook" && args is [string look, string accent])
+        {
+            if (FailNextLook)
+            {
+                FailNextLook = false;
+                throw new JSException("Page was not ready.");
+            }
+            AppliedLooks.Add((look, accent));
+        }
         if (identifier == "listenKeys") ListenKeysCalls++;
         if (identifier == "listenKeys" && ListenKeysReady is not null) await ListenKeysReady;
         if (identifier == "import" && ImportsReady is not null) await ImportsReady;

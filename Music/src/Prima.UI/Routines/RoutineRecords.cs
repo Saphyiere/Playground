@@ -28,6 +28,11 @@ public sealed record RoutineDefinition(string Id, string Revision, DateTimeOffse
     /// <summary>Whether it's one of your own.</summary>
     [JsonIgnore] public bool Own => Provider == Yours;
     public string? StandardKey { get; init; }
+    public string? Collection { get; init; }
+    public string? Stage { get; init; }
+    public string? Prerequisite { get; init; }
+    public bool Superseded { get; init; }
+    [JsonIgnore] public bool BuiltIn => Provider == "prima";
 }
 
 public sealed record RoutineItemProgress(string ItemId, RoutineItemState State = RoutineItemState.NotStarted,

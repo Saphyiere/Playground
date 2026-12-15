@@ -1026,6 +1026,8 @@
         {
             moving = false;
             pausing = null;
+            // A resumed run can end while Run is still waiting for the cursor. Its final render still showed Stop.
+            if (!disposed && cut is null && !Running) StateHasChanged();
         }
 
         // Stopped, left, or with nowhere to go on: the run ends where it was cut.

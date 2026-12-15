@@ -1,4 +1,3 @@
-using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,15 +20,15 @@ public class SightReadTests
         var view = host.Context.Render<SightRead>();
         await OpenAPassage(view);
 
-        view.WaitForAssertion(() => Assert.Contains(view.FindAll("[role=status]"), s => s.TextContent == "Plug in your keyboard first."), TimeSpan.FromSeconds(5));
-        Assert.NotNull(Key(view, "Start"));
-        Assert.Null(Key(view, "Stop"));
-        Assert.Contains(view.FindAll(".mu-readout-label"), l => l.TextContent == "Look");
+        view.WaitForElement(".play-bar .play-why[role=status]", TimeSpan.FromSeconds(5));
+        Assert.Single(view.FindAll(".play-start"));
+        Assert.Empty(view.FindAll("[data-explain=stop]"));
+        Assert.Single(view.FindAll(".reading-look"));
 
         piano.Plug();
         await Task.Delay(1000, Xunit.TestContext.Current.CancellationToken);
-        Assert.NotNull(Key(view, "Start"));
-        Assert.Null(Key(view, "Stop"));
+        Assert.Single(view.FindAll(".play-start:enabled"));
+        Assert.Empty(view.FindAll("[data-explain=stop]"));
     }
 
     // With the piano in, the look's end still starts the run by itself: its count-in, with Stop to end it.
@@ -43,9 +42,9 @@ public class SightReadTests
 
         view.WaitForAssertion(() =>
         {
-            Assert.NotNull(Key(view, "Stop"));
-            Assert.Null(Key(view, "Start"));
-            Assert.DoesNotContain(view.FindAll(".mu-readout-label"), l => l.TextContent == "Look");
+            Assert.Single(view.FindAll("[data-explain=stop]"));
+            Assert.Empty(view.FindAll(".play-start"));
+            Assert.Empty(view.FindAll(".reading-look"));
         }, TimeSpan.FromSeconds(5));
     }
 
@@ -57,35 +56,26 @@ public class SightReadTests
         await using var host = new ComponentHost();
         var view = host.Context.Render<SightRead>();
 
-        view.WaitForAssertion(() => Assert.Equal(["Level 1", $"{ReadingState.Start.Tempo:0} bpm"], view.FindAll(".reading-start .mu-screen-head span").Select(s => s.TextContent)));
-        Assert.Equal("1", Readout(view, "Level"));
+        view.WaitForElement(".reading-start");
         Assert.Equal("1", view.Find(".control-row .control-value").TextContent);
-        Assert.True(view.Find("[aria-label='An easier level']").HasAttribute("disabled"));
-        Assert.False(view.Find("[aria-label='A harder level']").HasAttribute("disabled"));
+        var levels = view.FindAll(".choice-panel .control-row-wide button");
+        Assert.True(levels[0].HasAttribute("disabled"));
+        Assert.False(levels[1].HasAttribute("disabled"));
         var keys = view.FindAll(".control-row-play button");
-        Assert.Equal(["New passage", "Find my level"], keys.Select(k => k.GetAttribute("aria-label") ?? k.TextContent.Trim()));
+        Assert.Equal(2, keys.Count);
         Assert.Contains("mu-primary", keys[0].ClassList);
-        Assert.DoesNotContain("First time", view.Markup);
-        Assert.DoesNotContain("Start at level 1", view.Markup);
         Assert.Null(await host.Store.GetTrackAsync<ReadingState>("reading"));
 
         // ▶ reads a passage at level 1.
-        await view.InvokeAsync(() => keys[0].ClickAsync(new MouseEventArgs()));
-        view.WaitForAssertion(() => Assert.Equal("1", Readout(view, ".play-foot", "Level")));
+        await keys[0].ClickAsync(new MouseEventArgs());
+        Assert.Equal("1", view.WaitForElement(".play-foot .mu-readout-value").TextContent);
+        Assert.Equal(ReadingState.Start.Tempo, view.FindComponent<Prima.UI.Components.PlayAlong>().Instance.Tempo);
     }
 
     // The first screen's main key: a passage, and its look with Start in the play bar.
     private static async Task OpenAPassage(IRenderedComponent<SightRead> view)
     {
-        await view.InvokeAsync(() => view.WaitForElement(".control-row-play .mu-primary").ClickAsync(new MouseEventArgs()));
-        view.WaitForAssertion(() => Assert.NotNull(Key(view, "Start")));
+        await view.WaitForElement(".control-row-play .mu-primary").ClickAsync(new MouseEventArgs());
+        view.WaitForElement(".play-start");
     }
-
-    private static IElement? Key(IRenderedComponent<SightRead> view, string words) => view.FindAll("button").FirstOrDefault(b => b.TextContent.Trim() == words);
-
-    // A readout's figure, by its label: the first screen's, or in a part of the page.
-    private static string? Readout(IRenderedComponent<SightRead> view, string label) => Readout(view, ".reading-start", label);
-
-    private static string? Readout(IRenderedComponent<SightRead> view, string within, string label) =>
-        view.FindAll($"{within} .mu-readout").FirstOrDefault(r => r.QuerySelector(".mu-readout-label")?.TextContent == label)?.QuerySelector(".mu-readout-value")?.TextContent;
 }

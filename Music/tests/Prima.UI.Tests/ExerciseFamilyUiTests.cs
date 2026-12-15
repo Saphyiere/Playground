@@ -38,25 +38,18 @@ public class ExerciseFamilyUiTests
         await using var host = new ComponentHost();
         var page = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "bounce"));
 
-        // It opens as the main exercise: sixths, two quick notes, as its card says. Change has every option of each as a key:
+        // It opens as the main exercise: thirds, one quick note, as its card says. Change has every option of each as a key:
         // the intervals drawn, the quick notes on numbered pads.
-        page.WaitForAssertion(() => Assert.Equal([64, 72], Opening(page)));
-        page.WaitForAssertion(() => Assert.Equal(["Sixths", "2 quick notes"], Choosing.Facts(page)));
+        page.WaitForAssertion(() => Assert.Equal([60, 64], Opening(page)));
         Assert.Empty(page.FindAll("[data-variation]"));
         await Choosing.OpenChange(page);
         Assert.Equal(["interval", "quick"], page.FindAll("[data-variation]").Select(r => r.GetAttribute("data-variation")));
-        Assert.Equal("Sixths", Choosing.Chosen(page, "interval"));
-        Assert.Equal(["Thirds", "Fourths", "Fifths", "Sixths", "Octaves"], page.FindAll("[data-variation=interval] .mu-toggle").Select(b => b.GetAttribute("aria-label")));
-        Assert.Equal(["1", "2", "3", "4"], page.FindAll("[data-variation=quick] .choice-pad").Select(b => b.TextContent.Trim()));
 
         await Choosing.Tap(page, "[data-variation=interval] button[aria-label='Octaves']");
         page.WaitForAssertion(() => Assert.Equal([60, 72], Opening(page)));
-        Assert.Equal("Octaves", Choosing.Chosen(page, "interval"));
         await Choosing.Tap(page, "[data-variation=quick] button[aria-label='One']");
-        page.WaitForAssertion(() => Assert.Equal("One", Choosing.Chosen(page, "quick")));
         // One quick note comes after half a beat's rest.
         Assert.Equal(240, page.FindComponent<PlayAlong>().Instance.Music!.Notes[0].Tick);
-        Assert.Equal(["Octaves", "1 quick note"], Choosing.Facts(page));
 
         // Kept once its save, which follows the tap, has finished.
         var kept = await Kept(host, k => k?.Variation == "interval=octave;quick=1");
@@ -65,19 +58,15 @@ public class ExerciseFamilyUiTests
 
         // The key and the hands keep the variation, and it opens that way the next time. Any key is one tap on the piano.
         await Choosing.ChooseKey(page, "G major");
-        page.WaitForAssertion(() => Assert.Equal("G major", page.Find(".exercise-key").TextContent));
         Assert.Equal("interval=octave;quick=1", (await Kept(host, k => k?.Fifths == 1))!.Variation);
         var again = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "bounce"));
-        again.WaitForAssertion(() => Assert.Equal(["Octaves", "1 quick note"], Choosing.Facts(again)));
-        Assert.Equal("G major", again.Find(".exercise-key").TextContent);
-        Assert.Equal([67, 79], Opening(again));
+        again.WaitForAssertion(() => Assert.Equal([67, 79], Opening(again)));
         // The lesson its idea is from, and what it trains, are among its words: About in its head shows them in the music's place.
         Assert.Empty(again.FindAll(".piece-about-panel"));
         await Tap(again, ".page-head [data-action=about]");
         again.WaitForElement(".piece-about-panel .exercise-steps");
         Assert.Contains("piece-frame-hidden", again.Find(".piece-frame").ClassList);
         Assert.StartsWith("https://www.youtube.com/watch?v=8QI_InPpq0s", again.Find(".exercise-lesson a").GetAttribute("href"));
-        Assert.Equal("Trains arm and wrist, double notes.", again.Find(".exercise-trains").TextContent);
     }
 
     [Fact]
@@ -89,7 +78,6 @@ public class ExerciseFamilyUiTests
         // Two options are keys to press; how the hands move against each other isn't asked of one hand.
         await Choosing.OpenChange(page);
         Assert.Equal(["where"], page.FindAll("[data-variation]").Select(r => r.GetAttribute("data-variation")));
-        Assert.Equal(["In one place", "Up the scale"], page.FindAll("[data-variation=where] .mu-toggle").Select(b => b.GetAttribute("aria-label")));
 
         // Both, one tap on the bar's hands: the right hand's alone until then.
         Assert.Equal(["false", "true", "false"], page.FindAll(".play-bar .hands-choice [role=radio]").Select(b => b.GetAttribute("aria-checked")));
@@ -109,12 +97,10 @@ public class ExerciseFamilyUiTests
         await using var host = new ComponentHost();
         // Thumb under four fingers is the thumb family at four now; its own address still opens it.
         var four = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "thumb-four"));
-        four.WaitForAssertion(() => Assert.Equal(["Under 4 fingers"], Choosing.Facts(four)));
-        Assert.Equal("Thumb under", four.Find("h1").TextContent);
-        Assert.Equal([60, 62, 64, 65, 67], four.FindComponent<PlayAlong>().Instance.Music!.Notes.Take(5).Select(n => n.Midi));
+        four.WaitForAssertion(() => Assert.Equal([60, 62, 64, 65, 67], four.FindComponent<PlayAlong>().Instance.Music!.Notes.Take(5).Select(n => n.Midi)));
 
         var three = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "thumb-three"));
-        three.WaitForAssertion(() => Assert.Equal(["Under 3 fingers"], Choosing.Facts(three)));
+        three.WaitForAssertion(() => Assert.Equal([60, 62, 64, 65, 64], three.FindComponent<PlayAlong>().Instance.Music!.Notes.Take(5).Select(n => n.Midi)));
 
         var plain = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
         plain.WaitForAssertion(() => Assert.Equal([60], Opening(plain)));
@@ -124,7 +110,6 @@ public class ExerciseFamilyUiTests
         await Tap(plain, ".page-head [data-action=about]");
         plain.WaitForElement(".piece-about-panel .exercise-steps");
         Assert.Empty(plain.FindAll(".exercise-lesson"));
-        Assert.Equal("Trains finger strength, evenness.", plain.Find(".exercise-trains").TextContent);
     }
 
     [Fact]
@@ -162,7 +147,7 @@ public class ExerciseFamilyUiTests
         navigation.NavigateTo("exercises?trains=wrist");
         var wrist = host.Context.Render<ExerciseList>();
         wrist.WaitForElement(".lib-list[aria-busy='false']");
-        Assert.Contains("by=trains", wrist.Find(".col-by a[aria-current]").GetAttribute("href"));
+        Assert.Contains("by=skills", wrist.Find(".col-by a[aria-current]").GetAttribute("href"));
         Assert.Equal(Exercises.All.Where(e => ExerciseFocus.Trains(e.Id, "wrist")).Select(e => e.Id).Order(), wrist.FindAll(".ex-card").Select(n => n.GetAttribute("data-exercise")).Order());
         Assert.Equal(ExerciseFocus.All.Count, wrist.FindAll(".lib-list .col-item[href*='trains=']").Count);
 

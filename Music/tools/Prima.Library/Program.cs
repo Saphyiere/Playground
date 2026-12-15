@@ -32,6 +32,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Prima.Core.Library;
 using Prima.Library;
@@ -89,10 +90,17 @@ if (local)
     // Verovio's build that reads Humdrum (the app's version of Verovio), webmscore and abc2svg, from npm, installed once. abc2svg
     // 1.22.1 is the last its author put on npm (2022; npm now calls it unsupported), and does what's needed.
     modules = Path.Combine(cache, "node", "node_modules");
-    if (new[] { "verovio", "webmscore", "abc2svg" }.Any(m => !File.Exists(Path.Combine(modules, m, "package.json"))))
+    (string Name, string Version)[] packages = [("verovio", "6.4.1"), ("webmscore", "1.2.1"), ("abc2svg", "1.22.1")];
+    if (packages.Any(package =>
+    {
+        var manifest = Path.Combine(modules, package.Name, "package.json");
+        if (!File.Exists(manifest)) return true;
+        using var metadata = JsonDocument.Parse(File.ReadAllText(manifest));
+        return !metadata.RootElement.TryGetProperty("version", out var version) || version.GetString() != package.Version;
+    }))
     {
         Console.WriteLine("Installing Verovio's Humdrum build, webmscore and abc2svg from npm…");
-        string[] install = ["install", "--prefix", Path.Combine(cache, "node"), "--no-audit", "--no-fund", "verovio@6.3.0", "webmscore@1.2.1", "abc2svg@1.22.1"];
+        string[] install = ["install", "--prefix", Path.Combine(cache, "node"), "--no-audit", "--no-fund", "--save-exact", .. packages.Select(p => $"{p.Name}@{p.Version}")];
         using var npm = Process.Start(OperatingSystem.IsWindows() ? new ProcessStartInfo("cmd.exe", ["/c", "npm", .. install]) : new ProcessStartInfo("npm", install))!;
         await npm.WaitForExitAsync();
         if (npm.ExitCode != 0) throw new InvalidOperationException("npm couldn't install them. The local collection needs Node.js with npm (nodejs.org).");

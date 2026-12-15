@@ -173,7 +173,12 @@ def study(number, source, out, extra_fingers):
                         staff_step = (30 if clef=="G" else 18) + round(offset)
                         accidental = (note["p"]-NATURAL[staff_step%7]+6)%12-6
                         octave_shift = (note["p"]-NATURAL[staff_step%7]-accidental)//12-1-staff_step//7
-                        cost = (abs(accidental)>2 or abs(octave_shift)>2, abs(offset-round(offset))>0.05, k!=s-1, abs(accidental), abs(octave_shift))
+                        # Keep a note on its own staff when it reads at sounding pitch.
+                        # Otherwise use the nearest aligned staff. Ranking the hand
+                        # first reads a low RH note on the bass staff as a distant
+                        # treble ledger note with a spurious octave sign (No. 39).
+                        cost = (abs(accidental)>2 or abs(octave_shift)>2, abs(offset-round(offset))>0.05,
+                                k!=s-1 or octave_shift!=0, abs(offset-4), k!=s-1)
                         positions.append((cost, staff_step, clef))
                     _, diatonic, clef = min(positions)
                     letter = diatonic % 7
