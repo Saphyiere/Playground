@@ -1,6 +1,7 @@
 @page "/drills/endless"
 @implements IDisposable
 @inject PrimaStore Store
+@inject Prima.UI.Routines.RoutineService Routines
 @inject PrimaSettings Settings
 @inject IKeyboard Keyboard
 @inject SessionRegistry Registry
@@ -17,11 +18,11 @@
     <ExerciseAdvice Id="endless" />
 }
 
+<div class="practice-page drill-page">
 @if (running && stream is not null)
 {
     @* The practice screen every screen with music has: the note to play, the word on the last answer under it, and the bar (how
        it's going, Stop) at the foot. *@
-    <div class="practice-page drill-page">
     <div class="sheet-frame">
         <Sheet @ref="sheet" Mei="@mei" OnPainted="Shown" />
     </div>
@@ -37,13 +38,11 @@
         @* Not the piano's go key: every key is an answer here. *@
         <button type="button" class="mu-btn" @onclick="Stop">Stop</button>
     </section>
-    </div>
 }
 else
 {
     @* Before it starts, and after: how the last go went, what to read on a panel of its own (the same keys Change has elsewhere,
        the clefs drawn), and the way on at the foot. *@
-    <div class="practice-page drill-page">
     @if (stream is { Answers.Count: > 0 })
     {
         <section class="summary" aria-label="The run">
@@ -68,6 +67,10 @@ else
         <p class="page-note">Play each note you see. Missed notes come back for another try.</p>
     }
     <section class="choice-panel" aria-label="What to read">
+        @if (session?.IsRoutine != true)
+        {
+            <ExerciseModes Current="endless" />
+        }
         <div class="control-row">
             <span class="control-label">Clefs</span>
             <div class="choice-set">
@@ -92,16 +95,28 @@ else
             </div>
         </div>
     </section>
+}
+@if (!running || session?.IsRoutine == true)
+{
     <PlayFoot>
         <WayOn>
-            <a class="mu-btn" data-piano="off" href="exercises?type=drills">Done</a>
-            <button type="button" class="mu-play" aria-label="Start" data-piano="go" @onclick="Start"><svg viewBox="0 0 20 20" width="28" height="28" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"></path></svg></button>
+            <RoutineBar Session="session" BeforeLeaving="Stop" />
+            @if (session?.IsRoutine != true)
+            {
+                <a class="mu-btn" data-piano="off" href="exercises?type=drills">Done</a>
+            }
+            @if (!running)
+            {
+                <button type="button" class="mu-play" aria-label="Start" data-piano="go" @onclick="Start"><svg viewBox="0 0 20 20" width="28" height="28" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"></path></svg></button>
+            }
         </WayOn>
     </PlayFoot>
-    </div>
 }
+</div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "execution")] public string? ExecutionId { get; set; }
+    private RoutineSession? session;
     private bool showAdvice;
     private static readonly (string Value, string Label)[] ClefChoices = [("both", "Both clefs"), ("treble", "Treble"), ("bass", "Bass")];
 
@@ -120,7 +135,16 @@ else
     private double? toBeat;
     private DateTime started;
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+    private DateOnly Today => session?.Day ?? DateOnly.FromDateTime(DateTime.Now);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (session is not null && session.Execution?.Id == ExecutionId) return;
+        await Stop();
+        session = new(Routines);
+        stream = null;
+        await session.LoadAsync(ExecutionId, "drill", "endless");
+    }
 
     private static string On(bool on) => on ? "true" : "false";
 
@@ -145,6 +169,7 @@ else
     private void Start()
     {
         HashSet<Clef> chosen = clefs switch { "treble" => [Clef.Treble], "bass" => [Clef.Bass], _ => [Clef.Treble, Clef.Bass] };
+        session?.Start();
         stream = new NoteStream(chosen, ledgerLines, accidentals, new Rng((ulong)DateTime.Now.Ticks));
         (running, feedback, started, toBeat) = (true, null, DateTime.Now, bestBefore);
         ShowNext();
@@ -194,15 +219,21 @@ else
 
     private async Task Stop()
     {
+        if (!running) return;
         (running, waiting) = (false, false);
         Registry.DrillAnswer = null;
         if (stream is not { Answers.Count: > 0 } s) return;
 
         var settings = System.Text.Json.JsonSerializer.Serialize(new { clefs, ledgerLines, accidentals });
         var measures = System.Text.Json.JsonSerializer.Serialize(new { answered = s.Answers.Count, right = s.Right, medianMs = TypicalMs(s), bestTenMs = s.BestMs });
-        await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, Today, "endless", null, null, null, null, null, settings, "[]", null, measures, s.Right / (double)s.Answers.Count, s.Right == s.Answers.Count, null));
+        var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, "endless", null, null, null, null, null, settings, "[]", null, measures, s.Right / (double)s.Answers.Count, s.Right == s.Answers.Count, null);
+        if (session?.Execution is not null) await session.RecordAsync(attempt, 1);
+        else
+        {
+            await Store.AddAttemptAsync(attempt);
+            await Store.AddMinutesAsync(Today, (DateTime.Now - started).TotalMinutes);
+        }
         bestBefore = new[] { bestBefore, s.BestMs }.Min();
-        await Store.AddMinutesAsync(Today, (DateTime.Now - started).TotalMinutes);
     }
 
     private IEnumerable<string> Words(NoteStream s)

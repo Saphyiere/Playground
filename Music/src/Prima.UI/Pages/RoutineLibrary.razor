@@ -15,22 +15,33 @@
    what's next), the rest listed under them, and what's been asked of Claude that isn't a routine yet after them. A routine opens
    on its own page; Start goes straight to its next activity. Yours are made here and filled from the exercises, with the + on
    any of them; Claude's are asked for. *@
-<PageHead Title="Routines" Kicker="Guided and personal practice">
+<PageHead Title="Routines" Kicker="Exercise collections">
     <button type="button" class="mu-btn" data-piano="off" data-action="new-routine" @onclick="Name">New routine</button>
     <button type="button" class="mu-btn" data-piano="off" data-action="rcm-routine" aria-expanded="@(choosingRcm ? "true" : "false")" @onclick="ChooseRcm">RCM technique</button>
-    <a class="mu-btn" data-piano="off" href="exercises?show=hanon">Hanon routines</a>
+    <button type="button" class="mu-btn" data-piano="off" data-action="hanon-routines" aria-expanded="@(choosingHanon ? "true" : "false")" @onclick="ChooseHanon">Hanon routines</button>
     <a class="mu-btn" data-piano="off" data-action="ask-routine" href="routine/ask">Ask Claude for a routine</a>
 </PageHead>
 
-@* RCM's technique for a level, Preparatory A to Level 4, made a routine of yours when it's asked for: its scales, chords and
-   arpeggios, a key a day, with RCM's minimum tempo as the target. One already made for the level opens again. *@
+@if (choosingHanon)
+{
+    <div class="control-row rep-name" role="group" aria-label="Hanon">
+        @if (standings.FirstOrDefault(r => r.Routine.BuiltIn && r.Routine.StandardKey == "hanon-focus")?.Routine is { } focus)
+        {
+            <a class="mu-btn" data-piano="off" href="@($"routines/{focus.Revision}")">Hanon Focus</a>
+        }
+        <a class="mu-btn" data-piano="off" href="routines/hanon/keys">Through the Keys</a>
+        <a class="mu-btn" data-piano="off" href="routines/hanon/book">Complete Hanon</a>
+        <a class="mu-btn" data-piano="off" href="exercises?show=hanon">All 60 exercises</a>
+    </div>
+}
+
 @if (choosingRcm)
 {
     <div class="control-row rep-name rcm-levels" role="group" aria-label="RCM's technique for a level">
         <span class="control-label">RCM's technique for</span>
         @foreach (var level in Prima.Core.Routines.RcmTechnique.Levels)
         {
-            <button type="button" class="mu-btn" data-piano="off" data-action="@($"rcm-{level.Key}")" disabled="@busy" @onclick="() => MakeRcm(level)">@level.Name</button>
+            <button type="button" class="mu-btn" data-piano="off" data-action="@($"rcm-{level.Key}")" disabled="@(loading || busy)" @onclick="() => OpenRcm(level)">@level.Name</button>
         }
         <button type="button" class="mu-btn" data-piano="off" @onclick="() => choosingRcm = false">Cancel</button>
     </div>
@@ -76,23 +87,20 @@ else
         </div>
         @if (Whose == "lessons")
         {
-            <div class="control-row library-filters">
-                <select class="text-field" aria-label="Collection" @bind="collection">
-                    <option value="">Every collection</option>
-                    @foreach (var label in Of("lessons").Select(s => s.Routine.Collection).Distinct())
-                    {
-                        <option value="@label">@label</option>
-                    }
-                </select>
-                <select class="text-field" aria-label="Playing level" @bind="stage">
-                    <option value="">Every level</option>
-                    @foreach (var label in ExerciseGuide.Levels.Skip(1).Where(level => Of("lessons").Any(s => s.Routine.Stage == level)))
-                    {
-                        <option value="@label">@label</option>
-                    }
-                </select>
+            var available = Of("lessons").Select(s => s.Routine).ToList();
+            <div class="control-row routine-filters">
+                <RoutinePicker TValue="string" Id="routine-collection" Label="Collection" @bind-Value="collection"
+                               Options="@(available.Select(r => r.Collection).OfType<string>().Distinct().Prepend(string.Empty))"
+                               Display="@(s => s.Length == 0 ? "Every collection" : s)" />
+                <RoutinePicker TValue="string" Id="routine-level" Label="Level" @bind-Value="stage"
+                               Options="@(available.Select(r => r.Stage).OfType<string>().Distinct().Prepend(string.Empty))"
+                               Display="@(s => s.Length == 0 ? "Every level" : s)" />
                 @if (shown.Count == 0) { <span class="control-note">Try another collection or level.</span> }
             </div>
+        }
+        @if (Whose == "yours" && shown.Count == 0)
+        {
+            <p class="section-note">You haven’t created a routine yet. Use New routine or copy one from Built-in.</p>
         }
         @if (starred.Count > 0)
         {
@@ -127,7 +135,7 @@ else
                             }
                             else if (go is not null)
                             {
-                                <p class="rep-line"><b>Next</b> · @RoutineWords.American(go.Title)</p>
+                                <p class="rep-line"><b>Next</b> · @OwnRoutines.NameOf(routine.Items.First(i => i.Recipe.Id == go.Id))</p>
                                 <button type="button" class="mu-btn mu-primary lb-small" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(routine, go.Id)">@(standing.DoneToday.Count > 0 ? "Go on" : "Start")</button>
                             }
                             else
@@ -147,7 +155,7 @@ else
         @if (rest.Count > 0)
         {
             <section class="settings-section" aria-labelledby="rest-heading" @key="@($"rest {Whose}")">
-                <h2 id="rest-heading" class="section-title">@(Whose == "lessons" ? "Guided routines" : starred.Count > 0 ? "More routines" : "All routines")</h2>
+                <h2 id="rest-heading" class="section-title">@(Whose == "lessons" ? "Built-in routines" : starred.Count > 0 ? "More routines" : "All routines")</h2>
                 <ul class="up-list rep-lately rt-rest">
                     @foreach (var standing in rest)
                     {
@@ -177,7 +185,7 @@ else
         }
     }
 
-    @if (asked.Count > 0)
+    @if (asked.Count > 0 && Whose is null or "" or "claude")
     {
         <section class="settings-section" aria-labelledby="asked-heading">
             <h2 id="asked-heading" class="section-title">Asked of Claude</h2>
@@ -311,7 +319,7 @@ else
     // shapes show, "Yours · 6 · 18 min".
     private static string About(RoutineDefinition routine, bool card = false)
     {
-        var count = card ? $"{routine.Items.Count}" : routine.Items.Count == 1 ? "1 activity" : $"{routine.Items.Count} activities";
+        var count = card ? $"{routine.Items.Count}" : routine.Items.Count == 1 ? "1 exercise" : $"{routine.Items.Count} exercises";
         var group = routine.BuiltIn ? $"{routine.Collection} · {routine.Stage}" : routine.Own ? "Yours" : "From Claude";
         return $"{group} · {count} · {routine.Items.Sum(i => i.Recipe.Minutes)} min";
     }
@@ -325,27 +333,18 @@ else
         ? $"Played on {standing.DaysPlayed} of the last {RoutineStanding.Days} days, last {RoutineStanding.When(last, today).ToLowerInvariant()}"
         : "Not practiced yet";
 
-    private void Name() => (naming, choosingRcm, typed, note) = (true, false, null, null);
+    private void Name() => (naming, choosingRcm, choosingHanon, typed, note) = (true, false, false, null, null);
 
-    // Choosing a level of RCM's technique, Preparatory A to Level 4, to make a routine of.
-    private bool choosingRcm;
+    private bool choosingRcm, choosingHanon;
 
-    private void ChooseRcm() => (choosingRcm, naming, note) = (!choosingRcm, false, null);
+    private void ChooseRcm() => (choosingRcm, choosingHanon, naming, note) = (!choosingRcm, false, false, null);
+    private void ChooseHanon() => (choosingHanon, choosingRcm, naming, note) = (!choosingHanon, false, false, null);
 
-    // A level of RCM's technique as a routine of yours, opened at once; the one made before for the level, where there is one.
-    private async Task MakeRcm(Prima.Core.Routines.RcmLevel level)
+    private void OpenRcm(Prima.Core.Routines.RcmLevel level)
     {
-        busy = true;
-        try
-        {
-            var made = standings.Select(s => s.Routine).FirstOrDefault(r => r.Own && r.Items.Any(i => Prima.Core.Routines.RcmTechnique.Find(i.Recipe.Id)?.Level == level.Key))
-                ?? await Routines.MakeAsync(level.Title, level.Items, level.Summary);
-            Nav.NavigateTo($"routines/{made.Revision}");
-        }
-        finally
-        {
-            busy = false;
-        }
+        var routine = standings.Select(s => s.Routine).FirstOrDefault(r => r.BuiltIn && r.StandardKey == $"rcm-{level.Key}");
+        if (routine is not null) Nav.NavigateTo($"routines/{routine.Revision}");
+        else problem = "This RCM routine is unavailable.";
     }
 
     // A new routine of yours under the name typed, opened at once to fill it.

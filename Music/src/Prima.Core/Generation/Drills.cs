@@ -59,7 +59,7 @@ public static class Drills
     /// or a single note out there, read by counting the lines. Step 1 goes out to one ledger line, step 2 to two and step 3 to
     /// three, where half the runs go by thirds, line to line.
     /// </summary>
-    public static DrillItem Ledger(int step, IReadOnlyCollection<Clef> clefs, Rng rng)
+    public static DrillItem Ledger(int step, IReadOnlyCollection<Clef> clefs, Rng rng, bool single = false)
     {
         var lines = Math.Clamp(step, 1, 3);
         var clef = rng.Pick(clefs.ToList());
@@ -70,7 +70,7 @@ public static class Drills
         var sign = up ? 1 : -1;
         // The farthest note: on the step's last ledger line, or just past it.
         var far = (up ? top : bottom) + sign * (2 * lines + rng.Int(2));
-        if (rng.Chance(0.35))
+        if (single || rng.Chance(0.35))
         {
             var near = (up ? top : bottom) + sign * 2;
             return Note(staff, Spelled.FromDiatonic(near + sign * rng.Int(Math.Abs(far - near) + 1))) with { Prompt = "Count its ledger lines from the staff, and play it" };
@@ -100,12 +100,20 @@ public static class Drills
     {
         var root = rng.Int(7);
         var octave = rng.Chance(0.5) ? 4 : 3;
+        if (step >= 4)
+        {
+            // Keep the fifth just below middle C and the third in the octave above it. Each hand gets a compact pair.
+            var bass = 3;
+            while (key.Degree(root + 4, bass).Midi >= 60) bass--;
+            var treble = 4;
+            while (key.Degree(root + 2, treble).Midi >= 72) treble--;
+            return Chord([key.Degree(root, bass), key.Degree(root + 4, bass), key.Degree(root + 2, treble), key.Degree(root + 7, treble)], key);
+        }
         List<Spelled> pitches = step switch
         {
             <= 1 => [key.Degree(root, octave), key.Degree(root + rng.Pick(new[] { 2, 4 }), octave)],
             2 => [key.Degree(root, octave), key.Degree(root + 2, octave), key.Degree(root + 4, octave)],
-            3 => rng.Pick(new[] { new[] { 2, 4, 7 }, new[] { 4, 7, 9 }, new[] { 0, 2, 4 } }).Select(d => key.Degree(root + d, octave)).ToList(),
-            _ => [key.Degree(root, 2), key.Degree(root + 4, 3), key.Degree(root + 9, 3), key.Degree(root + 14, 3)],
+            _ => rng.Pick(new[] { new[] { 2, 4, 7 }, new[] { 4, 7, 9 }, new[] { 0, 2, 4 } }).Select(d => key.Degree(root + d, octave)).ToList(),
         };
         return Chord(pitches, key);
     }

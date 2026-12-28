@@ -19,14 +19,33 @@ public static class RoutineCompiler
         if (source is null && request.PieceId is not null) throw new ArgumentException("The selected piece has no retained musical source.", nameof(source));
         if (source is not null && (source.PieceId != request.PieceId || source.Revision != SourceRevision(source.Mei))) throw new ArgumentException("The source does not match the selected piece revision.", nameof(source));
 
-        var catalog = Exercises.All.Where(e => e.Kind == ExerciseKind.Played).Select(e => new RoutineCatalogEntry("exercise", e.Id, e.Name, e.Does,
-            e.Hands, Exercises.KeysOf(e).Select(k => k.Fifths).Distinct().ToArray(), Exercises.KeysOf(e).Any(k => k.Minor), 1)).ToList();
-        foreach (var (id, name, top) in new (string, string, int)[] { ("notes", "Note reading", 1), ("ledger", "Ledger lines", 3), ("intervals", "Intervals and shapes", 4), ("chords", "Chords", 4), ("keys", "Key signatures", 6), ("geography", "Keyboard geography", 4), ("scales", "Scales", 1), ("arpeggios", "Arpeggios", 1), ("independence", "Finger independence", 3), ("rhythm", "Rhythm", 12) })
+        var catalog = new List<RoutineCatalogEntry>();
+        foreach (var family in ExerciseCatalogue.Playable)
+        foreach (var option in ExerciseCatalogue.Options(family.Id))
         {
-            var technique = id is "scales" or "arpeggios" or "independence";
-            catalog.Add(new RoutineCatalogEntry("drill", id, name, name, technique ? [HandUse.Right, HandUse.Left, HandUse.Together] : [HandUse.Together],
-                technique ? Technique.Order.Select(k => k.Fifths).Distinct().ToArray() : [0], technique && id != "independence", top)
-            { Modes = technique ? ["wait", "time"] : id == "rhythm" ? ["time"] : ["wait"] });
+            var exercise = option.Entry;
+            if (exercise.Kind == ExerciseKind.Played)
+            {
+                var keys = Exercises.KeysOf(exercise);
+                catalog.Add(new("exercise", option.Id, option.Label, exercise.Does, exercise.Hands,
+                    keys.Select(k => k.Fifths).Distinct().ToArray(), keys.Any(k => k.Minor), 1));
+                continue;
+            }
+
+            // Open-ended speed practice has no fixed recipe. The three measured finger patterns use Step.
+            var id = option.TargetId;
+            if (id == "endless" || option.Step > 1) continue;
+            var top = id switch
+            {
+                "ledger" or "independence" or "playback" => 3,
+                "intervals" or "chords" or "geography" => 4,
+                "keys" => 6, "rhythm" => 12, _ => 1,
+            };
+            var scored = option.DrillMode == "music" || id is "intervals" or "scales" or "arpeggios" or "independence";
+            catalog.Add(new RoutineCatalogEntry("drill", option.Id, option.Label, exercise.Does,
+                scored ? [HandUse.Right, HandUse.Left, HandUse.Together] : [HandUse.Together],
+                scored ? Technique.Order.Select(k => k.Fifths).Distinct().ToArray() : [0], scored && id != "independence", top)
+            { Modes = scored ? ["wait", "time"] : id is "rhythm" or "playback" ? ["time"] : ["wait"] });
         }
 
         IReadOnlyList<RoutineSourceEvent> events = [];
@@ -110,7 +129,9 @@ public static class RoutineCompiler
             {
                 var entry = input.Catalog.FirstOrDefault(c => c.Kind == item.Kind && c.Id == item.TargetId);
                 if (entry is null || !entry.Hands.Contains(item.Hands) || !entry.Fifths.Contains(item.Fifths) || !entry.Modes.Contains(item.Mode) || item.Minor && !entry.AllowsMinor || item.Step < 1 || item.Step > entry.MaxStep) problems.Add(prefix + "the catalogue does not support these parameters.");
-                if (item.Kind == "exercise" && Exercises.Find(item.TargetId) is { } exercise && !Exercises.KeysOf(exercise).Contains(new Key(item.Fifths, item.Minor))) problems.Add(prefix + "this exercise does not support the selected key.");
+                if (item.Kind == "exercise" && ExerciseCatalogue.Option(item.TargetId) is { } option && !Exercises.KeysOf(option.Entry).Contains(new Key(item.Fifths, item.Minor))) problems.Add(prefix + "this exercise does not support the selected key.");
+                if (item.Kind == "drill" && entry?.Fifths.Count > 1 && !Technique.Order.Contains(new Key(item.Fifths, item.Minor)))
+                    problems.Add(prefix + "this drill does not support the selected key.");
                 if (item.SourceEventIds.Count != 0 || item.FirstBar is not null || item.LastBar is not null) problems.Add(prefix + "catalogue activities cannot claim source notes.");
                 if (item.TargetId == "rhythm" && item.Mode != "time") problems.Add(prefix + "rhythm practice uses timed mode.");
                 continue;
@@ -148,7 +169,14 @@ public static class RoutineCompiler
         var problems = Check(input, draft);
         if (problems.Count > 0) throw new ArgumentException(string.Join("\n", problems), nameof(draft));
         var score = source is null ? null : MeiReader.Read(source.Mei);
-        return draft.Items.Select(item => item.Kind is "exercise" or "drill" ? new PreparedRoutineItem(item, "", null)
-            : new PreparedRoutineItem(item, MeiWriter.Write(RoutineMusic.Build(score!, item), item.Tempo), source!.Revision)).ToArray();
+        return draft.Items.Select(item =>
+        {
+            if (item.Kind is not ("exercise" or "drill"))
+                return new PreparedRoutineItem(item, MeiWriter.Write(RoutineMusic.Build(score!, item), item.Tempo), source!.Revision);
+            var option = ExerciseCatalogue.Option(item.TargetId)!;
+            // Earlier accepted drafts store the original ID and no option. Preserve that representation when unambiguous.
+            if (option.Id == option.TargetId && option.Id != "geography") return new PreparedRoutineItem(item, "", null);
+            return new PreparedRoutineItem(item with { TargetId = option.TargetId }, "", null) { OptionId = option.Id };
+        }).ToArray();
     }
 }

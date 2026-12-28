@@ -11,6 +11,10 @@
         {
             <a class="mu-btn" href="@(Id == "hanon" ? "exercises/hanon-01" : "exercises/hanon")">@(Id == "hanon" ? "Full study" : "Short version")</a>
         }
+        @if (Id is "rhythm" or "pedal-changes" && Exercises.Find(Id == "rhythm" ? "taps" : "pedal-alone") is { } prep)
+        {
+            <a class="mu-btn" href="@($"exercises/{prep.Id}")">@prep.Name</a>
+        }
         @if (Id == "trill-1-2")
         {
             <a class="mu-btn" href="exercises/trill-2-3">Compare finger pairs</a>

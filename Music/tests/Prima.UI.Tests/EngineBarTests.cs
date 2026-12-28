@@ -78,8 +78,10 @@ public class EngineBarTests
         scales.WaitForAssertion(() => Assert.NotNull(scales.FindComponent<PlayAlong>().Instance.Music));
         scales.WaitForAssertion(() => AssertOrder(scales, Run));
         Assert.Equal(["head", "music", "bar", "foot"], Zones(scales));
-        // Play as everywhere, not Run.
-        Assert.Equal("Play", scales.Find(".play-bar [data-piano=go]").FirstChild!.TextContent.Trim());
+        Assert.Same(scales.FindComponent<Piece>().Instance.MusicNow, scales.FindComponent<PlayAlong>().Instance.Music);
+        Assert.NotNull(scales.Find(".play-foot .bar-strip"));
+        Assert.NotNull(scales.Find(".play-foot .choice-card .choice-change"));
+        Assert.Null(await host.Store.GetPieceAsync("drill-scales"));
         scales.Dispose();
 
         // An exercise draws its music in a piece's paper frame, the way a piece's is drawn.

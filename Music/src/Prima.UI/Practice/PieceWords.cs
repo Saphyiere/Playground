@@ -20,7 +20,7 @@ public static class PieceWords
     public static string Duration(TimeSpan time) => time.TotalHours >= 1 ? $"{(int)time.TotalHours} h {time.Minutes} min"
         : time.TotalMinutes >= 1 ? $"{(int)time.TotalMinutes} min" : $"{(int)time.TotalSeconds} s";
 
-    public static string Hands(string hands) => hands switch { "right" => "Right hand", "left" => "Left hand", _ => "Both hands" };
+    public static string Hands(string hands) => hands switch { "right" => "Right hand", "left" => "Left hand", "taps" => "Any key", _ => "Both hands" };
 
     /// <summary>What a run played, in what key when it wasn't the one written, and how fast: "Played through the piece in D major at 72 BPM".</summary>
     public static string Short(PieceRun run)

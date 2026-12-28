@@ -1,4 +1,5 @@
 @page "/routine/play/{ExecutionId}"
+@page "/exercises/claude/{Revision}/{ItemId}"
 @implements IAsyncDisposable
 @inject RoutineService Routines
 @inject PrimaStore Store
@@ -9,8 +10,35 @@
 @using Prima.Core.Generation
 @using Prima.UI.Routines
 
-<PageTitle>Routine practice · Prima</PageTitle>
-<PageHead Title="@(session?.Item?.Title is { } title ? RoutineWords.American(title) : "Routine practice")" Kicker="@ActivityLabel" Class="full-hide" Back="@(Navigation.PreviousName ?? "Routine")" OnBack="Leave" FullScreen="@(music is not null)" Lamp="true" />
+@if (problem is null && session is not null && current is { Guide: null, Recipe: var custom } && mei.Length > 0)
+{
+    var id = $"generated-claude-{Revision ?? session.Execution!.Revision}-{custom.Id}";
+    var rhythm = custom.TargetId == "rhythm";
+    RenderFragment? landing = firstLanding is { } landed
+        ? @<li>@(landed ? "Your first landing was clean." : "Your first landing took another try.")</li> : null;
+    <div class="exercise exercise-played">
+        <Piece @key="(id, ExecutionId)" @ref="practice" Id="@id" GeneratedTitle="@RoutineWords.American(custom.Title)" HostMusic="@mei" HostKicker="@ActivityLabel"
+               RepeatSession="@(rhythm ? null : session)"
+               OpensInPractice="true" Sessions="false" InRoutine="session.IsRoutine" SaveGenerated="SaveRun" OnRunStarting="PracticeStarting"
+               Ask="@(custom.Mode == "time" ? PlayMode.InTime : PlayMode.WaitForMe)" RhythmOnly="rhythm" Again="session.IsRoutine"
+               OnRun="how => firstLanding = how.FirstLanding(custom.TargetId, practice!.MusicNow!.Notes)" Supplement="landing"
+               AskHands="@(session.IsRoutine ? custom.Hands : null)" DefaultHands="custom.Hands" AskTempo="@(session.IsRoutine ? custom.Tempo : null)" DefaultTempo="custom.Tempo"
+               BackName="@(session.IsRoutine ? "Routine" : "Exercises")" BackRoute="@BackRoute">
+            <Note>
+                @RoutineWords.American(custom.Purpose)
+                @if (rhythm) { <span>Tap the rhythm on any key.</span> }
+                @if (sourceWarning is not null) { <span role="status">@sourceWarning</span> }
+            </Note>
+            <FootWhat>@SourceLink</FootWhat>
+            <FootOn><RoutineBar Session="session" BeforeLeaving="StopAndSave" /></FootOn>
+        </Piece>
+    </div>
+}
+else
+{
+@* Existing guided copies keep their listening, hidden-phrase and self-assessment behavior. *@
+<PageTitle>@(Revision is null ? "Routine practice" : "Exercises") · Prima</PageTitle>
+<PageHead Title="@(current?.Recipe.Title is { } title ? RoutineWords.American(title) : "Practice")" Kicker="@ActivityLabel" Class="full-hide" Back="@(Navigation.PreviousName ?? (Revision is null ? "Routine" : "Exercises"))" OnBack="Leave" FullScreen="@(music is not null)" Lamp="true" />
 
 @* The practice screen every screen with music has: the music, a run's review under it, the play bar, and the foot, with the way to
    the piece it's from on its left and the routine's time, Skip and Next on its right. *@
@@ -28,7 +56,7 @@ else if (session?.Item is { Kind: "reflect" } task && guide is not null)
         @if (simple) { <p class="section-note">@guide.Easier</p> }
     </section>
 }
-else if (music is not null && session?.Item is { } item)
+else if (music is not null && current?.Recipe is { } item)
 {
     <p class="exercise-does full-hide">@RoutineWords.American(item.Purpose) @if (guide is not null) { <strong>@(" " + (simple ? guide.Easier : guide.ListenFor))</strong> }</p>
     @if (sourceWarning is not null) { <p class="section-note full-hide" role="status">@sourceWarning</p> }
@@ -38,7 +66,7 @@ else if (music is not null && session?.Item is { } item)
         {
             <div class="control-row"><button class="mu-btn" type="button" @onclick="() => revealed = true">Show the phrase</button></div>
         }
-        <div hidden="@(item.Kind == "echo" && !revealed)" class="piece-frame sheet-frame piece-frame-scroll" data-follow=""><Sheet @ref="sheet" Mei="@(loop ? looped ??= MeiReader.WithRepeat(mei) : mei)" Layout="scroll" Class="piece-sheet" /></div>
+        <div hidden="@(item.Kind == "echo" && !revealed)" class="piece-frame sheet-frame piece-frame-scroll" data-follow=""><Sheet @ref="sheet" Mei="@mei" Layout="scroll" Class="piece-sheet" /></div>
     </div>
     @if (outcome is not null)
     {
@@ -50,9 +78,9 @@ else if (music is not null && session?.Item is { } item)
             }
         </section>
     }
-    <PlayAlong @key="(ExecutionId, simple)" @ref="player" Name="routine-generated" Music="music" SheetOf="() => sheet" Tempo="tempo" TempoChanged="SetTempo"
+    <PlayAlong @key="(ExecutionId, Revision, ItemId, simple)" @ref="player" Name="routine-generated" Music="music" SheetOf="() => sheet" Tempo="tempo" TempoChanged="SetTempo"
                Ask="@(item.Mode == "time" && !simple ? PlayMode.InTime : PlayMode.WaitForMe)" ShowMode="false" RhythmOnly="@(item.TargetId == "rhythm")"
-               ShowStart="@(item.Mode is not ("listen" or "self"))" StartLabel="@(outcome is null ? "Play" : "Repeat")" OnStarting="Starting" OnPracticeStarting="PracticeStarting" OnFinished="Finished" ShowListen="@(guide is null)" Again="true" ShowLoop="@(guide is null && item.TargetId != "rhythm")" LoopChanged="Looped" />
+               ShowStart="@(item.Mode is not ("listen" or "self"))" StartLabel="@(outcome is null ? "Play" : "Repeat")" OnStarting="Starting" OnPracticeStarting="PracticeStarting" OnFinished="Finished" ShowListen="false" Again="true" ShowLoop="false" />
 }
 else
 {
@@ -70,10 +98,7 @@ else
                     @if (listenProblem is not null) { <span class="control-note">@listenProblem</span> }
                 </div>
             }
-            @if (problem is null && sourcePiece is not null)
-            {
-                <a class="mu-btn" data-piano="off" href="@($"library/{Uri.EscapeDataString(sourcePiece)}{(sourceBar is { } bar ? $"?bar={bar}" : "")}")">Return to the piece</a>
-            }
+            @SourceLink
         </What>
         <WayOn>
             <RoutineBar Session="session" BeforeLeaving="StopAndSave" />
@@ -81,18 +106,21 @@ else
     </PlayFoot>
 }
 </div>
+}
 
 @code {
     [Parameter] public string ExecutionId { get; set; } = "";
+    [Parameter] public string? Revision { get; set; }
+    [Parameter] public string? ItemId { get; set; }
+    private PreparedRoutineItem? current;
     private RoutineSession? session;
+    private Piece? practice;
+    private bool? firstLanding;
     private PlayAlong? player;
     private Sheet? sheet;
     private PlayMusic? music;
     private PlayOutcome? outcome;
     private string mei = "";
-    // The play bar's Loop: the exercise goes round, printed with the repeat's signs round all of it.
-    private bool loop;
-    private string? looped;
     private string? sourcePiece;
     private int? sourceBar;
     private string? sourceWarning;
@@ -101,14 +129,18 @@ else
     private LessonGuide? guide;
     private bool simple, revealed;
     private HandUse playedHands;
+    private string BackRoute => Revision is not null ? "exercises?show=claude" : session?.Execution is { } execution ? $"routines/{execution.Revision}" : "routines";
+    private RenderFragment? SourceLink => problem is null && sourcePiece is not null
+        ? @<a class="mu-btn" data-piano="off" href="@($"library/{Uri.EscapeDataString(sourcePiece)}{(sourceBar is { } bar ? $"?bar={bar}" : "")}")">Return to the piece</a> : null;
 
     private string ActivityLabel
     {
         get
         {
+            if (Revision is not null) return "From Claude";
             if (guide is null) return "From your piece";
             if (session?.Item?.Mode == "self") return "Self-check";
-            if (music is null) return "Guided practice";
+            if (music is null) return "Saved exercise";
             var hand = playedHands switch { HandUse.Left => "Left hand", HandUse.Right => "Right hand", _ => "Both hands" };
             var mode = session?.Item?.Mode switch { "listen" => "Listen", "time" when !simple => "In time", _ => "Wait for me" };
             return $"{hand} · {mode}";
@@ -136,48 +168,69 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        if (session?.Execution?.Id == ExecutionId) return;
+        if (Revision is null && session?.Execution?.Id == ExecutionId) return;
         try
         {
             await StopAndSave();
             (music, outcome, sourcePiece, sourceBar, sourceWarning) = (null, null, null, null, null);
-            (simple, revealed, loop, problem, listenProblem, guide, sheet, player) = (false, false, false, null, null, null, null, null);
+            (simple, revealed, problem, listenProblem, guide, sheet, player) = (false, false, null, null, null, null, null);
+            (practice, firstLanding, mei) = (null, null, "");
             session = new RoutineSession(Routines);
-            if (!await session.LoadAsync(ExecutionId) || session.Execution?.Item.Guide is null && session.Item?.Kind is not ("generated" or "excerpt"))
+            current = null;
+            RoutineDefinition? definition = null;
+            if (Revision is not null)
             {
-                problem = session.Problem ?? "This activity opens in another practice screen. Return to the routine and choose it again.";
-                return;
+                definition = await Routines.GetDefinitionAsync(Revision);
+                current = definition?.CustomExercises.FirstOrDefault(i => i.Recipe.Id == ItemId);
+                if (current is null)
+                {
+                    problem = "This saved exercise is unavailable.";
+                    return;
+                }
             }
-            (mei, looped) = (session.Execution!.Item.Mei, null);
-            guide = session.Execution.Item.Guide;
-            if (session.Item!.Kind == "reflect") return;
+            else
+            {
+                if (!await session.LoadAsync(ExecutionId) || session.Execution?.Item.Guide is null && session.Item?.Kind is not ("generated" or "excerpt"))
+                {
+                    problem = session.Problem ?? "This activity opens in another practice screen. Return to the routine and choose it again.";
+                    return;
+                }
+                current = session.Execution!.Item;
+            }
+            var item = current.Recipe;
+            mei = current.Mei;
+            guide = current.Guide;
+            if (item.Kind == "reflect") return;
             if (mei.Length == 0)
             {
                 problem = $"The score is unavailable. {guide?.Easier} Continue when ready or skip this step.";
                 return;
             }
-            var score = MeiReader.Read(mei);
-            music = new PlayMusic(score, score.Expected());
-            playedHands = session.Item.Kind is "reading" or "echo" ? music.Notes.Select(n => n.Staff).Distinct().ToArray() switch
+            if (guide is not null)
             {
-                [1] => HandUse.Right,
-                [2] => HandUse.Left,
-                _ => HandUse.Together,
-            } : session.Item.Hands;
-            tempo = session.Item.Tempo;
-            if (guide is not null && session.Item.Kind is not ("excerpt" or "generated")) return;
+                var score = MeiReader.Read(mei);
+                music = new PlayMusic(score, score.Expected());
+                playedHands = item.Kind is "reading" or "echo" ? music.Notes.Select(n => n.Staff).Distinct().ToArray() switch
+                {
+                    [1] => HandUse.Right,
+                    [2] => HandUse.Left,
+                    _ => HandUse.Together,
+                } : item.Hands;
+                tempo = item.Tempo;
+                if (item.Kind is not ("excerpt" or "generated")) return;
+            }
             // Personal activities can come from different pieces. A planned routine can share one source.
-            var source = guide is null ? (await Routines.GetDefinitionAsync(session.Execution.Revision))?.Source : null;
+            var source = guide is null ? (definition ?? await Routines.GetDefinitionAsync(session.Execution!.Revision))?.Source : null;
             sourcePiece = guide?.PieceId ?? source?.PieceId;
-            sourceBar = session.Item.FirstBar;
+            sourceBar = item.FirstBar;
             if (sourcePiece is not null)
             {
-                if (sourceBar is null && source is not null && session.Item.SourceEventIds.Count > 0)
-                    sourceBar = RoutineCompiler.SourceEvents(MeiReader.Read(source.Mei)).FirstOrDefault(e => e.Id == session.Item.SourceEventIds[0])?.Bar;
+                if (sourceBar is null && source is not null && item.SourceEventIds.Count > 0)
+                    sourceBar = RoutineCompiler.SourceEvents(MeiReader.Read(source.Mei)).FirstOrDefault(e => e.Id == item.SourceEventIds[0])?.Bar;
                 try
                 {
-                    var current = await Routines.PrepareSourceAsync(sourcePiece, true);
-                    if (current.Revision != (session.Execution.Item.SourceRevision ?? source?.Revision))
+                    var latest = await Routines.PrepareSourceAsync(sourcePiece, true);
+                    if (latest.Revision != (current.SourceRevision ?? source?.Revision))
                     {
                         sourceWarning = "The library piece has changed. This exercise uses your accepted edition; returning opens the updated piece.";
                         sourceBar = null;
@@ -199,16 +252,34 @@ else
         if (guide is not null) Examples.Stop();
         outcome = null;
     }
-    private void Looped(bool on) => loop = on;
-    private void PracticeStarting() => session!.Start();
+    private void PracticeStarting()
+    {
+        firstLanding = null;
+        session!.Start();
+    }
     private void SetTempo(double value) => tempo = Math.Clamp(value, 20, 160);
+
+    private Task<long> SaveRun(PlayOutcome how, AttemptRecord attempt)
+    {
+        var item = current!.Recipe;
+        var played = practice!.MusicNow!;
+        var hands = item.Hands == HandUse.Together ? practice.HandsNow : item.Hands;
+        var settings = JsonSerializer.Serialize(new
+        {
+            hands = hands.ToString(), played.Score.Key.Fifths, played.Score.Key.Minor, sourceRevision = current.SourceRevision,
+            template = item.TargetId, item.FirstBar, item.LastBar,
+        });
+        // The Library stores the played bars and notes. Keep the source bars and recipe ID for the routine's comparisons.
+        var kept = attempt with { Kind = "routine-generated", SetId = item.Id, Settings = settings, Clean = attempt.Clean && how.TimesThrough > 0 };
+        return session!.IsRoutine ? session.RecordAsync(kept, how.TimesThrough) : Store.AddAttemptAsync(kept);
+    }
 
     private async Task Finished(PlayOutcome how)
     {
         if (how is { InTime: null, Wait: null or { Notes: 0 } }) return;
         outcome = how;
         revealed = true;
-        var item = session!.Item!;
+        var item = current!.Recipe;
         var (right, notes, clean) = KeptRun.Figures(how);
         // The keys kept with it: those played, or round a loop its last pass's, not half an hour's.
         var played = KeptRun.Keys(how.Loop is null ? how : how with { Played = how.Judged });
@@ -218,26 +289,27 @@ else
             var hands = playedHands switch { HandUse.Right => "right", HandUse.Left => "left", _ => "both" };
             var measures = KeptRun.Measures(how, music!.Score.Bars[0].Number, hands, null, false,
                 music.Notes.ToDictionary(n => n.Id, n => n.Bar), scoreRevision: revision, activityTitle: item.Title);
-            var settings = JsonSerializer.Serialize(new { hands = playedHands.ToString(), music.Score.Key.Fifths, music.Score.Key.Minor, sourceRevision = session.Execution!.Item.SourceRevision, template = item.TargetId,
+            var settings = JsonSerializer.Serialize(new { hands = playedHands.ToString(), music.Score.Key.Fifths, music.Score.Key.Minor, sourceRevision = current.SourceRevision, template = item.TargetId,
                 variation = guide?.Variation, form = guide?.Form, octaves = guide?.Octaves, perBeat = guide?.PerBeat, item.FirstBar, item.LastBar, simplified = simple });
-            var attempt = new AttemptRecord(0, DateTimeOffset.Now, session.Day, "routine-generated", how.Mode == PlayMode.InTime ? "in time" : "wait", item.Id, null,
+            var attempt = new AttemptRecord(0, DateTimeOffset.Now, session!.Day, "routine-generated", how.Mode == PlayMode.InTime ? "in time" : "wait", item.Id, null,
                 how.Mode == PlayMode.InTime ? tempo : null, null, settings, played, null, measures, notes == 0 ? null : right / (double)notes, clean && how.TimesThrough > 0, null);
-            await session.RecordAsync(attempt, how.TimesThrough);
+            if (session.IsRoutine) await session.RecordAsync(attempt, how.TimesThrough);
+            else await Store.AddAttemptAsync(attempt);
         }
         catch (Exception error) { problem = error.Message; }
     }
 
     private Task StopAndSave()
     {
-        if (Examples.Playing == ExecutionId) Examples.Stop();
-        return player?.StopAndSaveAsync() ?? Task.CompletedTask;
+        if (Examples.Playing is { } active && active == ExecutionId) Examples.Stop();
+        return practice?.StopAndSaveAsync() ?? player?.StopAndSaveAsync() ?? Task.CompletedTask;
     }
 
     // The way back: to the routine it was opened from, by its name.
     private async Task Leave()
     {
         await StopAndSave();
-        await Navigation.BackAsync(session?.Execution is { } execution ? $"routines/{execution.Revision}" : "routines");
+        await Navigation.BackAsync(BackRoute);
     }
 
     public async ValueTask DisposeAsync()

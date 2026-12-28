@@ -9,6 +9,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 @inject AppNavigation Navigation
+@inject ExerciseAdvance Advance
 @inject Prima.UI.Library.LibraryPlace Place
 @inject Prima.UI.Practice.FullScreen Full
 @inject Prima.UI.Library.LibraryPrep Prep
@@ -19,9 +20,10 @@
 @using Prima.UI.Glossary
 @using Prima.Core.Library
 @using Prima.Core.Practice
+@using Prima.Core.Routines
 @using Prima.Core.Scoring
 
-<PageTitle>@(piece?.Title ?? "Piece") · Prima</PageTitle>
+<PageTitle>@(ExerciseOption?.Label ?? piece?.Title ?? "Piece") · Prima</PageTitle>
 
 @if (piece is null)
 {
@@ -40,7 +42,7 @@ else
         @* The head every screen has: the way back by the name of where it goes (the list the piece was opened from, or the
            Library), the composer and the title; About (its words, in the music's place) where it plays, full screen's key in
            Practice and on a PDF, and the piano's lamp. *@
-        <PageHead Title="@piece.Title" Kicker="@Kicker()" Class="full-hide piece-head" Back="@WayBack" OnBack="Leave"
+        <PageHead Title="@(ExerciseOption is { } option ? Prima.Core.Generation.ExerciseCatalogue.Name(option.Id) : piece.Title)" Kicker="@Kicker()" Class="full-hide piece-head" Back="@WayBack" OnBack="Leave"
                   OnAbout="@(plays ? EventCallback.Factory.Create(this, ToggleAbout) : default)" AboutOpen="about"
                   FullScreen="@(!readingNotes && (Pdf || stage == Stage.Practice))" OnFullScreen="ToggleFullScreen" Lamp="true">
             @* Pen mode, for writing on the music (Piece.Pen.cs). *@
@@ -174,7 +176,7 @@ else
                         }
                     </div>
                 }
-                @if (keys && !piece.IsExercise)
+                @if (keys && !piece.IsExercise && GeneratedTitle is null)
                 {
                     <div class="control-row">
                         @if (piece.IsPdf && mei is not null && pdfBytes is not null && !readingNotes)
@@ -247,7 +249,7 @@ else
         }
         else if (stage == Stage.Review && review is not null)
         {
-            <DeepReview Kicker="@ReviewKicker()" Title="@piece.Title" Session="@(reviewFrom == Stage.LookBack ? session : null)" Runs="reviewed" PassNumber="@(reviewFrom == Stage.Practice ? waited.Count : 0)" Review="review" Bars="BarNumbers()" Picked="picked" OnPick="PickBar" />
+            <DeepReview Kicker="@ReviewKicker()" Title="@(ExerciseOption?.Label ?? piece.Title)" Session="@(reviewFrom == Stage.LookBack ? session : null)" Runs="reviewed" PassNumber="@(reviewFrom == Stage.Practice ? waited.Count : 0)" Review="review" Bars="BarNumbers()" Picked="picked" OnPick="PickBar" />
         }
 
         @* About this piece covers the music, which stays drawn beneath (hidden, not removed, so it needn't be engraved again). While
@@ -358,9 +360,11 @@ else
         @if (outcome is not null && stage == Stage.Practice && Settings.AfterRun == "summary")
         {
             <section class="summary" aria-label="How it went">
-                <PlaySummary Outcome="outcome" StoppedAt="@($"bar {outcome.Bar}")" OnBar="StartAt" OnLoop="@(bars => { StartAt(bars.From); SetLoop(bars.To); })"
+                <PlaySummary Outcome="outcome" StoppedAt="@($"bar {outcome.Bar}")" Exercise="@ExerciseReview"
+                             OnBar="@(RhythmOnly ? default : EventCallback.Factory.Create<int>(this, StartAt))"
+                             OnLoop="@(RhythmOnly ? default : EventCallback.Factory.Create<(int From, int To)>(this, bars => { StartAt(bars.From); SetLoop(bars.To); }))"
                              FirstBar="FirstBar" LastBar="LastBar" Tempo="tempo" Previous="previousFigure" OnAgain="SetTempo"
-                             Locked="LockedWords" OnFaster="Faster" OnPlayOn="PlayOn" />
+                             Locked="LockedWords" OnFaster="Faster" OnPlayOn="PlayOn" ChildContent="Supplement" />
             </section>
         }
         @if (stage == Stage.Play && played is { InTime: { } result } && !playing)
@@ -390,9 +394,9 @@ else
                 }
                 else
                 {
-                    <button type="button" class="mu-btn mu-primary" @onclick="() => Return(reviewFrom, again: true)">Again</button>
+                    <button type="button" class="mu-btn mu-primary" disabled="@(!AllowStart)" @onclick="() => Return(reviewFrom, again: true)">Again</button>
                 }
-                @if (picked is { } bar)
+                @if (picked is { } bar && !RhythmOnly)
                 {
                     <button type="button" class="mu-btn" data-piano="off" @onclick="() => PracticeBar(bar)">Practice @PieceWords.Bar(bar)</button>
                 }
@@ -526,12 +530,16 @@ else
                chosen on the music or the strip), More for the rest (the click; the view and lyrics; What's this, the cursor and the
                marks; how a run is summed up and play along). Its foot: the strip of bars, and the session's clocks with Finish
                practice. *@
-            <PlayAlong @ref="play" Name="library" Music="music" SheetOf="() => sheet" Tempo="tempo" TempoChanged="SetTempo" ShowPassFigure="Settings.PassFigure"
-                       EarlierPasses="@(waitedLoop is { } w && (w.From, w.To, w.Hand) == (from, loopTo, handStaff) ? waited : [])" StartLabel="@StartLabel" CanStart="Playable" OnStarting="Starting" OnFinished="Finished" OnBack="Back" ShowListen="true" OnListened="Listened"
+            <PlayAlong @ref="play" Name="@PracticeName" Music="music" SheetOf="() => sheet" Tempo="tempo" TempoChanged="SetTempo" ShowPassFigure="Settings.PassFigure"
+                       EarlierPasses="@(waitedLoop is { } w && (w.From, w.To, w.Hand) == (from, loopTo, handStaff) ? waited : [])" StartLabel="@StartLabel" CanStart="@(Playable && AllowStart)" OnStarting="Starting" OnFinished="Finished"
+                       OnBack="@(RhythmOnly ? default : EventCallback.Factory.Create<int>(this, Back))" ShowListen="@(!RhythmOnly)" OnListened="Listened"
+                       ShowMode="@(!RhythmOnly)" RhythmOnly="RhythmOnly" RhythmStage="RhythmStage"
                        OriginalTempo="originalTempo" OnFullScreen="ToggleFullScreen"
                        Hands="@(twoHands ? AllHands : null)" Hand="@HandOf(handStaff)" HandChanged="h => SetHands(StaffOf(h))"
-                       Loop="@(loopTo is not null)" OnLoop="LoopOnBar" LoopOnLabel="Loop: on. The bars chosen go round until you stop" LoopOffLabel="Loop: off. On, it goes round the bar chosen"
-                       OnSlip="SlipStops" OnPass="Passed" Streak="StreakShown" Saying="@lockSaying" Ask="Ask" Again="Again" NextMusic="NextMusic"
+                       Loop="@(RhythmOnly ? null : loopTo is not null)" OnLoop="LoopOnBar" LoopOnLabel="Loop: on. The bars chosen go round until you stop" LoopOffLabel="Loop: off. On, it goes round the bar chosen"
+                       OnSlip="@(ActiveSet is null ? SlipStops : null)" OnPass="Passed" Streak="StreakShown" Saying="@lockSaying"
+                       Ask="@(RhythmOnly || ActiveSet?.Rule.Timed == true ? PlayMode.InTime : carryMode ?? Ask)"
+                       Again="@(Again && ActiveSet is null)" NextMusic="@(ActiveSet is null ? NextMusic : null)" Repetition="ActiveSet" OnGoal="GoalReached"
                        HeadKeys="@(CanPen || penOn || BarKeys is not null ? headKeys : null)" Instead="@(penOn ? penBar : null)">
                 <Tools>
                     @if (view == View.Pages && !playing)
@@ -564,8 +572,14 @@ else
                     @printKey
                 </MoreMusic>
                 <More>
+                    @if (RepeatSession is not null && BarKeys is null)
+                    {
+                        <div class="more-group">@RepeatChoices</div>
+                    }
                     @* The key it's played in: one on the piano's octave, named as it's written, or As written. A host that writes its
                        music in a key (an exercise) has it written there, and it's the host's own key. *@
+                    @if (HostKey is not null || keysOffered.Count > 0)
+                    {
                     <div class="more-group more-key" role="group" aria-label="Key">
                         <h3 class="more-head">Key</h3>
                         @if (HostKey is { } host)
@@ -587,8 +601,9 @@ else
                             <p class="section-note">@KeyNote()</p>
                         }
                     </div>
+                    }
                     @* When I slip: what a wrong or missed note does to a run, kept for the piece (Piece.Slips.cs). *@
-                    <SlipChoice Way="slipWay" WayChanged="SetSlipWay" />
+                    @if (!RhythmOnly) { <SlipChoice Way="slipWay" WayChanged="SetSlipWay" /> }
                     <div class="more-group" role="group" aria-label="After a run">
                         <h3 class="more-head">After a run</h3>
                         <FeedbackPreset Way="@Settings.Way" Chosen="UseWay" Together="true" />
@@ -604,13 +619,16 @@ else
                                 <span class="control-label">Play along</span>
                                 <div class="choice-set">
                                     <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!playAlong)" @onclick="() => SetPlayAlong(false)"><span class="mu-led"></span>Off</button>
-                                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(playAlong)" disabled="@(handStaff is null || !Keyboard.CanSend || !Settings.SendToPiano)" @onclick="() => SetPlayAlong(true)"><span class="mu-led"></span>The other hand</button>
+                                    <button type="button" class="mu-toggle" data-action="play-along-other" data-piano="off" aria-pressed="@On(playAlong)" disabled="@(handStaff is null || !Keyboard.CanSend || !Settings.SendToPiano)" @onclick="() => SetPlayAlong(true)"><span class="mu-led"></span>The other hand</button>
                                 </div>
                             </div>
                             <p class="section-note">@(!Keyboard.CanSend || !Settings.SendToPiano ? "Needs the piano to play notes from the tablet (Settings)." : handStaff is null ? "Choose one hand to hear the other part during timed practice." : "The piano plays the other part during timed practice.")</p>
                         </div>
                     }
-                    <details class="routine-history more-help"><summary>Playing and looping</summary><p class="section-note">Tap a bar to start there, and Loop to go round it; tap another bar or drag a handle to loop more of them. Timed follows the set tempo. Wait for notes pauses until you play the correct notes or chord.</p></details>
+                    @if (!RhythmOnly)
+                    {
+                        <details class="routine-history more-help"><summary>Playing and looping</summary><p class="section-note">Tap a bar to start there, and Loop to go round it. Tap another bar or drag a handle to loop more of them. Timed follows the set tempo. Wait for notes pauses until you play the correct notes or chord.</p></details>
+                    }
                 </More>
             </PlayAlong>
             <PlayFoot>
@@ -618,7 +636,10 @@ else
                     @* The host's own first (an exercise's card), then every bar, a cell each, drawn and dragged by bars.js: tap one to
                        start there, drag along them to loop them. *@
                     @FootWhat
-                    <div class="bar-strip" @ref="strip" role="group" aria-label="The bars: tap one to start there, or drag along them to loop them"></div>
+                    @if (!RhythmOnly)
+                    {
+                        <div class="bar-strip" @ref="strip" role="group" aria-label="The bars: tap one to start there, or drag along them to loop them"></div>
+                    }
                 </What>
                 <WayOn>
                     @FootOn
@@ -642,6 +663,10 @@ else
 }
 
 @code {
+    public RenderFragment RepeatChoices => @<RepeatChoice Value="Repeats?.Rule" Changed="SetRepeat" Keys="CanRotate" JoinTonic="@(JoinTonic && !ThroughKeys)"
+        Next="@(RepeatSession?.IsRoutine == true ? "Next activity" : Following is null ? null : NextStudy.HasDelegate ? "Next study" : "Next exercise")"
+        Selection="@(loopTo is not null || !FromFirstBar)" ThroughKeys="ThroughKeys" Routine="@(RepeatSession?.IsRoutine == true)" />;
+
     private enum View { Pages, Scroll }
 
     // What a notation piece shows: its front (Practice or Play), a practice session, its look back once it's finished, the
@@ -799,7 +824,10 @@ else
             Nav.NavigateTo($"exercises/{Uri.EscapeDataString(written.Exercise.Id)}", replace: true);
             return;
         }
-        piece = await Store.GetPieceAsync(Id);
+        piece = GeneratedTitle is { } title
+            ? new PieceRecord(Id, "generated", title, "", null, "mei", null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, DateTimeOffset.Now, null)
+            : await Store.GetPieceAsync(Id);
         // One of the written exercises, opened before they were stored this run (from the Exercises list at once): once they are.
         if (piece is null && Prima.Core.Generation.ExercisePieces.Is(Id))
         {
@@ -817,7 +845,7 @@ else
             missing = true;
             return;
         }
-        listing = await Store.GetListingAsync(Id);
+        if (GeneratedTitle is null) listing = await Store.GetListingAsync(Id);
         // The other pieces of its work: a collection's other movements, an exercise's other forms.
         others = piece.Work is { Length: > 0 } work
             ? [.. (await Store.GetPiecesOfAsync(work, piece.Origin)).Where(p => p.Id != piece.Id).OrderBy(p => System.Text.RegularExpressions.Regex.Replace(p.Title, @"\d+", m => m.Value.PadLeft(6, '0')), StringComparer.OrdinalIgnoreCase)]
@@ -881,7 +909,7 @@ else
                 slipWay = SlipWayOf(stored.GetValueOrDefault(SlipKey));
                 TakeAsked();
                 StartAt(FirstBar);
-                latestRun = (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).MaxBy(r => (r.At, r.Id));
+                if (GeneratedTitle is null) latestRun = (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).MaxBy(r => (r.At, r.Id));
                 // A session left going is paused, to carry on or finish; one left until another day (played before today, and longer
                 // ago than a pause: not one played on past midnight) is finished as of the last thing played in it, and the piece
                 // opens on its front.
@@ -916,10 +944,28 @@ else
             StartAt(requested);
             returnToRoutineBar = true;
         }
-        await Store.SetPieceAsync(Id);
+        if (GeneratedTitle is null) await Store.SetPieceAsync(Id);
+        if (RepeatSession is not null)
+        {
+            var next = Advance.Take();
+            var rule = next?.Rule ?? (RepeatSession.IsRoutine ? RepeatSession.Execution?.Item.Repeat : await Store.GetTrackAsync<ExerciseRepeat>($"repeat:{Id}"));
+            if (rule is not null)
+            {
+                if (rule.After == AfterRepeat.NextKey && !CanRotate) rule = rule with { After = AfterRepeat.Stop };
+                if (rule.After == AfterRepeat.NextExercise && !RepeatSession.IsRoutine && Following is null) rule = rule with { After = AfterRepeat.Stop };
+                RepeatSession.Repeats = new ExerciseSet(rule, JoinTonic && !ThroughKeys);
+                if (next is { } handoff)
+                {
+                    (loopTo, chosen, autoStart) = (null, false, true);
+                    carryMode = RepeatSession.Fixed ? Ask : handoff.Mode;
+                    StartAt(FirstBar);
+                    if (clock?.Paused == true) await KeepPracticing();
+                }
+            }
+        }
         loading = false;
         await OpenInPractice();
-        if (HostMusic is not null) await HandsChanged.InvokeAsync(HandOf(handStaff));
+        if (HostMusic is not null) await HandsChanged.InvokeAsync(HandsNow);
     }
 
     // A host's music given again, and its panel (Piece.Host.cs).
@@ -1081,10 +1127,15 @@ else
             await ShowPdf();
         }
 
+        if (autoStart && !gone && play is not null && ReferenceEquals(play.Music, music) && Playable && ActiveSet is not null)
+        {
+            autoStart = false;
+            if (Keyboard.Name is not null && !playing) await play.Start();
+        }
         if (startAfterRender && play is not null)
         {
             startAfterRender = false;
-            await play.Start();
+            if (AllowStart) await play.Start();
         }
         if (revealBars is { } shown && bars is not null && frame.Id is not null)
         {
@@ -1273,7 +1324,7 @@ else
     private async Task SetTempo(double bpm)
     {
         tempo = Math.Clamp(bpm, 20, 240);
-        if (AskTempo is null) await Store.SetPieceAsync(Id, tempo: tempo);
+        if (AskTempo is null && GeneratedTitle is null) await Store.SetPieceAsync(Id, tempo: tempo);
         await TempoSet.InvokeAsync(tempo);
     }
 
@@ -1282,7 +1333,7 @@ else
     // last bar, and the first bar on the screen.
     private Task SavePosition()
     {
-        if (KeepRun is not null) return Task.CompletedTask;
+        if (KeepRun is not null || GeneratedTitle is not null) return Task.CompletedTask;
         var place = new Dictionary<string, double> { ["page"] = page, ["y"] = y };
         if (score is not null) place["from"] = from;
         if (loopTo is { } to) place["to"] = to;
@@ -1305,6 +1356,7 @@ else
     {
         if (score is null || !barStarts.ContainsKey(bar)) return;
 
+        if (ExerciseReview && from != bar) (lastFigure, previousFigure) = (null, null);
         from = bar;
         if (loopTo is { } to) loopTo = Math.Max(to, bar);
         music = MusicOf(bar, loopTo);
@@ -1398,12 +1450,24 @@ else
 
     // Loop on the bar, as the chosen bar's tab has it: on, it loops the bar chosen (the first, when none is), which a tap on another
     // bar or a handle then stretches; off, the loop goes and its first bar stays chosen to start from.
-    private void LoopOnBar(bool on) => SetLoop(on ? from : null);
+    private string PracticeName => GeneratedTitle is null ? "library" : Id.StartsWith("drill-", StringComparison.Ordinal) ? Id[6..] : "routine-generated";
+
+    private async Task LoopOnBar(bool on)
+    {
+        SetLoop(on ? from : null);
+        if (WholeLoop && !on && !InRoutine) await Store.SetSettingAsync(PlayAlong.LoopKeyOf(PracticeName), "off");
+    }
 
     private static readonly Prima.Core.Generation.HandUse[] AllHands = [Prima.Core.Generation.HandUse.Right, Prima.Core.Generation.HandUse.Left, Prima.Core.Generation.HandUse.Together];
 
     private async Task SetHands(int? staff)
     {
+        if (handStaff != staff)
+        {
+            Repeats?.Reset();
+            (firstKey, carryMode) = (null, null);
+        }
+        if (ExerciseReview && handStaff != staff) (lastFigure, previousFigure) = (null, null);
         handStaff = staff;
         StartAt(from);
         if (AskHands is null) await Store.SetSettingAsync(HandsKey, HandName);
@@ -1414,6 +1478,7 @@ else
     [JSInvokable]
     public async Task Chose(int bar)
     {
+        if (RhythmOnly) return;
         if (stage == Stage.Review)
         {
             await PickBar(bar);
@@ -1520,26 +1585,37 @@ else
     {
         // A go slips cut: its parts and its end as one run.
         (how, var keep) = await GoEnded(how);
+        if (keep && ActiveSet is { } set && how.ExercisePasses == 0 && !restarting && how.Loop is null) set.Add(how);
         // How the run before went, for under this one's figure: runs, not a loop's times round; on a page just opened, the session's
         // last one kept.
-        if (how is { Loop: null, InTime: { Expected: > 0 } timed })
+        if (keep && how is { Loop: null, Stopped: false, InTime: { Expected: > 0 } timed })
         {
             if (lastFigure is null && session is not null)
             {
+                var revision = hostMusicTaken is null ? null : Core.Routines.RoutineCompiler.SourceRevision(hostMusicTaken);
                 lastFigure = (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run)
-                    .Where(r => r.Session == session.Id && r.InTime && r.Passes.Count == 0 && r.RightInTime is not null).OrderBy(r => r.At).LastOrDefault()?.RightInTime;
+                    .Where(r => r.Session == session.Id && r.InTime && !r.Stopped && r.To is null && r.Passes.Count == 0 && r.RightInTime is not null)
+                    .Where(r => !ExerciseReview || r.ScoreRevision == revision && r.Hands == RunHands() && r.From == RunFrom())
+                    .OrderBy(r => r.At).ThenBy(r => r.Id).LastOrDefault()?.RightInTime;
             }
             (previousFigure, lastFigure) = (lastFigure, timed.InTimeAccuracy);
         }
         (playing, outcome) = (false, how);
-        await PlayingChanged.InvokeAsync(false);
+        if (GeneratedTitle is null) await PlayingChanged.InvokeAsync(false);
         if (stage == Stage.Practice) clock?.RunEnded(DateTimeOffset.Now);
         if (stage == Stage.Play) played = how;
         // Stopped before a key that could be judged (in the count-in, or with nothing played): there's no run to keep. A host that
         // keeps its runs itself (a routine) is given it instead.
         var kept = keep && how is not { InTime: null, Wait: null or { Notes: 0 } };
-        if (kept && KeepRun is not null) await KeepRun(how);
-        else if (kept) await Keep(how);
+        try
+        {
+            if (kept && KeepRun is not null) await KeepRun(how);
+            else if (kept) await Keep(how);
+        }
+        finally
+        {
+            if (GeneratedTitle is not null) await PlayingChanged.InvokeAsync(false);
+        }
         if (kept) await OnRun.InvokeAsync(how);
         if (stage != Stage.Practice) return;
 
@@ -1557,9 +1633,9 @@ else
             finishAfterRun = false;
             await FinishPractice();
         }
-        else if (Settings.AfterRun == "review" && kept && KeepRun is null)
+        else if (Settings.AfterRun == "review" && kept && KeepRun is null && (ActiveSet is null || how.Stopped || ActiveSet is { Reached: true, Rule.After: AfterRepeat.Stop }))
         {
-            reviewed = [.. (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).Where(r => r.Id == lastRun)];
+            reviewed = [.. (await Store.GetPieceRunsAsync(Id, runId: lastRun)).Select(r => r.Run)];
             review = SessionReview.Of(reviewed, LastBar);
             await OpenReview(Stage.Practice);
         }
@@ -1568,7 +1644,7 @@ else
             outcome = null;
             if (!Settings.LiveMarks && sheet is not null) await sheet.ClearMarks();
         }
-        if (stage == Stage.Practice && Settings.RunAgain && !how.Stopped && (how.Loop is null || !Settings.PassWaits)) startAfterRender = true;
+        if (stage == Stage.Practice && RhythmStage is null && ActiveSet is null && Settings.RunAgain && !how.Stopped && (how.Loop is null || !Settings.PassWaits)) startAfterRender = true;
         // The loop, or the bar to look at, in view again, if the summary or the run has left it off the screen.
         else if (stage == Stage.Practice) revealBars = loopTo is { } to ? (from, to) : how.InTime?.WorstBar is { } worst ? (worst, worst) : null;
     }
@@ -1580,19 +1656,38 @@ else
         var today = DateOnly.FromDateTime(DateTime.Now);
         var (right, notes, clean) = KeptRun.Figures(how);
         var revision = hostMusicTaken is null ? null : await Store.KeepRunScoreAsync(hostMusicTaken);
+        var activity = GeneratedTitle is not null && Id.StartsWith("drill-", StringComparison.Ordinal) && HostKicker is not null
+            ? $"{GeneratedTitle} · {HostKicker}" : ExerciseOption?.Label ?? GeneratedTitle;
         var measures = KeptRun.Measures(how, RunFrom(), RunHands(), stage == Stage.Practice ? session?.Id : null, stage == Stage.Play, expected.ToDictionary(n => n.Id, n => n.Bar), (DateTime.Now - started).TotalSeconds, RunKey,
-            locked: LoopLock(how), scoreRevision: revision);
+            locked: LoopLock(how), scoreRevision: revision, activityTitle: activity);
+        if (ExerciseReview && how.InTime is { } timed && RunReviews.ExerciseGoal(timed) is { } issue)
+        {
+            measures = KeptRun.WithMetrics(measures, new { exerciseObservation = issue.Did });
+            clean = false;
+        }
+        if (GeneratedTitle is not null) measures = KeptRun.WithMetrics(measures, new { practiceId = Id, timed = how.Mode == PlayMode.InTime });
         var settings = HostKey is null ? null : JsonSerializer.Serialize(new { key = HostKey.Now.Name, scoreRevision = revision });
-        lastRun = await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, today, "piece", how.Mode == PlayMode.InTime ? "in time" : "wait", Id, LevelNow, how.Mode == PlayMode.InTime ? tempo : null, null, settings, KeptRun.Keys(how), null, measures, notes == 0 ? null : right / (double)notes, clean, null));
+        var keys = GeneratedTitle is not null && how.Loop is not null && how.Judged.Count > 0 ? how with { Played = how.Judged } : how;
+        var attempt = new AttemptRecord(0, DateTimeOffset.Now, today, "piece", how.Mode == PlayMode.InTime ? "in time" : "wait", Id, LevelNow,
+            how.Mode == PlayMode.InTime ? tempo : null, null, settings, KeptRun.Keys(keys), null, measures, notes == 0 ? null : right / (double)notes, clean, null);
+        lastRun = SaveGenerated is null ? await Store.AddAttemptAsync(attempt) : await SaveGenerated(how, attempt);
         // Practice's minutes are its clock's, counted as it goes; Play's are its run's.
-        if (stage != Stage.Practice) await Store.AddMinutesAsync(today, (DateTime.Now - started).TotalMinutes);
-        latestRun = (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).MaxBy(r => (r.At, r.Id));
+        if (started != default && (stage != Stage.Practice || GeneratedTitle is not null && !InRoutine))
+            await Store.AddMinutesAsync(today, Math.Max(0, (DateTime.Now - started).TotalMinutes));
+        if (GeneratedTitle is null) latestRun = (await Store.GetPieceRunsAsync(Id)).Select(r => r.Run).MaxBy(r => (r.At, r.Id));
     }
 
     // Play's run is the whole piece, both hands, whatever bar and hand Practice has chosen.
     private int RunFrom() => stage == Stage.Play ? FirstBar : from;
 
-    private string RunHands() => stage == Stage.Play ? "both" : HandName ?? "both";
+    private string RunHands()
+    {
+        if (RhythmOnly) return "taps";
+        if (HostMusic is not null && !twoHands && expected.Count > 0) return HandsNow == Prima.Core.Generation.HandUse.Left ? "left" : "right";
+        return stage == Stage.Play ? "both" : HandName ?? "both";
+    }
+
+    private bool ExerciseReview => HostMusic is not null && !RhythmOnly;
 
     // ——— A practice session ———
 
@@ -1772,7 +1867,7 @@ else
     {
         (stage, picked, startAfterRender) = (to, null, again);
         if (sheet is not null) await sheet.Outline(null);
-        if (to == Stage.Practice && !fullScreen) await ToggleFullScreen();
+        if (to == Stage.Practice && !fullScreen && !OpensInPractice) await ToggleFullScreen();
         if (to == Stage.Practice) StartAt(from);
         if (to == Stage.Practice && !again && outcome is not null && sheet is not null) await sheet.ShowMarks(outcome.Marks);
     }
@@ -1795,7 +1890,12 @@ else
             await sheet.Outline(null);
         }
         (from, loopTo, picked, played, outcome) = (Math.Max(FirstBar, bar - 1), Math.Min(LastBar, bar + 1), null, null, null);
-        if (session is not null) await CarryOn();
+        if (!Sessions)
+        {
+            stage = Stage.Practice;
+            StartAt(from);
+        }
+        else if (session is not null) await CarryOn();
         else await StartPractice();
     }
 

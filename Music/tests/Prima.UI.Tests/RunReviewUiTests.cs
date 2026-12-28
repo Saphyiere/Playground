@@ -12,8 +12,7 @@ using Prima.UI.Practice;
 namespace Prima.UI.Tests;
 
 /// <summary>
-/// A run's review on the exercise and scale screens: what you did and next time, in two lines; the rest under Show details, and a
-/// hand named only when both played.
+/// The Library player's review and history on the exercise and technique screens.
 /// </summary>
 public class RunReviewUiTests
 {
@@ -41,7 +40,7 @@ public class RunReviewUiTests
     }
 
     [Fact]
-    public async Task A_scale_with_one_hand_never_names_it_not_even_in_the_details()
+    public async Task A_left_hand_scale_keeps_the_players_timing_and_its_own_crossing_measures()
     {
         var clock = new StopwatchClock();
         var piano = new StandInKeyboard(clock);
@@ -54,19 +53,28 @@ public class RunReviewUiTests
         await host.Store.SaveTrackAsync($"technique:scales:{choice.Item("scales").Id}:{HandUse.Left}", TechniqueState.New with { Tempo = 60 });
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/scales");
         var view = host.Context.Render<TechniquePractice>();
+        view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlayAlong>().Instance.Music));
         var bar = view.FindComponent<PlayAlong>();
         view.WaitForAssertion(() => Assert.True(bar.Instance.Mode == PlayMode.InTime && bar.Instance.Music is not null));
 
         await view.InvokeAsync(() => bar.Instance.Start());
         await view.InvokeAsync(() => player.Perform(new(Right: 1, Lean: 0, Spread: 2, Hold: 1.08)));
 
-        view.WaitForElement(".review-did");
+        view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlaySummary>().Instance.Outcome?.InTime));
         Assert.Empty(view.FindAll(".summary-words li"));
 
-        // Under Show details, the figures and a line on each, none of them naming the hand.
         await view.Find(".sum-more").ClickAsync(new MouseEventArgs());
         view.WaitForAssertion(() => Assert.NotEmpty(view.FindAll(".summary-words li")));
-        Assert.All(view.FindAll(".summary-words li, .sum-point, .summary-figures .mu-readout").Select(e => e.TextContent), t => Assert.DoesNotContain("hand", t, StringComparison.OrdinalIgnoreCase));
+        await Eventually(async () => Assert.Single(await host.Store.GetPieceRunsAsync("drill-scales")));
+        var attempt = Assert.Single(await host.Store.GetAttemptsAsync(DateOnly.MinValue, "scale"));
+        using var evidence = System.Text.Json.JsonDocument.Parse(attempt.Measures);
+        var technique = evidence.RootElement.GetProperty("technique");
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, technique.GetProperty("right").ValueKind);
+        Assert.True(technique.GetProperty("left").GetProperty("CrossingMs").TryGetDouble(out _));
+        Assert.True(evidence.RootElement.GetProperty("inTime").TryGetDouble(out _));
+        var run = Assert.Single(await host.Store.GetPieceRunsAsync("drill-scales")).Run;
+        Assert.True(run.InTime);
+        Assert.Equal(view.FindComponent<Sheet>().Instance.Mei, await host.Store.GetRunScoreAsync(run.ScoreRevision!));
     }
 
     [Fact]
@@ -77,6 +85,7 @@ public class RunReviewUiTests
         await host.Store.SaveTrackAsync("technique-choice:scales", new TechniqueChoice(new Prima.Core.Music.Key(0), ScaleKind.Major, 1, HandUse.Right, 1));
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/scales");
         var view = host.Context.Render<TechniquePractice>();
+        view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlayAlong>().Instance.Music));
         var bar = view.FindComponent<PlayAlong>();
         view.WaitForAssertion(() => Assert.True(bar.Instance.Mode == PlayMode.WaitForMe && bar.Instance.Music is not null));
 
@@ -90,8 +99,9 @@ public class RunReviewUiTests
             at += 330_000_000;
         }
 
-        view.WaitForElement(".review-did");
-        Assert.Equal(PlayMode.InTime, bar.Instance.Mode);
+        view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlaySummary>().Instance.Outcome?.Wait));
+        view.WaitForAssertion(() => Assert.Equal(PlayMode.InTime, bar.Instance.Mode));
+        Assert.Equal(Math.Round(60_000d / (330 * 2) * 0.85), bar.Instance.Tempo);
     }
 
     // A check that waits for something kept in the background, for up to five seconds.

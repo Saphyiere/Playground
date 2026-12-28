@@ -16,6 +16,9 @@ public sealed record PieceRun(DateTimeOffset At, DateOnly Day, bool InTime, doub
     /// <summary>The activity's own title where the run was a routine's instead of a library piece's.</summary>
     public string? ActivityTitle { get; init; }
 
+    /// <summary>What the exercise measured beyond pitch and timing, when that changed the run's verdict.</summary>
+    public string? ExerciseObservation { get; init; }
+
     /// <summary>The practice session it was played in; none for a play-through from Play, or a run from before there were sessions.</summary>
     public long? Session { get; init; }
 
@@ -42,6 +45,9 @@ public sealed record PieceRun(DateTimeOffset At, DateOnly Day, bool InTime, doub
 
     /// <summary>The piece from its start to its end: not from a later bar, round a loop, or stopped on the way.</summary>
     public bool Through => From <= 1 && !Stopped && To is null;
+
+    /// <summary>For the bar map include the last partial bar, but not the rest of the score beyond a stop.</summary>
+    public bool CoversBar(int number) => Reached > 0 && number >= From && number <= (Stopped && Passes.Count == 0 ? Bar ?? From : To ?? int.MaxValue);
 
     /// <summary>The notes the run reached: round a loop, every pass's.</summary>
     public int Reached => Passes.Count > 0 ? Passes.Sum(p => p.Notes) : Notes;

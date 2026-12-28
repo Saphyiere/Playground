@@ -110,6 +110,36 @@ public sealed record Markings(IReadOnlyList<Markings.Dynamic> Dynamics, IReadOnl
         }
 
         var marks = score.AllMarks.ToList();
+        var written = new Dictionary<string, long>();
+        foreach (var n in score.Expected())
+        {
+            written[n.Id] = n.Tick;
+            if (n.ChordId is { } chord) written[chord] = n.Tick;
+        }
+
+        // Dynamics and pedal are written once between the staves. In separate practice use the
+        // selected hand's simultaneous attacks (including each repeat) as their anchors. Keep a
+        // staff's own dynamics when the two staves have different markings.
+        if (marks.Count > 0 && notes.All(n => n.Staff == notes[0].Staff))
+        {
+            var active = new Dictionary<long, string>();
+            foreach (var id in played.Keys)
+                if (written.TryGetValue(id, out var tick)) active.TryAdd(tick, id);
+            var own = marks.Where(m => played.ContainsKey(m.StartId) && written.ContainsKey(m.StartId))
+                .Select(m => (m.Kind, written[m.StartId] + m.StartOffset)).ToHashSet();
+            for (var i = 0; i < marks.Count; i++)
+            {
+                var mark = marks[i];
+                if (played.ContainsKey(mark.StartId)) continue;
+                if (mark.Kind is not (MarkKind.Crescendo or MarkKind.Diminuendo or MarkKind.PedalDown or MarkKind.PedalUp)
+                    && !(mark.Kind == MarkKind.Dynamic && mark.Text is { } level && Levels.ContainsKey(level))) continue;
+                if (!written.TryGetValue(mark.StartId, out var tick) || !active.TryGetValue(tick, out var id)) continue;
+                if (own.Contains((mark.Kind, tick + mark.StartOffset))) continue;
+                var endId = mark.EndId;
+                if (endId is not null && written.TryGetValue(endId, out var until) && active.TryGetValue(until, out var anchor)) endId = anchor;
+                marks[i] = mark with { StartId = id, EndId = endId };
+            }
+        }
         var start = notes.Min(n => n.Tick);
         var end = notes.Max(n => n.Tick + n.Length);
         var dynamics = new List<(long Tick, string Level)>();
@@ -143,12 +173,6 @@ public sealed record Markings(IReadOnlyList<Markings.Dynamic> Dynamics, IReadOnl
         }
 
         // The dynamic in force as the notes start, when none is marked at their first: the score's last before them.
-        var written = new Dictionary<string, long>();
-        foreach (var n in score.Expected())
-        {
-            written[n.Id] = n.Tick;
-            if (n.ChordId is { } chord) written[chord] = n.Tick;
-        }
         if (written.TryGetValue(notes.MinBy(n => n.Tick)!.WrittenId, out var firstWritten) && !dynamics.Any(d => d.Tick <= start))
         {
             var before = marks.Where(m => m.Kind == MarkKind.Dynamic && m.Text is { } t && Levels.ContainsKey(t) && written.TryGetValue(m.StartId, out var w) && w + m.StartOffset <= firstWritten)

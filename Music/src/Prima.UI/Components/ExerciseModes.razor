@@ -1,0 +1,35 @@
+@using Prima.Core.Generation
+@inject NavigationManager Nav
+
+@if (ExerciseCatalogue.Options(Current) is { Count: > 1 } options)
+{
+    <div class="control-row" data-family="@ExerciseCatalogue.Parent(Current)">
+        <span class="control-label">@ExerciseCatalogue.Name(Current)</span>
+        <div class="choice-set">
+            @foreach (var option in options)
+            {
+                <button type="button" class="mu-toggle" data-option="@option.Id" data-piano="off"
+                        aria-pressed="@(option.Id == Current ? "true" : "false")" @onclick="() => Select(option)">
+                    <span class="mu-led"></span>@option.Name
+                </button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Current { get; set; } = "";
+    [Parameter] public EventCallback<ExerciseOption> OnSelect { get; set; }
+
+    private async Task Select(ExerciseOption option)
+    {
+        if (option.Id == Current) return;
+        if (option.TargetId == ExerciseCatalogue.Option(Current)?.TargetId && OnSelect.HasDelegate)
+        {
+            await OnSelect.InvokeAsync(option);
+            return;
+        }
+        var route = option.Entry.Route ?? $"exercises/{option.TargetId}";
+        Nav.NavigateTo($"{route}?option={option.Id}", replace: true);
+    }
+}

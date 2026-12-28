@@ -116,6 +116,12 @@ public sealed record PassageResult(
     /// <summary>Whether how hard the keys were struck varied: a piano set to Fixed touch sends one velocity, and loudness can't be judged.</summary>
     public bool TouchVaries { get; init; }
 
+    /// <summary>The score requested a change in velocity but the performance provided too little variation to judge it.</summary>
+    public bool UnmeasuredDynamics { get; init; }
+
+    /// <summary>Pedal marks were present but no controller data was available to score them.</summary>
+    public bool UnmeasuredPedal { get; init; }
+
     /// <summary>Each staff's notes as played: how even, how joined, how loud by finger.</summary>
     public IReadOnlyList<StaffPlaying> Staves { get; init; } = [];
 
@@ -390,13 +396,14 @@ public static class PassageScorer
         }
 
         // Under a slur each note sounds until the next comes: let go more than about a tenth of a beat (60 ms at least) before it, the
-        // line is broken. Staccato under a slur (portato) is detached by design.
+        // line is broken. A staccato note releases early by design. A staccato ending
+        // still needs the preceding legato note to connect to its attack.
         foreach (var slur in expected.Select((e, i) => (e, i)).Where(x => x.e.Slur is not null).GroupBy(x => x.e.Slur))
         {
             var steps = slur.GroupBy(x => x.e.Tick).OrderBy(g => g.Key).Select(g => g.Select(x => x.i).ToList()).ToList();
             foreach (var (now, next) in steps.Zip(steps.Skip(1)))
             {
-                if (!now.Concat(next).All(sounded.ContainsKey) || now.Concat(next).Any(i => expected[i].Articulation == Articulation.Staccato)) continue;
+                if (!now.Concat(next).All(sounded.ContainsKey) || now.Any(i => expected[i].Articulation == Articulation.Staccato)) continue;
                 if (next.Min(i => sounded[i].Key.OnNs) - now.Max(i => sounded[i].Until) <= Math.Max(60e6, 0.12 * beatNs)) continue;
 
                 foreach (var i in now.Where(i => results[i].Touch is null)) results[i] = results[i] with { Touch = Touch.GapUnderSlur };
@@ -418,7 +425,10 @@ public static class PassageScorer
             {
                 var holds = markings.Hairpins.Where(h => h.From >= stretch.From && h.From < stretch.To).Select(h => h.From).DefaultIfEmpty(stretch.To).Min();
                 var inside = sounded.Keys.Where(i => expected[i].Tick >= stretch.From && expected[i].Tick < holds && !markings.Hairpins.Any(h => expected[i].Tick >= h.From && expected[i].Tick < h.To)).ToList();
-                if (inside.Count < 3) continue;
+                // A final level can be a single held arrival after several complete levels.
+                var arrival = before is not null && inside.Count > 0 && stretch == markings.Dynamics[^1]
+                    && inside.All(i => expected[i].Tick == stretch.From && expected[i].Length >= beatTicks);
+                if (inside.Count < 3 && !arrival) continue;
 
                 var median = Stats.Median([.. inside.Select(i => (double)sounded[i].Key.Velocity)]);
                 var share = Math.Clamp((median - soft) / Math.Max(1, loud - soft) * 100, 0, 100);
@@ -516,6 +526,10 @@ public static class PassageScorer
             Pedal = pedalled,
             ExtraPedal = extraPedal,
             TouchVaries = touchVaries,
+            UnmeasuredDynamics = (markings.Hairpins.Count > 0 && hairpins.Count == 0)
+                || (markings.Dynamics.Count > 0 && dynamics.Count == 0 && markings.Hairpins.Count == 0)
+                || (!touchVaries && (markings.Stressed.Count > 0 || expected.Any(n => n.Articulation == Articulation.Accent))),
+            UnmeasuredPedal = markings.Pedal.Count > 0 && pedalled.Count == 0,
             Staves = staves,
             HandsApartMs = apart,
             HandsApartSdMs = apartSd,

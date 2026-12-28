@@ -16,12 +16,15 @@ else
 {
     var played = exercise.Kind == ExerciseKind.Played;
     // What's chosen on its card in the foot: the key, a family's own choices. The hands are on the play bar.
-    var choosing = keys.Count > 1 || family is not null;
+    var choosing = keys.Count > 1 || family is not null || (CanSwitch && ExerciseCatalogue.Options(Id).Count > 1);
     // What comes after this one in its section. In a routine, the routine's keys in the foot have its next.
     var next = routineSession?.IsRoutine == true || Place is not null ? null : exercise.HanonNumber is int n ? Hanon.All.ElementAtOrDefault(n)
-        : Exercises.All.SkipWhile(e => e.Id != Id).Skip(1).FirstOrDefault(e => e.Section == exercise.Section && e.HanonNumber is null);
+        : ExerciseCatalogue.Main.SkipWhile(e => e.Id != ExerciseCatalogue.Parent(Id)).Skip(1).FirstOrDefault(e => e.Section == exercise.Section);
     var section = routineSession?.Rcm is { } study ? $"RCM {study.Activity.LevelName} · {study.Activity.Name}"
         : Place is not null ? Book ? "Complete Hanon" : "Hanon Through the Keys" : Exercises.Sections.First(s => s.Key == exercise.Section).Name;
+
+    var current = exercise.HanonNumber is null && routineSession?.Rcm is null ? ExerciseCatalogue.Option(ActiveOption) : null;
+    var context = current is not null && ExerciseCatalogue.Options(current.Id).Count > 1 ? current.Name : section;
 
     // Its words: what you do in a line, how, what to notice (why, for a way to practice), what it trains and the lesson its idea is
     // from, and the key that puts it in one of your routines. One that's played has them in About (practice mode's, with what
@@ -90,7 +93,7 @@ else
 
     @if (adding)
     {
-        <RoutineMenu Exercise="exercise" OnClose="() => adding = false" OnSaid="said => routineNote = said" />
+        <RoutineMenu Exercise="exercise" OptionId="@ActiveOption" OnClose="() => adding = false" OnSaid="said => routineNote = said" />
     }
     @if (routineNote is not null)
     {
@@ -107,12 +110,9 @@ else
         RenderFragment card = @<text>
             @if (Place is { } bookmark && keys.Count > 0)
             {
-                <select class="text-field hanon-study" id="hanon-study" aria-label="Study" value="@bookmark.Number" disabled="@playing" @onchange="SelectStudy">
-                    @foreach (var study in Hanon.All.Where(e => Book || !Hanon.AsPrintedOnly(e.HanonNumber!.Value)))
-                    {
-                        <option value="@study.HanonNumber">@study.Name</option>
-                    }
-                </select>
+                <RoutinePicker TValue="int" Id="hanon-study" Label="Study" Value="@bookmark.Number" Disabled="@playing" ValueChanged="SelectStudy"
+                               Options="@(Hanon.All.Select(e => e.HanonNumber!.Value).Where(n => Book || !Hanon.AsPrintedOnly(n)))"
+                               Display="@(n => Hanon.All[n - 1].Name)" />
             }
             @if (choosing)
             {
@@ -146,6 +146,21 @@ else
         </text>;
         RenderFragment? keyOnBar = choosing ? @<ChoiceCard Compact="true" Key="key" KeyName="@exercise.KeyName(key)" Open="changing" OnChange="ToggleChange" Disabled="playing" /> : null;
         RenderFragment change = @<ChangePanel OnDone="ToggleChange">
+            @practice?.RepeatChoices
+            @if (CanSwitch)
+            {
+                <ExerciseModes Current="@ActiveOption" OnSelect="SelectOption" />
+            }
+            @if (LeftPart && hands == HandUse.Left && routineSession?.Rcm is null)
+            {
+                <div class="control-row" data-variation="left-part">
+                    <span class="control-label">Left hand</span>
+                    <div class="choice-set">
+                        <button type="button" class="mu-toggle" aria-pressed="@On(!bassOnly)" data-part="chords" @onclick="() => SetBass(false)"><span class="mu-led"></span>Chords</button>
+                        <button type="button" class="mu-toggle" aria-pressed="@On(bassOnly)" data-part="bass" @onclick="() => SetBass(true)"><span class="mu-led"></span>Bass line</button>
+                    </div>
+                </div>
+            }
             @if (keys.Count > 1)
             {
                 <div class="control-row change-key-row">
@@ -168,7 +183,7 @@ else
             {
                 @* Each of a family's variations, every option a key: an interval drawn as its two notes, a touch as its slur or its
                    dots, a count on a numbered pad. *@
-                @foreach (var variation in family.For(hands))
+                @foreach (var variation in family.For(hands).Where(v => v.Key is not ("pair" or "rhythm" or "pattern") || !CanSwitch && routineSession?.Option?.Variation is null))
                 {
                     <div class="control-row" data-variation="@variation.Key">
                         <span class="control-label">@variation.Name</span>
@@ -218,8 +233,21 @@ else
         </text>;
         RenderFragment? asks = routineSession?.Rcm is { } rcm ? @<span class="rcm-asks">@(hands == rcm.Hands ? rcm.Played : $"Rotation paused. Return to {rcm.Played}.") · RCM reference ♩ @rcm.Activity.Rcm @rcm.Activity.Note</span> : null;
 
+        @if (asks is null && exercise.Section == "trills")
+        {
+            var cue = exercise.Id switch
+            {
+                "trill-bursts" when variant?["pattern"] == "resolve" => "Sing the end of the phrase. Fit the four quick notes into beat four so the tonic arrives on beat one of bar 3.",
+                "trill-bursts" => "Keep each burst light and land quietly on the long note. Choose Resolve to tonic in Change to use the turn in a phrase.",
+                "trill-1-3" => "Rock between the two notes of the third. Listen for an even alternation without a heavier thumb.",
+                _ => "Keep the beat steady as the notes get faster. Listen for one finger striking more loudly, then try the same figure softly.",
+            };
+            asks = @<text>@cue</text>;
+        }
         <div class="exercise exercise-played">
-            <Piece @key="(pieceId, ExecutionId)" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" HostKicker="@section" BackName="Exercises" BackRoute="exercises"
+            <Piece @key="(pieceId, ExecutionId)" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" ExerciseOption="@current" HostKicker="@context" BackName="Exercises" BackRoute="exercises"
+                   RepeatSession="routineSession" RepeatId="@Id" ThroughKeys="through" RepeatKey="Choose"
+                   NextStudy="@(Place is { Number: < 60 } bookmark ? EventCallback.Factory.Create(this, () => SelectStudy(bookmark.Number + 1)) : default)"
                    FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" Over="@(changing && choosing ? change : null)" AboutHost="words" Note="asks" HostKey="hostKey"
                    OpensInPractice="true" Sessions="@(routineSession?.IsRoutine != true && Place is null)" KeepRun="@(routineSession?.Execution is not null ? KeepInRoutine : null)"
                    OnRun="Ran" OnRunStarting="PracticeStarting" PlayingChanged="p => playing = p" Ask="asked" Again="@(routineSession?.IsRoutine == true)"
@@ -238,6 +266,10 @@ else
         <PageTitle>@exercise.Name · Prima</PageTitle>
         <PageHead Title="@exercise.Name" Kicker="@section" Class="full-hide" Back="@WayBack" OnBack="Leave" />
         <div @key="Id" class="exercise">
+            @if (CanSwitch)
+            {
+                <ExerciseModes Current="@ActiveOption" />
+            }
             <p class="exercise-does">@exercise.Does</p>
             <section class="exercise-words" aria-label="How to do it">
                 @words
@@ -261,7 +293,21 @@ else
     [Parameter] public EventCallback<HanonPlace> PlaceChanged { get; set; }
 
     [SupplyParameterFromQuery(Name = "execution")] public string? ExecutionId { get; set; }
+    [SupplyParameterFromQuery(Name = "option")] public string? SelectedOption { get; set; }
     private RoutineSession? routineSession;
+    private string? loadedOption;
+    private bool CanSwitch => Place is null && routineSession?.IsRoutine != true;
+    private bool bassOnly;
+    private bool specifiedPart;
+    private bool LeftPart => Id is "cadence" or "cadence-far" or "four-chords";
+    private bool HandSpecific => LeftPart || Id is "slur-walk" or "trill-bursts";
+    private string ActiveOption => Id switch
+    {
+        "long-short" when variant?["rhythm"] == "short" => "short-long",
+        "trill-2-3" when variant?["pair"] == "1" => "trill-1-2",
+        "trill-bursts" when variant?["pattern"] == "resolve" => "trill-resolve",
+        _ => Id,
+    };
 
     // Practice mode, with this exercise's options in it.
     private Piece? practice;
@@ -300,7 +346,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        if (exercise?.Id == Id && routineSession?.Execution?.Id == ExecutionId)
+        if (exercise?.Id == Id && loadedOption == SelectedOption && routineSession?.Execution?.Id == ExecutionId)
         {
             if (Place is { } place && key != place.Key)
             {
@@ -310,6 +356,7 @@ else
             return;
         }
 
+        loadedOption = SelectedOption;
         (exercise, family, variant, mei, pieceId) = (null, null, null, null, null);
         routineSession = new(Routines);
         if (!await routineSession.LoadAsync(ExecutionId, "exercise", Id)) return;
@@ -326,12 +373,24 @@ else
         // yours it's as you last left it. Its hands and tempo are practice mode's, kept with its piece.
         var last = await Store.GetTrackAsync<ExerciseChoice>($"exercise:{Id}");
         family = ExerciseFamilies.Of(exercise.Id);
-        variant = family?.Read((routineSession.Item is null ? last?.Variation : null) ?? ExerciseFamilies.Formerly(Id)?.Choice);
+        var preset = routineSession.Option ?? (CanSwitch && SelectedOption is not null ? ExerciseCatalogue.Option(SelectedOption) : null);
+        variant = family?.Read(routineSession.Execution?.Item.Guide?.Variation ?? (routineSession.Item is null ? last?.Variation : null) ?? ExerciseFamilies.Formerly(Id)?.Choice);
+        if (preset?.TargetId == Id && preset.Variation is { } setting && variant is not null)
+        {
+            var pair = setting.Split('=', 2);
+            variant = variant.With(pair[0], pair[1]);
+        }
+        // A selected voicing needs the chords. A two-hand pattern needs both parts on entry.
+        // Keep the player's bass-only or separate-hand rehearsal choice for standalone practice.
+        var bothRequired = exercise.Hands is [HandUse.Together];
+        specifiedPart = routineSession.Execution?.Item.OptionId is not null && (LeftPart || bothRequired);
+        bassOnly = last?.BassOnly == true && routineSession.Item is null && !specifiedPart;
         // As it was last played, where that's still one of its keys; else its first key.
         keys = Keys();
         key = last is not null && keys.Contains(new Key(last.Fifths, last.Minor)) ? new Key(last.Fifths, last.Minor) : keys[0];
-        through = exercise.HanonNumber is null && last?.Through == true;
+        through = exercise.HanonNumber is null && last?.Through == true && routineSession.Execution?.Item.Repeat?.After != AfterRepeat.NextKey;
         (asked, askHands, askTempo) = (null, null, null);
+        if (specifiedPart && bothRequired) askHands = HandUse.Together;
         (defaultHands, defaultTempo) = (last?.Hands ?? exercise.Hands[0], last?.Tempo);
         if (Place is not null) key = Place.Key;
         // An activity of one of Claude's routines is the one key, hands, tempo and mode it was planned in.
@@ -343,6 +402,7 @@ else
             (key, askHands, askTempo, asked) = (rcm.Key, rcm.Hands, rcm.Activity.Tempo, PlayMode.InTime);
             (family, variant, keys) = (null, null, [key]);
         }
+        hands = askHands ?? defaultHands ?? HandUse.Together;
         pieceId = ExercisePieces.IdOf(exercise);
         // Its piece as it's kept in the Library, should the Library not have it yet: its own file gives the rest when it's stored.
         hostPiece = ExercisePieces.Find(pieceId!) is { } written
@@ -367,7 +427,26 @@ else
 
     // The music for a key, both hands' parts (the hands are practice mode's): a family's as its variations are chosen, any
     // other's as it is.
-    private Score Written(Key inKey, HandUse with) => family is not null && variant is not null ? family.Music(inKey, with, variant) : exercise!.Music!(inKey, with);
+    private Score Written(Key inKey, HandUse with)
+    {
+        Score Part(HandUse use) => family is not null && variant is not null ? family.Music(inKey, use, variant) : exercise!.Music!(inKey, use);
+        var full = Part(with);
+        return HandSpecific && hands == HandUse.Left && (!LeftPart || !bassOnly)
+            ? ExerciseMusic.PracticeParts(full, Part(HandUse.Left)) : full;
+    }
+
+    private async Task SetBass(bool bass)
+    {
+        bassOnly = bass;
+        Build();
+        await Keep();
+    }
+
+    private Task SelectOption(ExerciseOption option)
+    {
+        var setting = option.Variation!.Split('=', 2);
+        return Vary(setting[0], setting[1]);
+    }
 
     // The music practice mode is given: the exercise in its key, or through all its keys, at the tempo it starts at; and More's
     // Key, which is its own key.
@@ -382,8 +461,8 @@ else
     // What's kept of how it was last played: an activity of one of Claude's routines, played as its recipe says, leaves that as it
     // was; one of a routine of yours is the exercise as you left it, and keeps what's changed. The hands and tempo, practice
     // mode's, are kept with it too, for a routine to say how it's played.
-    private Task Keep() => routineSession?.Fixed == true ? Task.CompletedTask
-        : Store.SaveTrackAsync($"exercise:{Id}", new ExerciseChoice(key.Fifths, key.Minor, hands, practice?.TempoNow ?? defaultTempo ?? exercise!.Tempo) { Variation = variant?.ToString(), Through = through });
+    private Task Keep() => routineSession?.Fixed == true || specifiedPart || routineSession?.Option?.Variation is not null ? Task.CompletedTask
+        : Store.SaveTrackAsync($"exercise:{Id}", new ExerciseChoice(key.Fifths, key.Minor, hands, practice?.TempoNow ?? defaultTempo ?? exercise!.Tempo) { Variation = variant?.ToString(), Through = through, BassOnly = bassOnly });
 
     // A key, from the card's Change or More's Key: the music written there.
     private async Task Choose(Key toKey)
@@ -394,7 +473,7 @@ else
         if (Place is { } place && place.Key != key) await PlaceChanged.InvokeAsync(place.At(place.Number, key));
     }
 
-    private Task SelectStudy(ChangeEventArgs args) => Place is { } place && int.TryParse(args.Value?.ToString(), out var number) && number is >= 1 and <= 60
+    private Task SelectStudy(int number) => Place is { } place && number is >= 1 and <= 60
         ? PlaceChanged.InvokeAsync(place.At(number, key)) : Task.CompletedTask;
 
     // On in Hanon's course: the next key, or the next study. A key of the same study is put on the stand at once, so a run going
@@ -435,6 +514,7 @@ else
     {
         if (hands == now) return;
         hands = now;
+        if (HandSpecific && routineSession?.Rcm is null) Build();
         if (!practice?.Playing ?? true) await Keep();
     }
 
@@ -471,7 +551,7 @@ else
     {
         await Keep();
         await Recount();
-        if (Place is not null && !how.Stopped && how.Loop is null && how.TimesThrough > 0 && (Book || Place.Cycle)) await Advance();
+        if (Place is not null && routineSession?.Repeats is null && !how.Stopped && how.Loop is null && how.TimesThrough > 0 && (Book || Place.Cycle)) await Advance();
     }
 
     // A run in a routine is kept as the routine's activity: its mode, tempo, key and hands, what was played and how it went, as
@@ -479,7 +559,7 @@ else
     private async Task KeepInRoutine(PlayOutcome how)
     {
         if (routineSession?.Execution is null || practice is null) return;
-        var (right, notes, clean) = how.InTime is { } timed ? (timed.Right, timed.Expected, timed.Clean) : (how.Wait!.RightFirstTime, how.Wait.Notes, how.Wait.WrongKeys == 0 && how.Wait.Apart == 0 && how.Wait.Finished);
+        var (right, notes, clean) = how.InTime is { } timed ? (timed.Right, timed.Expected, timed.Clean && RunReviews.ExerciseGoal(timed) is null) : (how.Wait!.RightFirstTime, how.Wait.Notes, how.Wait.WrongKeys == 0 && how.Wait.Apart == 0 && how.Wait.Finished);
         object measures = how.InTime is { } r
             ? new { inTime = r.InTimeAccuracy, right = r.Right, wrong = r.Wrong, missed = r.Missed, extra = r.Extra, holds = r.HoldsJudged, letGoEarly = r.LetGoEarly, stopped = how.Stopped }
             : new { rightFirstTime = how.Wait!.RightFirstTime, notes = how.Wait.Notes, wrongKeys = how.Wait.WrongKeys, apart = how.Wait.Apart, seconds = how.Wait.Seconds, stopped = how.Stopped };
@@ -491,6 +571,7 @@ else
         // variations, and round a loop its passes.
         var chosen = new Dictionary<string, object> { ["key"] = key.Name, ["hands"] = practice.HandsNow.ToString() };
         if (variant is not null) chosen["variation"] = variant.ToString();
+        if (LeftPart && hands == HandUse.Left) chosen["bassOnly"] = bassOnly;
         if (through) chosen["through"] = true;
         if (how.Loop is not null) chosen["passes"] = how.Passes.Count;
         var inTime = how.Mode == PlayMode.InTime;

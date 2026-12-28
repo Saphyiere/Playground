@@ -130,25 +130,25 @@ public class ExerciseFamilyUiTests
         Assert.Contains(list.FindAll(".col-item"), a => a.GetAttribute("href") == "exercises?show=hanon");
         Assert.Equal(Exercises.Sections.Select(s => $"exercises?type={s.Key}").Order(), list.FindAll(".col-item[href*='?type=']").Select(a => a.GetAttribute("href")).Order());
 
-        // The drills are a type of their own: every drill, the reading drills and Scales, Arpeggios and Finger independence.
+        // Each drill family has a single card even if its options use multiple generators.
         navigation.NavigateTo("exercises?type=drills");
         var drills = host.Context.Render<ExerciseList>();
         drills.WaitForElement(".lib-list[aria-busy='false']");
-        Assert.Equal(Exercises.All.Where(e => e.Kind == ExerciseKind.Drill).Select(e => e.Route), drills.FindAll(".ex-card").Select(n => n.GetAttribute("href")));
+        Assert.Equal(ExerciseCatalogue.Main.Where(e => e.Kind == ExerciseKind.Drill).Select(e => e.Id), drills.FindAll(".ex-card").Select(n => n.GetAttribute("data-exercise")));
         Assert.Equal("drills/notes", drills.Find("[data-exercise='notes']").GetAttribute("href"));
 
         // A family is tagged as one that varies.
         navigation.NavigateTo("exercises?type=double");
         var doubles = host.Context.Render<ExerciseList>();
         doubles.WaitForElement(".lib-list[aria-busy='false']");
-        Assert.Equal(Exercises.All.Where(e => e.Section == "double").Select(e => e.Id), doubles.FindAll(".ex-card").Select(n => n.GetAttribute("data-exercise")));
+        Assert.Equal(ExerciseCatalogue.Main.Where(e => e.Section == "double").Select(e => e.Id), doubles.FindAll(".ex-card").Select(n => n.GetAttribute("data-exercise")));
 
         // Listed by what they train, as the Library's by kinds: the focus chosen, and the list beside it kept that way.
         navigation.NavigateTo("exercises?trains=wrist");
         var wrist = host.Context.Render<ExerciseList>();
         wrist.WaitForElement(".lib-list[aria-busy='false']");
         Assert.Contains("by=skills", wrist.Find(".col-by a[aria-current]").GetAttribute("href"));
-        Assert.Equal(Exercises.All.Where(e => ExerciseFocus.Trains(e.Id, "wrist")).Select(e => e.Id).Order(), wrist.FindAll(".ex-card").Select(n => n.GetAttribute("data-exercise")).Order());
+        Assert.Equal(ExerciseCatalogue.Playable.Where(e => ExerciseCatalogue.Options(e.Id).Any(o => ExerciseFocus.Trains(o.TargetId, "wrist"))).Select(e => e.Id).Order(), wrist.FindAll(".ex-card").Select(n => n.GetAttribute("data-exercise")).Order());
         Assert.Equal(ExerciseFocus.All.Count, wrist.FindAll(".lib-list .col-item[href*='trains=']").Count);
 
         // The search looks across them all.

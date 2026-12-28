@@ -124,14 +124,18 @@ else
     protected override async Task OnInitializedAsync()
     {
         var pieces = (await Store.GetPiecesAsync()).ToDictionary(p => p.Id, p => p.Title);
-        pieceTitle = Id is null ? "Library pieces" : pieces.GetValueOrDefault(Id);
+        pieceTitle = Id is null ? "Pieces and exercises" : pieces.GetValueOrDefault(Id);
         var sessions = await Store.GetSessionsAsync(Id);
         var runs = await Store.GetPieceRunsAsync(Id, includeActivities: Id is null);
         var bySession = runs.ToLookup(r => (r.Piece, r.Run.Session), r => r.Run);
         var known = sessions.Select(s => (s.Piece, (long?)s.Id)).ToHashSet();
         foreach (var session in sessions.Where(s => s.Finished is not null))
         {
-            entries.Add(new(session.Piece, pieces.GetValueOrDefault(session.Piece, "Removed piece"), session, [.. bySession[(session.Piece, session.Id)].OrderBy(r => r.At).ThenBy(r => r.Id)]));
+            var takes = bySession[(session.Piece, session.Id)].OrderBy(r => r.At).ThenBy(r => r.Id).ToArray();
+            var title = pieces.GetValueOrDefault(session.Piece, "Removed piece");
+            if (ExercisePieces.Find(session.Piece) is { Exercise.HanonNumber: null } stored && takes.Any(r => r.ActivityTitle is not null))
+                title = takes.All(r => r.ActivityTitle == takes[0].ActivityTitle) ? takes[0].ActivityTitle! : ExerciseCatalogue.Name(stored.Exercise.Id);
+            entries.Add(new(session.Piece, title, session, takes));
         }
         foreach (var (piece, run) in runs.Where(r => !known.Contains((r.Piece, r.Run.Session))))
             entries.Add(new(piece, run.ActivityTitle ?? pieces.GetValueOrDefault(piece, "Removed piece"), null, [run]));
@@ -208,7 +212,7 @@ else
         if (!ReferenceEquals(selected, entry)) return;
         savedMarks = marks;
         details = true;
-        if ((requestedBar ?? review.Hard?.Bar ?? review.Fixed?.Bar ?? barNumbers.Cast<int?>().FirstOrDefault()) is { } first) SelectBar(first);
+        if ((requestedBar ?? review.Hard?.Bar ?? review.Fixed?.Bar ?? barNumbers.Where(b => entry.Runs.Any(r => r.CoversBar(b))).Cast<int?>().FirstOrDefault()) is { } first) SelectBar(first);
     }
 
     private void SelectBar(int bar)

@@ -12,22 +12,42 @@ planning send the requested source information and practice summaries to the con
 - The research behind the Exercises tab, and what it proposes to build next: [docs/exercises.md](docs/exercises.md)
 - Optional local OMR verification and companion-app packaging idea: [docs/local-omr-plugin-idea.md](docs/local-omr-plugin-idea.md)
 
-## Guided and personal routines
+## Practising generated music
 
-Open **Routines → Built-in** for daily sessions from First contact through Advanced, short technique lessons, Hanon,
-classical studies and contemporary accompaniment. Choose a lesson, read the goal and play any activity. **Make an editable
-copy** puts a version in **Yours** where you can change the name, order and minutes or add activities. A guided step opens
-with its own score, hands and tempo and leaves your individual exercise settings alone. **Simplify** offers an easier way to
-play and lets you take your time. **Finish** returns to the routine. You decide when to continue.
+In **Exercises → Drills → Intervals and shapes**, open **Change**. Choose a distance from seconds to octaves or
+**Random**, then choose a direction, range, key, rhythm and length. **Pairs** gives you time between landings.
+**Connected** keeps the chosen interval through a line. Use the hand controls to practise either part or both.
 
-Start a blank routine with **New routine**. Add individual exercises and drills with the **+** in Exercises, or use the
-activity builder for guided work. Ordinary exercises added directly from the catalogue remember your last settings.
-In **Exercises** you can browse by type, skill, level, style or collection. Your reading level stays independent.
+**Play** repeats the music. **New music** gives you another example. The same piece player supports ledger-line runs,
+chord changes, key-signature phrases, keyboard jumps and technique drills. Single-note and chord questions remain available.
+**You → Practice history** reopens the score you played, including after a change of settings.
+
+For an ornament in context, open **Trill bursts up the scale → Change → Pattern → Resolve to tonic**.
+The four short notes lead to the downbeat in bar three.
+
+## Routines
+
+A routine is an ordered collection of exercises and drills. **Routines → Built-in** has 13 standard routines and six
+RCM technique routines. **Hanon routines** opens the choices for **Hanon Focus**, **Through the Keys** and **Complete Hanon**.
+See the [activity review](docs/routine-activity-review.md) for the names and music used in 1.0.42.
+
+**Exercises → All exercises** shows 31 practice choices. Use **Change** to select a variation such as broken
+inversions or a five-finger chord ending. The 60 numbered Hanon studies have their own list, with a shorter version
+beside No. 1. Browse by type, skill, level, style or collection. Your reading level stays independent.
+
+Start with **New routine** or **Make an editable copy**. Use **+** on an exercise card to choose a variation
+and add it to a routine. Two different variations can be in the same routine. In **Yours** you can change the
+variation, name, order and minutes. Each step opens its selected pattern and keeps the other ordinary settings.
+
+The note and timing percentage measures pitch and timing. When a performance misses the marked touch, dynamics
+or pedal goal, the summary calls it out and withholds the faster replay. Stopped attempts retain their evidence
+and the next completed take compares against the last comparable completed attempt.
 
 Open **Routines → Ask Claude for a routine** for general practice or help with a library piece.
 Choose the time available, optionally select bars and describe the difficulty, then generate a proposal. Review its order,
 durations, hands, tempos and music before using it. The accepted routine becomes Today’s default until changed.
-**Make an editable copy** saves your own version and keeps the accepted proposal intact.
+**Make an editable copy** saves your own version and keeps the accepted proposal intact. When an accepted routine
+has music made from a piece, **Exercises → From Claude** lets you practice it separately without advancing the routine.
 
 Star up to three routines to keep their activity and progress visible at the top of **Routines**. Choose **Use as daily
 routine** to put one on Today. Each routine keeps its own progress, so you can switch between sessions without losing

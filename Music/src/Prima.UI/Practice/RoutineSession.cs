@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Prima.Core.Generation;
 using Prima.Core.Routines;
 using Prima.UI.Routines;
 using Prima.UI.Storage;
@@ -21,11 +22,11 @@ public sealed class RoutineSession(RoutineService service)
 
     /// <summary>The activity open, in whichever routine.</summary>
     public RoutineItem? Activity => Execution?.Item.Recipe;
+    public ExerciseOption? Option => Execution is null ? null : OwnRoutines.OptionOf(Execution.Item);
 
     /// <summary>
-    /// What the activity's recipe asks to be played (a key, hands, a mode, a tempo, a step), where that's what's played: in Claude's
-    /// routines. An exercise or a drill in a routine of your own asks for nothing: it's played as you last left it, and what's
-    /// changed playing it is kept as it would be anywhere.
+    /// Recipes from accepted plans, including their editable copies, supply the key, hands, mode, tempo and step.
+    /// Ordinary routines select an Option and leave other settings to the player.
     /// </summary>
     public RoutineItem? Item => Fixed ? Activity : null;
 
@@ -39,6 +40,8 @@ public sealed class RoutineSession(RoutineService service)
     public string? Problem { get; private set; }
     public DateOnly Day => Execution?.Day ?? DateOnly.FromDateTime(DateTime.Now);
     public bool IsRoutine { get; private set; }
+    public ExerciseSet? Repeats { get; set; }
+    public Func<Task>? NextActivity { get; set; }
 
     /// <summary>The time on the activity today, in seconds: what was kept before, and the clock's since.</summary>
     public double Seconds => baseline + clock.Elapsed.TotalSeconds;
@@ -52,7 +55,7 @@ public sealed class RoutineSession(RoutineService service)
         if (!IsRoutine) return true;
         if (Execution?.Id == id) return true;
         Execution = await service.GetExecutionAsync(id!);
-        if (Execution is null || kind is not null && Activity?.Kind != kind || target is not null && Activity?.TargetId != target)
+        if (Execution is null || kind is not null && Activity?.Kind != kind || target is not null && Activity?.TargetId != target && Option?.TargetId != target)
         {
             Execution = null;
             Problem = "This routine activity is no longer available. Return to your routine to choose an activity.";
@@ -90,8 +93,11 @@ public sealed class RoutineSession(RoutineService service)
         (baseline, started) = (seconds, false);
         if (clock.IsRunning) clock.Restart();
         else clock.Reset();
-        var id = await service.RecordAttemptAsync(Execution.Id, submission, attempt with { Day = Day }, seconds, passes);
-        if (Rcm is { } rcm && passes > 0 && fullPattern)
+        // A repeat goal takes the place of the clock. A whole round of keys ends only after its last key.
+        var reached = Repeats?.Reached;
+        if (Repeats?.Rule.After == AfterRepeat.NextKey) reached = false;
+        var id = await service.RecordAttemptAsync(Execution.Id, submission, attempt with { Day = Day }, seconds, passes, reached);
+        if (Rcm is { } rcm && passes > 0 && fullPattern && reached != false)
         {
             var place = new RcmPractice((rcm.Index + 1) % rcm.Activity.Count, rcm.Index);
             await service.Store.SaveTrackAsync(RcmPractice.Track(Execution.Revision, rcm.Activity.Id), place);

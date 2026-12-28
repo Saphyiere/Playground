@@ -12,9 +12,16 @@
 @using Prima.Core.Practice
 @using Prima.Core.Scoring
 
-<PageTitle>@(info?.Name ?? "Drill") · Prima</PageTitle>
+@if (passage && info is not null && routineSession is not null)
+{
+    <DrillPractice @key="(Key, ExecutionId)" Drill="info" Session="routineSession" Step="track.Step" From="@From"
+                   OnQuestions="Questions" PhraseKey="phraseKey" />
+}
+else
+{
+<PageTitle>@(ExerciseCatalogue.Option(QuestionOption)?.Label ?? info?.Name ?? "Drill") · Prima</PageTitle>
 
-<PageHead Title="@(info?.Name ?? "Drill")" Kicker="@Kicker()" Class="full-hide" Back="@WayBack" OnBack="Leave" FullScreen="@(info is not null && index < items.Count)" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
+<PageHead Title="@ExerciseCatalogue.Name(QuestionOption)" Kicker="@Kicker()" Class="full-hide" Back="@WayBack" OnBack="Leave" FullScreen="@(info is not null && index < items.Count)" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
 @if (showAdvice)
 {
     <ExerciseAdvice Id="@Key" />
@@ -32,6 +39,10 @@
 else if (items.Count == 0)
 {
     <p class="page-note">@(loading ? "" : "No notes due for review today.")</p>
+    @if (!loading && routineSession?.IsRoutine != true)
+    {
+        <ExerciseModes Current="@QuestionOption" OnSelect="_ => Passage()" />
+    }
 }
 else if (index < items.Count)
 {
@@ -39,19 +50,26 @@ else if (index < items.Count)
         <div class="sheet-frame">
             <Sheet @ref="sheet" Mei="@mei" OnPainted="Shown" />
         </div>
-        @if (changing && info.Top > 1)
+        @if (changing)
         {
             <ChangePanel OnDone="() => changing = false">
-                <div class="control-row">
-                    <span class="control-label">Step</span>
-                    <div class="choice-set">
-                        @for (var s = 1; s <= info.Top; s++)
-                        {
-                            var step = s;
-                            <button type="button" class="mu-toggle choice-pad" aria-pressed="@(track.Step == step ? "true" : "false")" aria-label="@($"Step {step}")" @onclick="() => SetStep(step)"><span class="mu-led"></span>@step</button>
-                        }
+                @if (routineSession?.IsRoutine != true)
+                {
+                    <ExerciseModes Current="@QuestionOption" OnSelect="_ => Passage()" />
+                }
+                @if (info.Top > 1)
+                {
+                    <div class="control-row">
+                        <span class="control-label">Step</span>
+                        <div class="choice-set">
+                            @for (var s = 1; s <= info.Top; s++)
+                            {
+                                var step = s;
+                                <button type="button" class="mu-toggle choice-pad" aria-pressed="@(track.Step == step ? "true" : "false")" aria-label="@($"Step {step}")" @onclick="() => SetStep(step)"><span class="mu-led"></span>@step</button>
+                            }
+                        </div>
                     </div>
-                </div>
+                }
             </ChangePanel>
         }
     </div>
@@ -100,12 +118,12 @@ else
 {
     <PlayFoot>
         <What>
-            @if (items.Count > 0 && index < items.Count && info.Top > 1)
+            @if (items.Count > 0 && index < items.Count && (info.Top > 1 || routineSession?.IsRoutine != true))
             {
                 @* What to practice, on a card as an exercise's key is: the step, Change opening every step on a pad, any of them one
                    tap; a new set starts at it, and the ladder moves on from there. *@
                 <ChoiceCard Open="changing" OnChange="() => changing = !changing">
-                    <span class="choice-fact">Step @track.Step of @info.Top</span>
+                    <span class="choice-fact">@(info.Top > 1 ? $"Step {track.Step} of {info.Top}" : ExerciseCatalogue.Option(QuestionOption)?.Name)</span>
                 </ChoiceCard>
             }
         </What>
@@ -114,6 +132,12 @@ else
             {
                 <a class="mu-btn" data-piano="off" href="@(From == "today" ? "" : "exercises?type=drills")">Done</a>
                 <button type="button" class="mu-btn mu-primary" data-piano="go" @onclick="NewSet">Another set</button>
+            }
+            @if (routineSession?.Option?.DrillMode is null && Key is ("ledger" or "keys" or "chords" or "geography"))
+            {
+                <button type="button" class="mu-btn" data-action="play-passage" data-piano="off" @onclick="Passage">
+                    @(Key switch { "chords" => "Play changes", "geography" => "Play jumps", "ledger" => "Play a line", _ => "Play a phrase" })
+                </button>
             }
             <RoutineBar Session="routineSession" BeforeLeaving="PauseRoutine" OnResume="ResumeRoutine" />
         </WayOn>
@@ -124,8 +148,15 @@ else
     <RoutineBar Session="routineSession" BeforeLeaving="PauseRoutine" OnResume="ResumeRoutine" />
 }
 </div>
+}
 
 @code {
+    [SupplyParameterFromQuery(Name = "option")] public string? SelectedOption { get; set; }
+    private string QuestionOption => Key switch { "ledger" => "ledger-notes", "geography" => "note-landings", _ => Key };
+    private bool passage;
+    private Key? phraseKey;
+    private int questionVersion;
+
     private bool showAdvice;
     private sealed record Entry(DrillItem Item, Clef? Clef, Key ItemKey);
 
@@ -160,7 +191,6 @@ else
     private List<NoteCard> cards = [];
     private List<NoteAnswer> answers = [];
     private double fastMs;
-    private int forgotTheKey;
     private DateTime started;
     // Loop: the sets come one after another, with the sets done since it was opened and how the last went.
     private bool loop;
@@ -175,6 +205,8 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        await PauseRoutine();
+        (passage, phraseKey, changing) = (false, null, false);
         info = DrillCatalog.Find(Key);
         if (info is null) return;
 
@@ -183,7 +215,26 @@ else
 
         track = await Store.GetTrackAsync<DrillTrack>($"drill:{Key}") ?? DrillTrack.Start;
         if (routineSession.Item is { } requested) track = track with { Step = requested.Step };
-        (loop, sets) = ((await Store.GetSettingsAsync()).GetValueOrDefault(PlayAlong.LoopKeyOf($"drill-{Key}")) == "on", 0);
+        var settings = await Store.GetSettingsAsync();
+        (loop, sets) = (settings.GetValueOrDefault(PlayAlong.LoopKeyOf($"drill-{Key}")) == "on", 0);
+        var saved = routineSession.Fixed ? null : settings.GetValueOrDefault($"Drill.Mode.{Key}");
+        var preset = routineSession.Option ?? (!routineSession.IsRoutine && SelectedOption is not null ? ExerciseCatalogue.Option(SelectedOption) : null);
+        passage = DrillMusicChoice.UsesMusic(Key, preset?.TargetId == Key ? preset.DrillMode ?? saved : saved);
+        if (!passage) await NewSet();
+    }
+
+    private async Task Passage()
+    {
+        await PauseRoutine();
+        phraseKey = Key == "keys" && index < items.Count ? items[index].ItemKey : null;
+        (passage, changing) = (true, false);
+        if (routineSession?.Fixed != true) await Store.SetSettingAsync($"Drill.Mode.{Key}", "music");
+    }
+
+    private async Task Questions()
+    {
+        if (routineSession?.Fixed != true) await Store.SetSettingAsync($"Drill.Mode.{Key}", "questions");
+        (passage, mei) = (false, "");
         await NewSet();
     }
 
@@ -193,21 +244,21 @@ else
         await Store.SetSettingAsync(PlayAlong.LoopKeyOf($"drill-{Key}"), on ? "on" : "off");
     }
 
-    private string Kicker() => info is null ? "Drills" : info.Top > 1 ? $"{info.Group} · step {track.Step} of {info.Top}" : info.Group;
+    private string Kicker() => info is null ? "Drills" : info.Top > 1 ? $"{ExerciseCatalogue.Option(QuestionOption)?.Name ?? info.Group} · step {track.Step} of {info.Top}" : info.Group;
 
     private async Task NewSet()
     {
         performedStep = track.Step;
         loading = true;
         results.Clear();
-        (index, looked, forgotTheKey, started) = (0, null, 0, DateTime.Now);
+        (index, looked, started) = (0, null, DateTime.Now);
+        questionVersion++;
         var rng = new Rng((ulong)DateTime.Now.Ticks);
         var level = (await Store.GetTrackAsync<ReadingState>("reading"))?.Level ?? 1;
         items = Key switch
         {
             "notes" => await NoteItems(rng),
-            "ledger" => [.. Enumerable.Range(0, 8).Select(_ => new Entry(DrillMaterial.Ledger(track.Step, ChosenClefs(), rng), null, new Key(0)))],
-            "intervals" => [.. Enumerable.Range(0, 8).Select(_ => Figure(rng))],
+            "ledger" => [.. Enumerable.Range(0, 8).Select(_ => new Entry(DrillMaterial.Ledger(track.Step, ChosenClefs(), rng, single: true), null, new Key(0)))],
             "chords" => [.. Enumerable.Range(0, 8).Select(_ => { var key = track.Step <= 2 ? new Key(0) : rng.Pick(Ladder.Level(Math.Max(level, 4)).Keys); return new Entry(DrillMaterial.RandomChord(track.Step, key, rng), null, key); })],
             "keys" => [.. KeyItems(rng)],
             "geography" => [.. Enumerable.Range(0, 10).Select(_ => new Entry(DrillMaterial.Geography(track.Step, rng), null, new Key(0)))],
@@ -237,28 +288,15 @@ else
         return [.. queue.Take(14).Select(n => new Entry(DrillMaterial.Note(n.Clef == Clef.Treble ? 1 : 2, new Key(0).Spell(n.Midi)), n.Clef, new Key(0)))];
     }
 
-    // Intervals by step: seconds in one direction, then thirds, fourths and fifths, then sixths to octaves in both directions.
-    private Entry Figure(Rng rng)
-    {
-        var count = 1 + rng.Int(Math.Min(4, track.Step + 1));
-        int[] sizes = track.Step switch { 1 => [1], 2 => [1, 2], 3 => [2, 3, 4], _ => [2, 3, 4, 5, 6, 7] };
-        var direction = rng.Chance(0.5) ? 1 : -1;
-        var steps = Enumerable.Range(0, count).Select(_ => rng.Pick(sizes) * (track.Step >= 4 && rng.Chance(0.4) ? -direction : direction)).ToList();
-        var staff = rng.Chance(0.6) ? 1 : 2;
-        var start = Spelled.FromDiatonic((staff == 1 ? 32 : 21) + rng.Int(5) - 2);
-        return new Entry(DrillMaterial.Figure(staff, start, steps, new Key(0)), null, new Key(0));
-    }
-
-    // Key signatures by the boards' ladder: C and A minor, then up to one, two... five sharps or flats; a tonic, then a phrase.
+    // The tonic is a single question. Play a phrase continues in that same key on the piece player.
     private IEnumerable<Entry> KeyItems(Rng rng)
     {
         var most = track.Step - 1;
         var keys = Enumerable.Range(-most, 2 * most + 1).SelectMany(f => new[] { new Key(f), new Key(f, true) }).ToList();
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 8; i++)
         {
             var key = rng.Pick(keys);
             yield return new Entry(DrillMaterial.KeySignature(key), null, key);
-            yield return new Entry(DrillMaterial.KeyPhrase(key, Math.Max(3, Math.Min(8, 3 + track.Step)), rng.Next()), null, key);
         }
     }
 
@@ -279,7 +317,10 @@ else
         (shownNs, waiting) = (Clock.NowNs, true);
     }
 
-    private void Shown(long at) => (shownNs, waiting) = (at, true);
+    private void Shown(long at)
+    {
+        if (!passage) (shownNs, waiting) = (at, true);
+    }
 
     private void OnReceived(MidiEvent e)
     {
@@ -293,17 +334,14 @@ else
             heard.Add(new PlayedNote(e.Note, e.TimeNs, e.TimeNs, e.Velocity));
         }
         var item = items[index].Item;
-        var needed = item.Answer.Count;
-        if (needed == 1 && item.Answer[0].Count > 1)
+        if (item.Answer[0].Count > 1)
         {
             // A chord: everything within 150 ms of its first note; or, coming a key at a time, all of it.
             if (chordTimer is null) chordTimer = new Timer(_ => InvokeAsync(ChordWindowUp), null, (int)(DrillScorer.ChordWindowNs / 1_000_000) + 20, Timeout.Infinite);
             else if (spreading) Spread(item.Answer[0], e.Note, newKey);
             return;
         }
-        int count;
-        lock (heard) count = heard.Count;
-        if (count >= needed) _ = InvokeAsync(Judge);
+        _ = InvokeAsync(Judge);
     }
 
     // The chord's 150 ms are up. What's down is judged, unless it's all the chord's but not all of it: a chord being played a key at
@@ -353,6 +391,7 @@ else
         if (!waiting || index >= items.Count) return;
 
         waiting = false;
+        var version = questionVersion;
         var spread = spreading;
         spreading = false;
         chordTimer?.Dispose();
@@ -402,33 +441,16 @@ else
             var slips = new[] { apartWords, swapWords, missingWords, extraWords }.OfType<string>();
             feedback = chord.Right ? $"Right, {chord.SpreadMs:0} ms between the first and last notes." : $"Not quite: {string.Join("; ", slips)}.{(apart.Count > 0 ? " A chord's keys go down together." : "")}";
         }
-        else if (item.Answer.Count == 1)
+        else
         {
-            var note = DrillScorer.Note(item.Answer[0][0], notes, shownNs)!;
+            var tonic = Key == "keys";
+            var note = DrillScorer.Note(item.Answer[0][0], notes, shownNs, anyOctave: tonic)!;
             var heardName = key.Spell(note.Played);
-            var writtenName = key.Spell(item.Answer[0][0]);
-            answer = new Answer(note.Right, note.ResponseMs, writtenName.ToString());
+            var writtenName = tonic ? key.Name.Split(' ')[0] : key.Spell(item.Answer[0][0]).ToString();
+            answer = new Answer(note.Right, note.ResponseMs, writtenName);
             feedback = note.Right ? $"Right, in {note.ResponseMs / 1000:0.0} s." : $"That was {heardName}{(Settings.LetterNames ? $"; the note is {writtenName}" : "")}{(note.OctaveOff ? ", an octave away" : note.LostOnKeyboard ? ", a key or two away" : "")}.";
             if (expected.Count == 1) marks.Add(note.Right ? new SheetMark(expected[0].Id, "right") : Wrong(expected[0], note.Played, Settings.LetterNames));
             if (entry.Clef is { } clef) await SaveCard(clef, item.Answer[0][0], note);
-        }
-        else
-        {
-            var figure = DrillScorer.Figure([.. item.Answer.Select(a => a[0])], notes, shownNs)!;
-            answer = new Answer(figure.Right, figure.ResponseMs, "");
-            if (Key == "keys") forgotTheKey += DrillScorer.ForgotTheKey(key, [.. item.Answer.Select(a => a[0])], [.. played.Select(p => p.Midi)]);
-            var slips = new List<string>();
-            foreach (var (n, i) in expected.Select((n, i) => (n, i)))
-            {
-                if (i >= played.Count) marks.Add(new SheetMark(n.Id, "missed"));
-                else if (played[i].Midi == n.Midi) marks.Add(new SheetMark(n.Id, "right"));
-                else
-                {
-                    marks.Add(Wrong(n, played[i].Midi));
-                    slips.Add($"note {i + 1}, {key.Spell(played[i].Midi)} for {written[n.Id]}");
-                }
-            }
-            feedback = figure.Right ? "Right." : $"{(figure.WrongFirstNote ? "The shape was right, from the wrong first note: " : "Off: ")}{string.Join("; ", slips)}.";
         }
 
         results.Add(answer);
@@ -437,7 +459,7 @@ else
         if (sheet is not null && marks.Count > 0) await sheet.ShowMarks(marks);
         await Task.Delay(answer.Right ? 700 : 1600);
         // Left while the answer showed: the set stops there, unsaved.
-        if (disposed) return;
+        if (disposed || passage || version != questionVersion) return;
         index++;
         if (index >= items.Count)
         {
@@ -470,7 +492,7 @@ else
         }
         else track = track with { LastResult = share, LastDay = Today };
         if (routineSession?.Fixed != true) await Store.SaveTrackAsync($"drill:{Key}", track);
-        var measures = new { share, items = results.Count, medianMs = Stats.Median(results.Where(r => r.Right).Select(r => r.Ms).ToArray()), forgotTheKey, step = performedStep, performedStep };
+        var measures = new { share, items = results.Count, medianMs = Stats.Median(results.Where(r => r.Right).Select(r => r.Ms).ToArray()), step = performedStep, performedStep };
         var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, Key, null, null, performedStep, null, null, null, "[]", null, System.Text.Json.JsonSerializer.Serialize(measures), share, share == 1, null);
         if (routineSession?.Execution is not null) await routineSession.RecordAsync(attempt, 1);
         else
@@ -503,7 +525,8 @@ else
 
     private Task PauseRoutine()
     {
-        waiting = false;
+        questionVersion++;
+        waiting = spreading = false;
         chordTimer?.Dispose();
         chordTimer = null;
         Registry.DrillAnswer = null;
@@ -525,7 +548,6 @@ else
         var missed = results.Where(r => !r.Right && r.Note != "").Select(r => r.Note).Distinct().ToList();
         if (missed.Count > 0) yield return $"Missed: {string.Join(", ", missed)}.{(Key == "notes" ? " They come back sooner." : "")}";
         if (slow.Count > 0 && Key == "notes") yield return $"Right but slow, so not yet learned: {string.Join(", ", slow)}. They come back tomorrow.";
-        if (Key == "keys" && forgotTheKey > 0) yield return $"Played without the key's sharp or flat {forgotTheKey} {(forgotTheKey == 1 ? "time" : "times")}.";
         if (results.All(r => r.Right)) yield return "All right.";
         if (Key == "geography") yield return "Looking ahead to a landing can help. Only you can say where you looked.";
     }

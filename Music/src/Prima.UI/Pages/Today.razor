@@ -53,7 +53,7 @@
                 {
                     var progress = routineDay?.Items.FirstOrDefault(p => p.ItemId == item.Recipe.Id);
                     <a class="piece-row" href="routine" data-routine-item="@item.Recipe.Id">
-                        <span class="piece-title">@RoutineWords.American(item.Recipe.Title)</span>
+                        <span class="piece-title">@OwnRoutines.NameOf(item)</span>
                         <span class="piece-meta">@item.Recipe.Minutes min · @(progress?.State switch { RoutineItemState.Done => "Done", RoutineItemState.Skipped => "Skipped", RoutineItemState.Paused => "Paused", RoutineItemState.InProgress => "In progress", _ => "Ready" })</span>
                     </a>
                 }

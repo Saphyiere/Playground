@@ -30,9 +30,10 @@ public partial class Piece
     private async Task StartPen()
     {
         if (sheet is not { } on || piece is null || Pdf) return;
-        if (penSheet is { } given && ReferenceEquals(given.Sheet, on) && given.Piece == piece.Id) return;
-        penSheet = (on, piece.Id);
-        var saved = await Store.GetMarksAsync(piece.Id);
+        var id = inkId ?? piece.Id;
+        if (penSheet is { } given && ReferenceEquals(given.Sheet, on) && given.Piece == id) return;
+        penSheet = (on, id);
+        var saved = await Store.GetMarksAsync(id);
         penStylus = (await Store.GetSettingsAsync()).GetValueOrDefault(StylusKey) == "on";
         var names = Enumerable.Range(-7, 15).ToDictionary(f => f, f => (OwnKey with { Fifths = f }).Name);
         await on.StartPen(saved, KeyNow.Fifths, names, penStylus);
@@ -83,7 +84,8 @@ public partial class Piece
         await UsePen();
     }
 
-    private Task PenSaved(string? marks) => piece is null ? Task.CompletedTask : Store.SaveMarksAsync(piece.Id, marks);
+    private string? inkId;
+    private Task PenSaved(string? marks) => penSheet is { } drawn ? Store.SaveMarksAsync(drawn.Piece, marks) : Task.CompletedTask;
 
     private void PenHistoryChanged(PenHistory history) => (penUndo, penRedo) = (history.CanUndo, history.CanRedo);
 

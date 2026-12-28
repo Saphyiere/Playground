@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Prima.Core.Music;
 using Prima.Core.Practice;
 using Prima.Core.Scoring;
@@ -15,6 +16,15 @@ namespace Prima.UI.Practice;
 /// </summary>
 public static class KeptRun
 {
+    // A drill can supplement a piece's review without replacing its note counts, marks or timing.
+    public static string WithMetrics(string measures, object metrics)
+    {
+        var saved = JsonNode.Parse(measures)!.AsObject();
+        foreach (var (name, value) in JsonSerializer.SerializeToNode(metrics)!.AsObject())
+            if (!saved.ContainsKey(name)) saved.Add(name, value?.DeepClone());
+        return saved.ToJsonString();
+    }
+
     /// <param name="how">How the run went.</param>
     /// <param name="from">The bar it started from.</param>
     /// <param name="hands">"right", "left" or "both".</param>
@@ -33,7 +43,7 @@ public static class KeptRun
         took = took is { } seconds ? Math.Round(seconds, 1) : null;
         var trouble = Rows(how.InTime is { } judged ? Trouble.Of(judged.Notes) : Trouble.Of(how.Marks, barOf));
         var fromPlay = play ? true : (bool?)null;
-        var marks = new { right = how.Marks.Where(m => m.Kind == "right").Select(m => m.Id), other = how.Marks.Where(m => m.Kind != "right").Select(m => new object?[] { m.Id, m.Kind, m.Played, m.Steps, m.Written }) };
+        var marks = new { right = how.Marks.Where(m => m.Kind == "right").Select(m => m.Id), other = how.Marks.Where(m => m.Kind != "right").Select(m => new object?[] { m.Id, m.Kind, m.Played, m.Steps, m.Written, m.Quarter }) };
         // In another key: the letters and semitones from the one it's written in, to draw the music in it again, and its name.
         int[]? transposed = null;
         string? keyName = null;
@@ -85,7 +95,9 @@ public static class KeptRun
             using var left = JsonDocument.Parse(json);
             var right = left.RootElement.GetProperty("right").EnumerateArray().Select(e => e.GetString() ?? "").Where(inBar.Contains).Select(id => new SheetMark(id, "right"));
             var other = left.RootElement.GetProperty("other").EnumerateArray().Where(e => inBar.Contains(e[0].GetString() ?? ""))
-                .Select(e => new SheetMark(e[0].GetString()!, e[1].GetString()!, e[2].ValueKind == JsonValueKind.String ? e[2].GetString() : null, e[3].GetInt32(), Written: e.GetArrayLength() > 4 && e[4].ValueKind == JsonValueKind.String ? e[4].GetString() : null));
+                .Select(e => new SheetMark(e[0].GetString()!, e[1].GetString()!, e[2].ValueKind == JsonValueKind.String ? e[2].GetString() : null, e[3].GetInt32(),
+                    Written: e.GetArrayLength() > 4 && e[4].ValueKind == JsonValueKind.String ? e[4].GetString() : null,
+                    Quarter: e.GetArrayLength() > 5 && e[5].ValueKind == JsonValueKind.Number ? e[5].GetDouble() : null));
             List<SheetMark> marks = [.. right, .. other];
             if (marks.Count > 0) return (marks, run);
         }
@@ -99,9 +111,9 @@ public static class KeptRun
         return JsonSerializer.Serialize(how.Played.Select(p => new[] { p.Midi, (p.OnNs - firstNs) / 1e6 }));
     }
 
-    /// <summary>The notes right of those reached, and whether it was clean: every note right (and in Wait for me, to the end).</summary>
+    /// <summary>Count all the notes reached, but only a complete take or pass can count as clean.</summary>
     public static (int Right, int Notes, bool Clean) Figures(PlayOutcome how) => how.InTime is { } timed
-        ? (timed.Right, timed.Expected, timed.Clean)
+        ? (timed.Right, timed.Expected, how.TimesThrough > 0 && timed.Clean)
         : (how.Wait!.RightFirstTime, how.Wait.Notes, how.Wait.WrongKeys == 0 && how.Wait.Apart == 0 && how.Wait.Finished);
 
     // What went wrong in each bar, as it's kept: [bar, wrong, missed, off the beat, let go early, slips put right, chord notes not

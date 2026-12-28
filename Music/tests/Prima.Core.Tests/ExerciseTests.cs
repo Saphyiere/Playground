@@ -236,14 +236,11 @@ public class ExerciseTests
         Assert.Equal(["G4", "A4", "B4", "C5", "B4", "A4"], Sounded(ExerciseMusic.ThumbUnder(new Key(1), HandUse.Right, 3), 1).Take(6));
     }
 
-    // The Key signatures drill shows a signature alone. With no sharps or flats that's a bare staff, which looked like music that
-    // hadn't drawn: its prompt says the bare staff is the signature.
     [Fact]
-    public void A_bare_key_signature_says_that_it_is_one()
+    public void Key_signatures_ask_for_the_tonic_in_the_selected_mode()
     {
-        Assert.Equal("Play the tonic of this key: major (no sharps or flats)", Drills.KeySignature(C).Prompt);
-        Assert.Equal("Play the tonic of this key: minor (no sharps or flats)", Drills.KeySignature(new Key(0, true)).Prompt);
-        Assert.Equal("Play the tonic of this key: major", Drills.KeySignature(new Key(2)).Prompt);
+        Assert.Equal([[60]], Drills.KeySignature(C).Answer);
+        Assert.Equal([[69]], Drills.KeySignature(new Key(0, true)).Answer);
         Assert.Equal([[62]], Drills.KeySignature(new Key(2)).Answer);
     }
 

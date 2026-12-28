@@ -171,24 +171,42 @@ public sealed partial class PrimaStore
     }
 
     /// <summary>The runs on one piece or all pieces, with routine activities on the full history screen only.</summary>
-    public Task<List<(string Piece, PieceRun Run)>> GetPieceRunsAsync(string? piece = null, bool includeActivities = false) => RunAsync(async c =>
+    public Task<List<(string Piece, PieceRun Run)>> GetPieceRunsAsync(string? piece = null, bool includeActivities = false, long? runId = null) => RunAsync(async c =>
     {
         var rows = await c.QueryAsync<(long Id, string SetId, string At, string Day, string? Variant, double? Tempo, string Measures, string Kind)>(
             """
-            SELECT Id, SetId, At, Day, Variant, Tempo, Measures, Kind FROM Attempt
-            WHERE (Kind = 'piece' OR (@includeActivities AND Kind = 'routine-generated'))
-              AND SetId IS NOT NULL AND (@piece IS NULL OR SetId = @piece) ORDER BY At
-            """, new { piece, includeActivities });
+            WITH Runs AS (
+                SELECT Id, SetId, At, Day, Variant, Tempo, Measures, Kind,
+                       CASE WHEN json_valid(Measures) THEN json_extract(Measures, '$.practiceId') END AS PracticeId
+                FROM Attempt
+                WHERE (@runId IS NULL OR Id = @runId)
+                  AND (Kind = 'piece' OR @includeActivities OR @piece LIKE 'drill-%' OR @piece LIKE 'generated-%')
+            )
+            SELECT Id, COALESCE(PracticeId, SetId) AS SetId, At, Day, Variant, Tempo, Measures, Kind FROM Runs
+            WHERE (Kind = 'piece' OR (@includeActivities AND (Kind = 'routine-generated' OR PracticeId IS NOT NULL))
+                   OR PracticeId = @piece)
+              AND COALESCE(PracticeId, SetId) IS NOT NULL AND (@piece IS NULL OR COALESCE(PracticeId, SetId) = @piece) ORDER BY At
+            """, new { piece, includeActivities, runId });
         return rows.Select(r =>
         {
             // The measures as a run kept them: In time's or Wait for me's, with where it started and whether it was stopped.
             using var kept = JsonDocument.Parse(r.Measures);
             var measures = kept.RootElement;
             int Count(string name) => measures.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : 0;
-            var inTime = r.Variant == "in time";
+            var inTime = measures.TryGetProperty("timed", out var playedInTime) ? playedInTime.ValueKind == JsonValueKind.True : r.Variant == "in time";
             var right = inTime ? Count("right") : Count("rightFirstTime");
             var notes = inTime ? right + Count("wrong") + Count("missed") : Count("notes");
             var hands = measures.TryGetProperty("hands", out var hand) ? hand.GetString() ?? "both" : "both";
+            // Earlier versions saved the default "both" for single-staff exercises. The old
+            // pedal score used only the upper staff. New two-staff takes have lower-note marks.
+            if (hands == "both" && r.SetId is "exercise-waltz" or "exercise-alberti") hands = "left";
+            if (hands == "both" && r.SetId == "exercise-pedal-changes" && measures.TryGetProperty("marks", out var marks) && marks.ValueKind == JsonValueKind.Object
+                && marks.TryGetProperty("right", out var hits) && hits.ValueKind == JsonValueKind.Array
+                && marks.TryGetProperty("other", out var rest) && rest.ValueKind == JsonValueKind.Array)
+            {
+                var ids = hits.EnumerateArray().Concat(rest.EnumerateArray().Where(h => h.ValueKind == JsonValueKind.Array && h.GetArrayLength() > 0).Select(h => h[0]));
+                if (ids.Any() && ids.All(id => id.ValueKind == JsonValueKind.String && id.GetString()!.StartsWith('r'))) hands = "right";
+            }
             var from = measures.TryGetProperty("from", out _) ? Count("from") : 1;
             var stopped = measures.TryGetProperty("stopped", out var early) && early.ValueKind == JsonValueKind.True;
             var share = inTime && measures.TryGetProperty("inTime", out var accuracy) && accuracy.ValueKind == JsonValueKind.Number ? accuracy.GetDouble() : (double?)null;
@@ -215,7 +233,8 @@ public sealed partial class PrimaStore
             {
                 Id = r.Id, Session = session, Play = play, Trouble = TroubleOf(measures), To = to, Passes = passes,
                 ScoreRevision = measures.TryGetProperty("scoreRevision", out var scoreRevision) ? scoreRevision.GetString() : null,
-                ActivityTitle = r.Kind == "routine-generated" ? measures.TryGetProperty("activityTitle", out var title) ? title.GetString() : "Routine activity" : null,
+                ActivityTitle = measures.TryGetProperty("activityTitle", out var title) ? title.GetString() : r.Kind == "routine-generated" ? "Routine activity" : null,
+                ExerciseObservation = measures.TryGetProperty("exerciseObservation", out var goal) ? goal.GetString() : null,
                 Seconds = Number(measures, "took") ?? (inTime ? null : Number(measures, "seconds")), Timing = timing, Marked = marked,
                 Transposed = transposed, KeyName = measures.TryGetProperty("key", out var key) && key.ValueKind == JsonValueKind.String ? key.GetString() : null,
                 // Kept since 28 November: a loop counted to its clean times round in a row (Lock in, Practice it), and how it ended.
@@ -285,7 +304,14 @@ public sealed partial class PrimaStore
     /// </summary>
     public Task<List<DoneRecord>> GetDoneAsync(string each, params string[] whole) => RunAsync(async c =>
         (await c.QueryAsync<(string Kind, string? SetId, long Times, long Days, string Last, double? CleanTempo)>(
-            "SELECT Kind, CASE WHEN Kind = @each THEN SetId END AS Played, COUNT(*), COUNT(DISTINCT Day), MAX(Day), MAX(CASE WHEN Clean = 1 AND Variant = 'in time' THEN Tempo END) FROM Attempt WHERE Kind = @each OR Kind IN @whole GROUP BY Kind, Played", new { each, whole }))
+            """
+            SELECT Kind, CASE WHEN Kind = @each THEN SetId END AS Played, COUNT(*), COUNT(DISTINCT Day), MAX(Day),
+                   MAX(CASE WHEN Clean = 1 AND Variant = 'in time'
+                            AND COALESCE(CASE WHEN json_valid(Measures) THEN json_extract(Measures, '$.stopped') END, 0) = 0
+                            AND COALESCE(CASE WHEN json_valid(Measures) THEN json_extract(Measures, '$.complete') END, 1) = 1
+                            THEN Tempo END)
+            FROM Attempt WHERE Kind = @each OR Kind IN @whole GROUP BY Kind, Played
+            """, new { each, whole }))
         .Select(r => new DoneRecord(r.Kind, r.SetId, (int)r.Times, (int)r.Days, DateOnly.Parse(r.Last, CultureInfo.InvariantCulture), r.CleanTempo)).ToList());
 
     public Task<List<DayRecord>> GetDaysAsync(DateOnly since) => RunAsync(async c => (await c.QueryAsync<(string Day, double Minutes, string? Plan, string StepsDone, long ShortDone)>("SELECT Day, Minutes, Plan, StepsDone, ShortDone FROM PracticeDay WHERE Day >= @since ORDER BY Day", new { since = Iso(since) }))

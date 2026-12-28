@@ -268,19 +268,65 @@ public class LoopTests
         view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlayAlong>().Instance.Music));
         PlayMusic Music() => view.FindComponent<PlayAlong>().Instance.Music!;
         var one = Music().Score.Bars.Count;
+        var first = Technique.Order.ToList().IndexOf(Music().Score.Key);
 
         // Through the keys: every key's scale one after another, each named, from the key chosen.
         await Choosing.Tap(view, ".exercise-through");
-        view.WaitForAssertion(() => Assert.Equal(Technique.Order.Count, Music().Score.Marks.Count(m => m.Kind == MarkKind.Text)));
-        Assert.True(Music().Score.Bars.Count >= Technique.Order.Count * one);
+        view.WaitForAssertion(() => Assert.Equal(Technique.Order.Count * one, Music().Score.Bars.Count));
+        var keys = Technique.Order.Skip(first).Concat(Technique.Order.Take(first));
+        var tonics = Music().Notes.GroupBy(n => (n.Bar - 1) / one).Select(g => g.First().Midi % 12);
+        Assert.Equal(keys.Select(k => k.TonicPitchClass), tonics);
         Assert.Equal("on", (await host.Store.GetSettingsAsync())["Technique.Through.scales"]);
-        Assert.Equal(Music().Score.Expected().Count, Music().Notes.Count);
+        Assert.Equal(Music().Score.Expected().Where(n => n.Staff == 1).Select(n => n.Midi), Music().Notes.Select(n => n.Midi));
 
-        // Loop: all of it goes round, printed as a repeat.
+        // The piece player's loop starts with the current bar, then extends to the selected end.
+        await view.Find(".change-done").ClickAsync(new MouseEventArgs());
         await view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs());
-        view.WaitForAssertion(() => Assert.Contains("rptend", view.FindComponent<Sheet>().Instance.Mei));
-        var printed = MeiReader.Read(view.FindComponent<Sheet>().Instance.Mei);
-        Assert.True(printed.Bars[0].RepeatStart && printed.Bars[^1].RepeatEnd);
+        view.WaitForAssertion(() => Assert.Equal(1, Music().LoopBars));
+        await view.InvokeAsync(() => view.FindComponent<Piece>().Instance.Chose(one + 1));
+        view.WaitForAssertion(() => Assert.Equal(one + 1, Music().LoopBars));
+    }
+
+    [Theory]
+    [InlineData("scales", false)]
+    [InlineData("scales", true)]
+    [InlineData("arpeggios", false)]
+    [InlineData("independence", false)]
+    public async Task Finishing_a_looped_set_keeps_Play_available_when_switching_hands(string drill, bool fromToday)
+    {
+        var (piano, clock) = (new TestPiano(plugged: true), new SetClock());
+        await using var host = new ComponentHost(keyboard: piano, clock: clock);
+        var choice = new TechniqueChoice(new Prima.Core.Music.Key(0), ScaleKind.Major, 1, HandUse.Right, 1);
+        await host.Store.SaveTrackAsync($"technique-choice:{drill}", choice);
+        var route = $"drills/{drill}" + (fromToday ? "?from=today" : "");
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo(route);
+        var view = host.Context.Render<TechniquePractice>();
+        view.WaitForElement(".play-start:enabled");
+        var player = view.FindComponent<PlayAlong>().Instance;
+        var once = player.Music!.Notes.Count;
+        var last = player.Music!.Score.Bars[^1].Number;
+        await view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs());
+        await view.InvokeAsync(() => view.FindComponent<Piece>().Instance.Chose(last));
+        await view.Find(".play-start:enabled").ClickAsync(new MouseEventArgs());
+        const int passes = Prima.Core.Practice.TechniqueState.RunsPerSet;
+        foreach (var note in player.Music!.Notes.Take(passes * once))
+        {
+            clock.NowNs += 300_000_000;
+            await view.InvokeAsync(() => piano.Play(note.Midi, clock.NowNs));
+        }
+        await view.InvokeAsync(player.StopAndSaveAsync);
+        Assert.Equal(passes, view.FindComponent<PlaySummary>().Instance.Outcome?.TimesThrough);
+        Assert.Single(view.FindAll(".play-start:enabled"));
+
+        await view.Find("[data-hand='left']").ClickAsync(new MouseEventArgs());
+        Assert.Equal(HandUse.Left, player.Hand);
+        var play = Assert.Single(view.FindAll("[data-piano='go']"));
+        Assert.Contains("play-start", play.ClassList);
+        Assert.False(play.HasAttribute("disabled"));
+        Assert.DoesNotContain("mu-btn-off", play.ClassList);
+        await play.ClickAsync(new MouseEventArgs());
+        Assert.True(player.Running);
+        await view.InvokeAsync(player.StopAndSaveAsync);
     }
 
     [Fact]
@@ -295,9 +341,11 @@ public class LoopTests
         await host.Store.SetSettingAsync(PlayAlong.LoopKeyOf("scales"), "on");
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/scales");
         var view = host.Context.Render<TechniquePractice>();
+        view.WaitForAssertion(() => Assert.True(view.FindComponent<PlayAlong>().Instance.Loop));
         var bar = view.FindComponent<PlayAlong>();
-        view.WaitForAssertion(() => Assert.True(bar.Instance.Looping && bar.Instance.Mode == PlayMode.InTime && bar.Instance.Music is not null));
-        var once = bar.Instance.Music!.Notes.Count;
+        Assert.Equal(PlayMode.InTime, bar.Instance.Mode);
+        Assert.Equal(bar.Instance.Music!.Score.Bars.Count, bar.Instance.Music.LoopBars);
+        var once = bar.Instance.Music.Score.Expected().Count(n => n.Staff == 1);
 
         // Twice round on the beat, and the third time's first note; then Stop.
         await view.InvokeAsync(() => bar.Instance.Start());
@@ -309,16 +357,18 @@ public class LoopTests
             clock.NowNs += 300_000_000;
             piano.Release(note.Midi, clock.NowNs);
         }
-        await view.InvokeAsync(bar.Instance.Stop);
+        await view.InvokeAsync(bar.Instance.StopAndSaveAsync);
 
-        view.WaitForElement(".review-did");
+        view.WaitForAssertion(() => Assert.Equal(2, view.FindComponent<PlaySummary>().Instance.Outcome?.Passes.Count));
         await view.Find(".sum-more").ClickAsync(new MouseEventArgs());
-        view.WaitForAssertion(() => Assert.NotEmpty(view.FindAll(".summary-figures .mu-readout")));
+        view.WaitForElement("#sum-details");
         var attempt = Assert.Single(await host.Store.GetAttemptsAsync(DateOnly.MinValue, "scale"));
         using var measures = System.Text.Json.JsonDocument.Parse(attempt.Measures);
         Assert.True(measures.RootElement.GetProperty("valid").GetBoolean());
-        Assert.Equal(JsonValueKind.Object, measures.RootElement.GetProperty("right").ValueKind);
-        Assert.Equal(JsonValueKind.Null, measures.RootElement.GetProperty("left").ValueKind);
+        Assert.Equal(once, measures.RootElement.GetProperty("right").GetInt32());
+        var technique = measures.RootElement.GetProperty("technique");
+        Assert.Equal(JsonValueKind.Object, technique.GetProperty("right").ValueKind);
+        Assert.Equal(JsonValueKind.Null, technique.GetProperty("left").ValueKind);
     }
 
     [Fact]
@@ -327,6 +377,7 @@ public class LoopTests
         var (piano, clock) = (new TestPiano(plugged: true), new SetClock());
         await using var host = new ComponentHost(keyboard: piano, clock: clock);
         var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/geography?option=note-landings");
         var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, "geography"));
         view.WaitForAssertion(() => Assert.NotNull(registry.DrillAnswer));
         await view.Find(".drill-loop .play-mode-option").ClickAsync(new MouseEventArgs());
@@ -347,10 +398,11 @@ public class LoopTests
         }
 
         // The set is kept, and the next has begun by itself: no summary to stop at, and how the last one went in the bar.
-        view.WaitForAssertion(() => Assert.Equal("1 of 10", view.Find(itemReadout).TextContent), TimeSpan.FromSeconds(5));
+        Assert.NotNull(registry.DrillAnswer);
         Assert.Empty(view.FindAll("[data-piano='go']"));
-        Assert.Contains("Last set", view.Find(".reading-bar").TextContent);
-        Assert.Contains("100%", view.Find(".reading-bar").TextContent);
-        Assert.Single(await host.Store.GetAttemptsAsync(DateOnly.FromDateTime(DateTime.Now), "geography"));
+        var attempt = Assert.Single(await host.Store.GetAttemptsAsync(DateOnly.FromDateTime(DateTime.Now), "geography"));
+        using var performance = JsonDocument.Parse(attempt.Measures);
+        Assert.Equal(10, performance.RootElement.GetProperty("items").GetInt32());
+        Assert.Equal(1d, performance.RootElement.GetProperty("share").GetDouble());
     }
 }

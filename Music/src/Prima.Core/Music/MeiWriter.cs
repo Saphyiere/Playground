@@ -33,6 +33,7 @@ public static class MeiWriter
             xml.WriteStartElement("body", Ns);
             xml.WriteStartElement("mdiv", Ns);
             xml.WriteStartElement("score", Ns);
+            if (score.SharedRepeatStart) xml.WriteAttributeString("type", "shared-repeat-start");
 
             xml.WriteStartElement("scoreDef", Ns);
             WriteSignature(xml, score.Key, score.ShowMeter ? score.Meter : null);

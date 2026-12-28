@@ -5,14 +5,10 @@ namespace Prima.UI.Routines;
 
 /// <summary>
 /// What a routine of your own is made of: exercises and drills from the catalogue, each an activity for the minutes it's given,
-/// played as you last left it (its key, hands, variations, tempo and Loop are the exercise's own, wherever it's played, and a
-/// drill's step is its own ladder's), so practising it in a routine moves it on as practising it anywhere does.
+/// opening its named variation. Unspecified choices like tempo follow the exercise's own settings.
 /// </summary>
 public static class OwnRoutines
 {
-    // The drills whose screens keep a routine's time and runs.
-    private static readonly HashSet<string> Drills = ["notes", "ledger", "intervals", "chords", "keys", "geography", "scales", "arpeggios", "independence", "rhythm", "playback"];
-
     /// <summary>What an exercise is in a routine: "exercise" or "drill", and its id there (a drill's from its address, "scales").</summary>
     public static (string Kind, string Target) Of(Exercise exercise) =>
         exercise.Route is { } route ? ("drill", route[(route.LastIndexOf('/') + 1)..]) : ("exercise", exercise.Id);
@@ -24,25 +20,31 @@ public static class OwnRoutines
     public static bool CanHave(Exercise exercise) => exercise.Kind switch
     {
         ExerciseKind.Played or ExerciseKind.Away => exercise.Route is null,
-        ExerciseKind.Drill => Drills.Contains(Of(exercise).Target),
+        ExerciseKind.Drill => ExerciseCatalogue.Option(exercise.Id) is not null,
         _ => false,
     };
 
     /// <summary>An exercise as an activity: a minute for one away from the keys, three to play, five for a drill.</summary>
     public static PreparedRoutineItem Activity(Exercise exercise) => Activity(exercise, exercise.Kind == ExerciseKind.Away ? 1 : Of(exercise).Kind == "drill" ? 5 : 3);
 
-    /// <summary>An exercise as an activity, for these minutes.</summary>
-    public static PreparedRoutineItem Activity(Exercise exercise, int minutes)
+    public static PreparedRoutineItem Activity(ExerciseOption option, int? minutes = null, string? id = null)
     {
-        if (exercise.Id == "playback")
+        var entry = option.Entry;
+        var prepared = Activity(entry, minutes ?? (entry.Kind switch { ExerciseKind.Away => 1, ExerciseKind.Drill => 5, _ => 3 }), id);
+        return prepared with
         {
-            var echo = Lessons.Echo(minutes);
-            return echo with { Recipe = echo.Recipe with { Id = Guid.NewGuid().ToString("N")[..12] } };
-        }
+            OptionId = option.Id,
+            Recipe = prepared.Recipe with { Title = option.Label, Step = Math.Max(1, option.Step) },
+        };
+    }
+
+    /// <summary>An exercise as an activity, for these minutes.</summary>
+    public static PreparedRoutineItem Activity(Exercise exercise, int minutes, string? id = null)
+    {
         var (kind, target) = Of(exercise);
         return new(new RoutineItem
         {
-            Id = Guid.NewGuid().ToString("N")[..12],
+            Id = id ?? Guid.NewGuid().ToString("N")[..12],
             Kind = kind,
             TargetId = target,
             Title = exercise.Name,
@@ -63,19 +65,39 @@ public static class OwnRoutines
         _ => null,
     };
 
-    /// <summary>Whether a routine has an exercise among its activities.</summary>
-    public static bool Holds(RoutineDefinition routine, Exercise exercise)
+    public static ExerciseOption? OptionOf(PreparedRoutineItem prepared)
     {
-        return routine.Items.Any(i => ExerciseOf(i.Recipe)?.Id == exercise.Id);
+        var item = prepared.Recipe;
+        if (prepared.Guide is not null || item.Kind is not ("exercise" or "drill") || RcmTechnique.Find(item.Id) is not null) return null;
+        var id = prepared.OptionId ?? item.TargetId switch
+        {
+            "geography" => "note-landings",
+            "independence" when item.Step is 2 or 3 => $"independence-{item.Step}",
+            _ => item.TargetId,
+        };
+        return ExerciseCatalogue.Option(id);
     }
+
+    public static string NameOf(PreparedRoutineItem prepared)
+    {
+        var item = prepared.Recipe;
+        if (OptionOf(prepared) is { } option) return option.Label;
+        return RcmTechnique.Find(item.Id)?.Name ?? ExerciseOf(item)?.Name ?? RoutineWords.American(item.Title);
+    }
+
+    /// <summary>Whether a routine has an exercise among its activities.</summary>
+    public static bool Matches(PreparedRoutineItem item, string id) => item.Guide is null && RcmTechnique.Find(item.Recipe.Id) is null &&
+        (OptionOf(item)?.Id ?? ExerciseOf(item.Recipe)?.Id) == id;
 
     /// <summary>
     /// Whether an activity is played as you last left it: an exercise or a drill in a routine of your own. One of Claude's is played
     /// as its recipe says (a key, hands, a mode and a tempo), and leaves your own as they were; so is music Claude made from a
     /// piece, wherever it is; and so is an RCM activity, at the player's current place in its rotation.
     /// </summary>
-    public static bool AsLeft(RoutineDefinition routine, RoutineItem item) => routine.Own && item.Kind is "exercise" or "drill" && RcmTechnique.Find(item.Id) is null;
+    public static bool AsLeft(RoutineDefinition routine, RoutineItem item) =>
+        (routine.Own || routine.BuiltIn) && item.Kind is "exercise" or "drill" && RcmTechnique.Find(item.Id) is null &&
+        !routine.Items.Any(i => i.Recipe.Id == item.Id && i.FixedSettings);
 
     /// <summary>Only the opt-in RCM routines use the technique rotation.</summary>
-    public static RcmActivity? Rcm(RoutineDefinition routine, RoutineItem item) => routine.Own ? RcmTechnique.Find(item.Id) : null;
+    public static RcmActivity? Rcm(RoutineDefinition routine, RoutineItem item) => routine.Own || routine.BuiltIn ? RcmTechnique.Find(item.Id) : null;
 }

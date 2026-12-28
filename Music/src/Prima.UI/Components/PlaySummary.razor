@@ -14,17 +14,37 @@
 else if (Outcome?.InTime is { } timed)
 {
     <div class="sum">
-        @if (quickLoop is { } loopTake)
+        @if (Outcome.Rhythm is { } rhythm)
+        {
+            <section class="mu-screen qr" aria-label="In short">
+                <div class="qr-top">
+                    <span class="mu-readout-label qr-label">Taps on time<b>@($"{rhythm.Accuracy * 100:0}%")</b></span>
+                    <p class="qr-said">
+                        @if (Outcome.Stopped) { <span>Stopped in bar @Outcome.Bar. </span> }
+                        @(timed.InTime + timed.Audible) of @timed.Expected on the beat.
+                        @if (timed.Off > 0) { <span>@timed.Off off the beat.</span> }
+                        @if (rhythm.Missed > 0) { <span>@rhythm.Missed missed.</span> }
+                        @if (rhythm.Extra > 0) { <span>@rhythm.Extra extra.</span> }
+                    </p>
+                    <div class="qr-keys">@DetailsKey</div>
+                </div>
+            </section>
+        }
+        else if (quickLoop is { } loopTake)
         {
             @* Round a loop: how it went, time round by time round, each bar under each. *@
             <section class="mu-screen qr" aria-label="In short">
                 <div class="qr-top">
                     <span class="mu-readout-label qr-label">Loop by loop<span class="qr-fig"><b>@loopTake.Rounds</b><i>@(loopTake.Rounds == 1 ? "time round" : "times round")</i></span><small>@BarWords.Bars(loopTake.From, loopTake.To)@(loopTake.Tempo is { } loopTempo ? $" · {QuickReview.Mark(loopTempo)}" : "")</small></span>
-                    <p class="qr-said"><QuickWords Sentence="@(Locked ?? loopTake.Said)" /></p>
+                    <p class="qr-said"><QuickWords Sentence="@(goal ?? Locked ?? loopTake.Said)" /></p>
                     <div class="qr-keys">
                         @* Its keys in the order the words give them: no better, a notch slower first; otherwise the bars still wrong.
                            Counted to its clean times round in a row (Lock in), a notch faster or play on. *@
-                        @if (Locked is not null)
+                        @if (goal is not null)
+                        {
+                            @LoopNarrow(loopTake)
+                        }
+                        else if (Locked is not null)
                         {
                             @if (OnFaster.HasDelegate && Tempo is { } lockedTempo)
                             {
@@ -57,13 +77,13 @@ else if (Outcome?.InTime is { } timed)
             <section class="mu-screen qr" aria-label="In short">
                 <div class="qr-top">
                     <span class="mu-readout-label qr-label"><span>Correct and</span><span>on time</span><b>@($"{timed.InTimeAccuracy * 100:0}%")</b><small>@Under(runTake)</small></span>
-                    <p class="qr-said"><QuickWords Sentence="runTake.Said" /></p>
+                    <p class="qr-said"><QuickWords Sentence="@(goal ?? runTake.Said)" /></p>
                     <div class="qr-keys">
                         @if (runTake.Loop is { } place && OnLoop.HasDelegate)
                         {
                             <button type="button" class="mu-btn" data-action="loop-place" data-piano="off" @onclick="() => OnLoop.InvokeAsync(place)">Loop @BarWords.Bars(place.From, place.To)</button>
                         }
-                        @if (runTake.Again is { } runAgain && OnAgain.HasDelegate)
+                        @if (goal is null && runTake.Again is { } runAgain && OnAgain.HasDelegate)
                         {
                             <button type="button" class="mu-btn" data-action="again" data-piano="off" @onclick="() => OnAgain.InvokeAsync(runAgain)">@Again(runAgain, runTempo)</button>
                         }
@@ -94,7 +114,25 @@ else if (Outcome?.InTime is { } timed)
         </section>
         }
 
-        @if (details)
+        @if (details && Outcome.Rhythm is not null)
+        {
+            <div @key="run" @ref="detailsElement" id="sum-details" class="sum-details">
+                <ul class="summary-words">
+                    @foreach (var bar in timed.Notes.GroupBy(n => n.Bar))
+                    {
+                        var taps = bar.Where(n => n.ErrorMs is not null).Select(n => n.ErrorMs!.Value).ToArray();
+                        <li>Bar @bar.Key · @taps.Length of @bar.Count() taps played.
+                            @if (taps.Length > 0)
+                            {
+                                var offset = taps.Average();
+                                <span>@Math.Abs(offset).ToString("0") ms @(offset < 0 ? "early" : "late") on average.</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        else if (details)
         {
             <div @key="run" @ref="detailsElement" id="sum-details" class="sum-details @(staged ? "staged" : "")">
                 <div class="sum-panels">
@@ -373,6 +411,9 @@ else if (Outcome?.Wait is { } reviewed)
 @code {
     [Parameter] public PlayOutcome? Outcome { get; set; }
 
+    [Parameter] public bool Exercise { get; set; }
+    private Sentence? goal;
+
     /// <summary>Where the run stopped, if it was stopped before the end: "bar 12".</summary>
     [Parameter] public string? StoppedAt { get; set; }
 
@@ -426,7 +467,7 @@ else if (Outcome?.Wait is { } reviewed)
 
     // A bar on the map: its notes and timing, how they were held, and what its touch and pedal asked and got (each articulation
     // mark: staccato, tenuto, accent, or a gap under a slur, and whether it was played as asked). With repeats, its times through
-    // are together. Loudness against the dynamics isn't judged: MIDI can't say how loud a marking is meant to be.
+    // are together. Changes in velocity are shown separately from note markings.
     private sealed record BarView(int Number, int Wrong, int Missed, int Off, int Early, double? Error, IReadOnlyList<(string Kind, bool Bad)> Marks, Pedalling? Pedal, bool ExtraPedal)
     {
         /// <summary>How much there was to fix in it, for which bar comes first and how bright it is on the strip. A wrong or missed
@@ -486,7 +527,11 @@ else if (Outcome?.Wait is { } reviewed)
         (open, details) = (Settings.BarMapOpen, Settings.SummaryDetails);
         (run, toStage, toScroll, toFollow) = (run + 1, details, false, false);
         (quickRun, quickLoop, runTempo) = (null, null, Tempo);
+        goal = null;
         if (Outcome?.InTime is not { Expected: > 0 } timed) return;
+
+        if (Exercise && (!Outcome.Stopped || Outcome.Passes.Count > 0) && RunReviews.ExerciseGoal(timed) is { } issue)
+            goal = new Sentence([new SentencePart(issue.Did, Prima.Core.Practice.Said.Plain)]);
 
         var notes = timed.Notes;
         // A piece's quick review: round a loop each time round; otherwise the run, from its first bar to the one before it stopped.
@@ -595,8 +640,7 @@ else if (Outcome?.Wait is { } reviewed)
             : timed.LetGoEarly == 0 ? "Every judged note held its length."
             : $"Let go early in {Listed(earlyBars)}.";
 
-        // Expression, where the music marks it: what wasn't as asked, or that it all was. Loud and soft against the dynamics and
-        // crescendos isn't judged (MIDI can't say how loud a marking is meant to be); an accent is still heard against its neighbours.
+        // Exercise dynamics compare the key velocities received, not the room's acoustic level.
         expression = [];
         foreach (var kind in notes.Where(n => n.Touch is not null).GroupBy(n => n.Touch!.Value))
         {
@@ -614,12 +658,25 @@ else if (Outcome?.Wait is { } reviewed)
             expression.Add((true, "Pedal", $"Pedal {Said(kind.Key)} in {Listed([.. kind.Select(p => p.FromBar).Distinct().Order()])}."));
         }
         if (timed.ExtraPedal.Count > 0) expression.Add((true, "Pedal", $"Pedalled with none marked in {Listed([.. timed.ExtraPedal.Order()])}."));
-        var asked = timed.Pedal.Count + notes.Count(n => n.Asked != Articulation.None);
-        if (expression.Count == 0 && asked > 0) expression.Add((false, "Expression", "Touch and pedal as marked."));
-        if (!timed.TouchVaries && right.Count >= 2 && notes.Any(n => n.Asked == Articulation.Accent))
+        if (Exercise)
         {
-            expression.Add((true, "Touch", "Every key came in at one velocity: the piano's touch is set to Fixed, so accents can't be heard."));
+            foreach (var d in timed.Dynamics.Where(d => d.Outcome != Loudness.Right))
+            {
+                var change = d.Outcome == Loudness.NoChange ? "did not change enough" : d.Outcome == Loudness.TooSoft ? "was below the target range" : "was above the target range";
+                expression.Add((true, "Dynamics", $"Key velocity {change} at {d.Level} in {PieceWords.Bar(d.FromBar)}."));
+            }
+            foreach (var h in timed.Hairpins.Where(h => h.Outcome != Swell.Right))
+            {
+                var change = h.Outcome == Swell.Flat ? "stayed level" : h.Crescendo ? "fell instead of rising" : "rose instead of falling";
+                expression.Add((true, "Dynamics", $"Key velocity {change} in the {(h.Crescendo ? "crescendo" : "diminuendo")} at {PieceWords.Bar(h.FromBar)}."));
+            }
+            if (timed.UnmeasuredDynamics) expression.Add((true, "Dynamics", "There was too little variation in key velocity to judge dynamics."));
+            if (timed.UnmeasuredPedal) expression.Add((true, "Pedal", "Pedal changes could not be measured."));
         }
+        else if (!timed.TouchVaries && right.Count >= 2 && notes.Any(n => n.Asked == Articulation.Accent))
+            expression.Add((true, "Touch", "There was too little variation in key velocity to judge accents."));
+        var asked = timed.Pedal.Count + right.Count(n => n.Asked != Articulation.None);
+        if (expression.Count == 0 && asked > 0) expression.Add((false, "Expression", "Touch and pedal as marked."));
 
         var relevantBar = Trouble.Of(timed.Notes).Where(b => b.Weight > 0).OrderByDescending(b => b.Weight).ThenBy(b => b.Bar).FirstOrDefault();
         observationBar = relevantBar?.Bar;

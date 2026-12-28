@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Components;
 using Prima.Core.Generation;
 using Prima.Core.Music;
+using Prima.Core.Routines;
 using Prima.UI.Practice;
+using Prima.UI.Storage;
 
 namespace Prima.UI.Pages;
 
@@ -27,6 +29,76 @@ public partial class Piece
     /// <summary>The music to practise, from the host (an exercise's, written as its options say); null: the piece's own.</summary>
     [Parameter] public string? HostMusic { get; set; }
 
+    // A generated score lives on the stand and in saved attempts. It needs no imported file, Library row or position.
+    [Parameter] public string? GeneratedTitle { get; set; }
+    [Parameter] public Func<PlayOutcome, AttemptRecord, Task<long>>? SaveGenerated { get; set; }
+    [Parameter] public bool InRoutine { get; set; }
+    [Parameter] public bool RhythmOnly { get; set; }
+    [Parameter] public Core.Timing.ClickStage? RhythmStage { get; set; }
+    [Parameter] public bool AllowStart { get; set; } = true;
+    [Parameter] public bool WholeLoop { get; set; }
+    [Parameter] public RoutineSession? RepeatSession { get; set; }
+    [Parameter] public string? RepeatId { get; set; }
+    [Parameter] public bool ThroughKeys { get; set; }
+    [Parameter] public bool JoinTonic { get; set; }
+    [Parameter] public EventCallback<Key> RepeatKey { get; set; }
+    [Parameter] public EventCallback NextStudy { get; set; }
+    [Parameter] public RenderFragment? Supplement { get; set; }
+
+    private ExerciseSet? Repeats => RepeatSession?.Repeats;
+    private bool CanRotate => !ThroughKeys && RepeatSession?.Rcm is null && HostKey?.Offered.Count > 1 && RepeatKey.HasDelegate;
+    private Exercise? Following => RepeatId is null || RepeatSession?.IsRoutine == true ? null : ExerciseSet.Next(RepeatId);
+    private ExerciseSet? ActiveSet => stage == Stage.Practice && loopTo is null && FromFirstBar ? Repeats : null;
+    private bool autoStart;
+    private PlayMode? carryMode;
+    private Key? firstKey;
+    private Key? pendingKey;
+
+    private async Task SetRepeat(ExerciseRepeat? rule)
+    {
+        if (RepeatSession is null || playing) return;
+        RepeatSession.Repeats = rule is null ? null : new ExerciseSet(rule, JoinTonic && !ThroughKeys);
+        (firstKey, pendingKey, carryMode) = (null, null, null);
+        if (!RepeatSession.IsRoutine) await Store.SaveTrackAsync($"repeat:{Id}", rule);
+    }
+
+    // The final performance has already been saved. A routine uses its normal Next action.
+    private async Task GoalReached()
+    {
+        if (gone || ActiveSet is not { Reached: true } set || Keyboard.Name is null) return;
+        if (set.Rule.After == AfterRepeat.NextKey && CanRotate && HostKey is { } keys)
+        {
+            firstKey ??= keys.Now;
+            var index = keys.Offered.ToList().IndexOf(keys.Now);
+            if (index < 0) return;
+            var next = keys.Offered[(index + 1) % keys.Offered.Count];
+            if (next == firstKey)
+            {
+                firstKey = null;
+                if (RepeatSession?.IsRoutine == true) await RepeatSession.CompleteAsync(false);
+                return;
+            }
+            carryMode = set.Mode;
+            pendingKey = next;
+            await RepeatKey.InvokeAsync(next);
+        }
+        else if (set.Rule.After == AfterRepeat.NextExercise)
+        {
+            if (RepeatSession?.NextActivity is { } go) await go();
+            else if (Following is { } next)
+            {
+                var route = NextStudy.HasDelegate ? Nav.Uri : next.Route ?? $"exercises/{next.Id}";
+                Advance.Prepare(route, set.Rule, set.Mode);
+                if (NextStudy.HasDelegate) await NextStudy.InvokeAsync();
+                else Navigation.Replace(route);
+            }
+        }
+    }
+
+    public bool FromFirstBar => from == FirstBar;
+    private double? appliedTempo;
+    private HandUse? appliedHands;
+
     /// <summary>
     /// The piece as the host has it, kept in the Library as it opens if it isn't there yet (an exercise whose file isn't stored,
     /// or not yet): so it has a place for its runs, its marks and where it was left, as every piece has.
@@ -35,6 +107,9 @@ public partial class Piece
 
     /// <summary>What the host's screen is, over the title in place of the composer and work: an exercise's section, Hanon's course.</summary>
     [Parameter] public string? HostKicker { get; set; }
+
+    // A variation can change while keeping the same piece, position and ink.
+    [Parameter] public ExerciseOption? ExerciseOption { get; set; }
 
     /// <summary>The host's own on the foot's left, before the bars: an exercise's card.</summary>
     [Parameter] public RenderFragment? FootWhat { get; set; }
@@ -120,7 +195,7 @@ public partial class Piece
     public bool Playing => playing;
 
     /// <summary>The hands on the bar now.</summary>
-    public HandUse HandsNow => HandOf(handStaff);
+    public HandUse HandsNow => HandOf(HostMusic is not null && !twoHands && expected.Count > 0 ? expected[0].Staff : handStaff);
 
     /// <summary>The tempo on the bar now.</summary>
     public double TempoNow => tempo;
@@ -136,6 +211,7 @@ public partial class Piece
 
     /// <summary>Stops a run, keeping what it played, before the host's screen goes (a routine's Next).</summary>
     public Task StopAndSaveAsync() => play?.StopAndSaveAsync() ?? Task.CompletedTask;
+    public Task<bool> StartRunAsync() => play?.Start() ?? Task.FromResult(false);
 
     // The words over the title: the host's, or the composer and the work.
     private string OwnKicker => HostKicker ?? string.Join(" · ", new[] { piece!.Composer, piece.Work }.Where(s => !string.IsNullOrEmpty(s)));
@@ -152,18 +228,47 @@ public partial class Piece
     // as another key is (Piece.Key.cs). Where the bars it was at are still there, it stays at them.
     private async Task TakeHostMusic(string? given)
     {
-        if (given is null || given == hostMusicTaken || loading || piece is null) return;
+        if (given is null || loading || piece is null) return;
+        if (given == hostMusicTaken)
+        {
+            if (GeneratedTitle is not null && !playing && (appliedHands != AskHands || appliedTempo != AskTempo))
+            {
+                TakeAsked();
+                StartAt(from);
+            }
+            return;
+        }
+        if (playing && play is not null) await play.StopAndSaveAsync();
         hostMusicTaken = given;
-        if (playing && play is not null) await play.Stop();
         var read = await Task.Run(() => MeiReader.Read(given));
+        if (given != hostMusicTaken) return;
+        // The old sheet may still report progress while the host is saving the new choice.
+        // Arm playback only when the requested score replaces it.
+        if (pendingKey is { } next && HostKey?.Now == next) (autoStart, drawing) = (true, null);
+        pendingKey = null;
+        if (Repeats is { } set)
+        {
+            var rule = set.Rule;
+            if (!CanRotate && rule.After == AfterRepeat.NextKey) rule = rule with { After = AfterRepeat.Stop };
+            RepeatSession!.Repeats = new ExerciseSet(rule, JoinTonic && !ThroughKeys);
+            if (!autoStart) (firstKey, carryMode) = (null, null);
+        }
         (mei, score) = (given, read);
         expected = score.Expected();
         barStarts = score.BarStarts().GroupBy(b => b.Bar.Number).ToDictionary(g => g.Key, g => g.First().Start);
         twoHands = expected.Select(n => n.Staff).Distinct().Order().SequenceEqual([1, 2]);
         if (!twoHands) handStaff = null;
-        (meiDocument, measureIds, outcome, waitedLoop) = (null, null, null, null);
+        (meiDocument, measureIds, outcome, waitedLoop, lastFigure, previousFigure) = (null, null, null, null, null, null);
         waited = [];
         ForgetMusic();
+        if (GeneratedTitle is not null)
+        {
+            inkId = $"{Id}:{Core.Routines.RoutineCompiler.SourceRevision(given)}";
+            (loopTo, seen, page, y, latestRun) = (null, null, 1, 0, null);
+            TakeAsked();
+            StartAt(FirstBar);
+            return;
+        }
         if (loopTo is { } to && to > LastBar) loopTo = null;
         StartAt(barStarts.ContainsKey(from) ? from : FirstBar);
         // The owner's writing, done in one key, says so in another (Piece.Pen.cs).
@@ -174,14 +279,17 @@ public partial class Piece
     private (string? Mei, bool Hosted) HostOpening()
     {
         hostMusicTaken = HostMusic;
+        if (GeneratedTitle is not null && HostMusic is not null)
+            inkId = $"{Id}:{Core.Routines.RoutineCompiler.SourceRevision(HostMusic)}";
         return (HostMusic, HostMusic is not null);
     }
 
     // What a host asks a run to be, over the piece's own (not kept as them): its hands and tempo.
     private void TakeAsked()
     {
-        if (AskHands is { } hands) handStaff = twoHands ? StaffOf(hands) : null;
-        if (AskTempo is { } asked) tempo = Math.Clamp(asked, 20, 240);
+        if (AskHands is { } hands && (GeneratedTitle is null || hands != appliedHands || !twoHands)) handStaff = twoHands ? StaffOf(hands) : null;
+        if (AskTempo is { } asked && asked != appliedTempo) tempo = Math.Clamp(asked, 20, 240);
+        (appliedHands, appliedTempo) = (AskHands, AskTempo);
     }
 
     // Practice straight away, for a host with no front: a session (or none, where the host keeps time), as it is.
@@ -193,6 +301,7 @@ public partial class Piece
         {
             stage = Stage.Practice;
             StartAt(from);
+            if (WholeLoop && !autoStart) SetLoop(LastBar);
         }
     }
 }

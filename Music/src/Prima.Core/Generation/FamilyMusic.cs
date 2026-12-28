@@ -466,18 +466,35 @@ public static class FamilyMusic
     /// <summary>
     /// Trill bursts with a pair of fingers (<paramref name="pair"/> is its lower finger, 1 to 4): four sixteenths back and forth and
     /// a stop on the fifth note, a step higher each time for an octave, then from the upper note down again, and the tonic held.
+    /// With <paramref name="resolve"/>, a phrase puts the four sixteenths on beat four, resolving to the next downbeat.
     /// </summary>
-    public static Score TrillBursts(Key key, HandUse hands, int pair = 2)
+    public static Score TrillBursts(Key key, HandUse hands, int pair = 2, bool resolve = false)
     {
         List<Stroke> Hand(int octave, bool rightHand)
         {
             var fingers = Pair(pair, rightHand, hands);
             Stroke At(int place, bool upper, int length) => Note(key.Degree(place + (upper ? 1 : 0), octave), upper ? fingers.High : fingers.Low, length);
+            if (resolve)
+            {
+                // A five-finger phrase, a breath to place the chosen pair, then a measured ornament. A second
+                // breath lets the hand return to its original position for the closing second and tonic.
+                Stroke Melody(int place, int length) => Note(key.Degree(place, octave), rightHand ? place + 1 : 5 - place, length);
+                return
+                [
+                    Melody(0, Q), Melody(2, Q), Melody(4, H),
+                    Melody(3, Q), Melody(2, Q), Melody(1, E), Rest(E), At(0, false, S), At(0, true, S), At(0, false, S), At(0, true, S),
+                    At(0, false, H), Rest(Q), Melody(1, Q),
+                    Melody(0, W),
+                ];
+            }
             IEnumerable<Stroke> Burst(int place, bool fromUpper) => Enumerable.Range(0, 4).Select(i => At(place, fromUpper ^ (i % 2 == 1), S)).Append(At(place, fromUpper, Q));
             return [.. Enumerable.Range(0, 8).SelectMany(p => Burst(p, false)), .. Enumerable.Range(0, 8).Reverse().SelectMany(p => Burst(p, true)), At(0, false, W)];
         }
-        var (r, l) = Chosen(hands, Hand(4, true), Hand(LeftOctave(key, climbs: true), false));
-        return Lay(key, Four, r, l);
+        var (r, l) = Chosen(hands, Hand(4, true), Hand(LeftOctave(key, climbs: !resolve), false));
+        List<Mark> marks = [];
+        if (resolve && r.Count > 0) marks.Add(new Mark(MarkKind.Slur, "r7", "r11"));
+        if (resolve && l.Count > 0) marks.Add(new Mark(MarkKind.Slur, "l7", "l11"));
+        return Lay(key, Four, r, l, marks);
     }
 
     /// <summary>

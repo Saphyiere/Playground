@@ -228,9 +228,10 @@ public class PracticeContinuityTests
             await view.InvokeAsync(() => player.Start());
             var session = host.Context.Services.GetRequiredService<SessionRegistry>().Current!;
             clock.NowNs = session.TimeAt(0);
-            await view.InvokeAsync(() => piano.Play(player.Music!.Notes[0].Midi, clock.NowNs));
+            var midi = player.Music!.Notes[0].Midi + repeat;
+            await view.InvokeAsync(() => piano.Play(midi, clock.NowNs));
             clock.NowNs += 80_000_000;
-            await view.InvokeAsync(() => piano.Release(player.Music!.Notes[0].Midi, clock.NowNs));
+            await view.InvokeAsync(() => piano.Release(midi, clock.NowNs));
             await view.InvokeAsync(player.StopAndSaveAsync);
         }
         var attempts = await host.Store.GetAttemptsAsync(Today, "scale");
@@ -243,7 +244,82 @@ public class PracticeContinuityTests
             Assert.Equal(1, result.RootElement.GetProperty("notes").GetInt32());
             Assert.False(result.RootElement.TryGetProperty("valid", out _));
             Assert.Null(attempt.Headline);
+            Assert.Single(JsonSerializer.Deserialize<double[][]>(attempt.Played)!);
         });
+        var saved = await host.Store.GetPieceRunsAsync("drill-scales");
+        Assert.Equal(attempts.Select(a => a.Id), saved.Select(r => r.Run.Id));
+        Assert.True(saved[1].Run.Stopped);
+        Assert.Equal(0, saved[1].Run.Right);
+        var marks = await host.Store.GetRunMarksAsync([attempts[1].Id]);
+        using var kept = JsonDocument.Parse(marks[attempts[1].Id]);
+        var wrong = Assert.Single(kept.RootElement.GetProperty("other").EnumerateArray());
+        Assert.Equal(player.Music!.Notes[0].Id, wrong[0].GetString());
+        Assert.Equal("wrong", wrong[1].GetString());
+    }
+
+    [Theory]
+    [InlineData("scales")]
+    [InlineData("arpeggios")]
+    [InlineData("independence")]
+    public async Task TechniqueSupportsThePiecePlayersOtherHandAndPerHandTempo(string drill)
+    {
+        await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true, takesNotes: true));
+        var choice = new TechniqueChoice(new Key(1), ScaleKind.Major, 1, HandUse.Left, 2);
+        await host.Store.SaveTrackAsync($"technique-choice:{drill}", choice);
+        var tempoKey = $"technique:{drill}:{choice.Item(drill).Id}";
+        await host.Store.SaveTrackAsync($"{tempoKey}:Left", TechniqueState.New with { Tempo = 64 });
+        await host.Store.SaveTrackAsync($"{tempoKey}:Right", TechniqueState.New with { Tempo = 80 });
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"drills/{drill}");
+        var view = host.Context.Render<TechniquePractice>();
+        view.WaitForAssertion(() => Assert.Equal(64, view.FindComponent<PlayAlong>().Instance.Tempo));
+        var player = view.FindComponent<PlayAlong>().Instance;
+        var left = choice.Item(drill).Left.Select(n => n.Midi);
+        var right = (choice with { Hands = HandUse.Right }).Item(drill).Right.Select(n => n.Midi);
+        Assert.Equal(left, player.Music!.Notes.Select(n => n.Midi));
+        Assert.Null(player.Music.PianoPart);
+        view.Find("[data-action=more]").Click();
+        view.WaitForElement("[data-action=play-along-other]:enabled").Click();
+        view.WaitForAssertion(() => Assert.Equal(right, player.Music!.PianoPart!.Select(n => n.Midi)));
+        await view.InvokeAsync(() => player.HandChanged.InvokeAsync(HandUse.Right));
+        view.WaitForAssertion(() => Assert.Equal(80, player.Tempo));
+        Assert.Equal(right, player.Music!.Notes.Select(n => n.Midi));
+        Assert.Equal(left, player.Music.PianoPart!.Select(n => n.Midi));
+        await view.InvokeAsync(() => player.HandChanged.InvokeAsync(HandUse.Together));
+        view.WaitForAssertion(() => Assert.Null(player.Music!.PianoPart));
+        Assert.Equal(left.Count() + right.Count(), player.Music!.Notes.Count);
+        Assert.Empty(await host.Store.GetPiecesAsync());
+    }
+
+    [Fact]
+    public async Task FinishingFromBarTwoKeepsThePlayedArpeggioButDoesNotEstablishATempo()
+    {
+        await using var host = new ComponentHost();
+        var choice = new TechniqueChoice(new Key(-1, true), ScaleKind.Arpeggio, 3, HandUse.Left, 1);
+        await host.Store.SaveTrackAsync("technique-choice:arpeggios", choice);
+        var nav = host.Context.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("drills/arpeggios");
+        var view = host.Context.Render<TechniquePractice>();
+        view.WaitForAssertion(() => Assert.NotNull(view.FindComponent<PlayAlong>().Instance.Music));
+        var piece = view.FindComponent<Piece>().Instance;
+        var player = view.FindComponent<PlayAlong>().Instance;
+        var sheet = view.FindComponent<Sheet>().Instance.Mei;
+        await view.InvokeAsync(() => piece.Chose(2));
+        view.WaitForAssertion(() => Assert.Equal(2, player.Music!.Notes[0].Bar));
+        var notes = player.Music!.Notes.Count;
+        var wait = new WaitResult(notes, notes, notes, 0, 8) { StepNs = [.. Enumerable.Range(1, notes).Select(i => i * 400_000_000L)] };
+        await view.InvokeAsync(() => player.OnStarting.InvokeAsync());
+        await view.InvokeAsync(() => player.OnFinished.InvokeAsync(new(PlayMode.WaitForMe, null, wait, [], false, 3)));
+        var saved = Assert.Single(await host.Store.GetPieceRunsAsync("drill-arpeggios")).Run;
+        Assert.Equal(2, saved.From);
+        Assert.False(saved.InTime);
+        Assert.Equal(sheet, await host.Store.GetRunScoreAsync(saved.ScoreRevision!));
+        Assert.Null(await host.Store.GetTrackAsync<TechniqueState>($"technique:arpeggios:{choice.Item("arpeggios").Id}:Left"));
+        await host.Store.SaveTrackAsync("technique-choice:arpeggios", choice with { Key = new Key(2), Octaves = 1 });
+        view.Dispose();
+        nav.NavigateTo($"history?run={saved.Id}");
+        var history = host.Context.Render<PracticeHistory>();
+        history.WaitForElement("[data-action=review-details]").Click();
+        history.WaitForAssertion(() => Assert.Equal(sheet, history.FindComponent<Sheet>().Instance.Mei));
     }
 
     [Fact]

@@ -260,12 +260,13 @@ public static class DrillScorer
 
     public sealed record FigureAnswer(bool Right, bool WrongFirstNote, int WrongIntervals, double ResponseMs, IReadOnlyList<bool> Steps);
 
-    public static NoteAnswer? Note(int midi, IReadOnlyList<PlayedNote> played, long shownNs)
+    public static NoteAnswer? Note(int midi, IReadOnlyList<PlayedNote> played, long shownNs, bool anyOctave = false)
     {
         var first = played.Where(p => p.OnNs >= shownNs).OrderBy(p => p.OnNs).FirstOrDefault();
         if (first.OnNs == 0 && first.Midi == 0) return null;
 
         var apart = Math.Abs(first.Midi - midi);
+        if (anyOctave) apart = Math.Min(apart % 12, 12 - apart % 12);
         return new NoteAnswer(apart == 0, (first.OnNs - shownNs) / 1e6, first.Midi, apart != 0 && apart % 12 == 0, apart is 1 or 2);
     }
 

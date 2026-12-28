@@ -1,0 +1,281 @@
+@using Prima.Core.Generation
+@using Prima.Core.Scoring
+@using System.Text.Json
+@inject PrimaStore Store
+@inject PrimaSettings Settings
+
+@if (mei is not null)
+{
+    RenderFragment card = @<ChoiceCard Key="Signature" Open="changing" OnChange="Toggle" Disabled="playing">
+        <span class="choice-fact">@Target</span>
+        @if (Drill.Key is "intervals" or "geography") { <span class="choice-fact">@DrillMusicChoice.DirectionName(options.Direction)</span> }
+    </ChoiceCard>;
+    RenderFragment choices = @<ChangePanel Class="drill-choices" OnDone="Toggle">
+        @practice?.RepeatChoices
+        @if (!Session.IsRoutine)
+        {
+            <ExerciseModes Current="@PassageOption" OnSelect="_ => OnQuestions.InvokeAsync()" />
+        }
+        @if (Drill.Key == "intervals")
+        {
+            <div class="control-row" data-variation="interval">
+                <span class="control-label">Interval</span>
+                <div class="choice-set">
+                    @foreach (var size in new[] { 2, 3, 4, 5, 6, 7, 8, 0 })
+                    {
+                        <button type="button" class="mu-toggle choice-icon" data-interval="@size" aria-pressed="@On(options.Interval == size)"
+                                @onclick="() => Change(options with { Interval = size, Range = size > options.Range ? 15 : options.Range })">
+                            <span class="mu-led"></span>
+                            @if (size != 0) { <MusicIcon Kind="interval" Steps="@(size - 1)" /> }
+                            <span class="choice-word">@DrillMusicChoice.Target(Drill.Key, options.Step, size)</span>
+                        </button>
+                    }
+                </div>
+            </div>
+            @Row("Pattern", "pattern", [("pairs", "Pairs", options with { Connected = false }), ("line", "Connected", options with { Connected = true })])
+        }
+        else
+        {
+            <div class="control-row">
+                <span class="control-label">@(Drill.Key switch { "ledger" => "Ledger lines", "chords" => "Chords", "geography" => "Distance", _ => "Range" })</span>
+                <div class="choice-set">
+                    @foreach (var step in Enumerable.Range(1, Drill.Top))
+                    {
+                        <button type="button" class="mu-toggle" data-step="@step" aria-pressed="@On(step == options.Step)"
+                                @onclick="() => Change(options with { Step = step, Jump = step == options.Step ? options.Jump : 0 })">
+                            <span class="mu-led"></span>@DrillMusicChoice.Target(Drill.Key, step, options.Interval)
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+        @if (Drill.Key == "geography")
+        {
+            var near = options.Step * 2;
+            @Row("Practise", "jump", [
+                ("both", "Both sizes", options with { Jump = 0 }),
+                ("near", DrillMusicChoice.Target("intervals", options.Step, near), options with { Jump = near }),
+                ("far", DrillMusicChoice.Target("intervals", options.Step, near + 1), options with { Jump = near + 1 })])
+        }
+        @if (Drill.Key is "intervals" or "geography" or "ledger")
+        {
+            <div class="control-row">
+                <span class="control-label">Direction</span>
+                <div class="choice-set">
+                    @foreach (var direction in new[] { "up", "down", "alternating", "mixed" })
+                    {
+                        <button type="button" class="mu-toggle" data-direction="@direction" aria-pressed="@On(options.Direction == direction)" @onclick="() => Change(options with { Direction = direction })">
+                            <span class="mu-led"></span>@DrillMusicChoice.DirectionName(direction)
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+        @if (Drill.Key == "intervals")
+        {
+            <div class="control-row">
+                <span class="control-label">Range</span>
+                <div class="choice-set">
+                    @foreach (var range in new[] { 5, 8, 15 })
+                    {
+                        <button type="button" class="mu-toggle" data-range="@range" aria-pressed="@On(options.Range == range)" disabled="@(range < options.Interval)"
+                                @onclick="() => Change(options with { Range = range })">
+                            <span class="mu-led"></span>@(range == 5 ? "Five notes" : range == 8 ? "One octave" : "Two octaves")
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+        <div class="control-row change-key-row">
+            <span class="control-label">Key</span>
+            <KeyPiano Keys="Technique.Order" Value="Signature" ValueChanged="ChooseKey" Disabled="playing" />
+            <span class="key-piano-name">@Signature.Name</span>
+        </div>
+        @if (Drill.Key != "chords")
+        {
+            @Row("Rhythm", "rhythm", [("quarter", "Quarter notes", options with { Eighths = false }), ("eighth", "Eighth notes", options with { Eighths = true })])
+        }
+        <div class="control-row">
+            <span class="control-label">Bars</span>
+            <div class="choice-set">
+                @foreach (var bars in new[] { 2, 4, 8, 16 })
+                {
+                    <button type="button" class="mu-toggle choice-pad" data-bars="@bars" aria-pressed="@On(options.Bars == bars)" @onclick="() => Change(options with { Bars = bars })"><span class="mu-led"></span>@bars</button>
+                }
+            </div>
+        </div>
+    </ChangePanel>;
+    RenderFragment way = @<text>
+        @if (Drill.Key != "intervals" && Session.Option?.DrillMode is null)
+        {
+            <button class="mu-btn" type="button" data-action="questions" data-piano="off" disabled="@playing" @onclick="OnQuestions">
+                @(Drill.Key switch { "keys" => "Find the tonic", "chords" => "Single chords", _ => "Single notes" })
+            </button>
+        }
+        <button class="mu-btn" type="button" data-action="new-music" data-piano="off" disabled="@playing" @onclick="NewMusic">New music</button>
+        <RoutineBar Session="Session" BeforeLeaving="StopRun" />
+    </text>;
+    RenderFragment help = @<ExerciseAdvice Id="@Drill.Key" />;
+    RenderFragment cue = @<text>@(feedback ?? Cue)</text>;
+    <div class="exercise exercise-played">
+        <Piece @ref="practice" Id="@($"drill-{Drill.Key}")" GeneratedTitle="@ExerciseCatalogue.Name(PassageOption)" HostMusic="@mei" HostKicker="@Target"
+               RepeatSession="Session" RepeatId="@Drill.Key" RepeatKey="ChooseKey"
+               OpensInPractice="true" Sessions="false" InRoutine="Session.IsRoutine" SaveGenerated="SaveRun"
+               Over="@(changing ? choices : null)" Note="cue" FootWhat="card" FootOn="way" AboutHost="help"
+               BackName="Exercises" BackRoute="@(From == "today" ? "" : "exercises?type=drills")"
+               HostKey="@(new HostKeys(Technique.Order, Signature, new Key(0), k => k.Name, ChooseKey))"
+               AskHands="options.Hands" HandsChanged="ChooseHands" AskTempo="tempo" TempoSet="SetTempo"
+               Ask="@(Session.Item is not { } recipe ? null : recipe.Mode == "wait" ? PlayMode.WaitForMe : PlayMode.InTime)"
+               PlayingChanged="Running" OnRunStarting="Session.Start" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public DrillInfo Drill { get; set; } = default!;
+    [Parameter, EditorRequired] public RoutineSession Session { get; set; } = default!;
+    [Parameter] public EventCallback OnQuestions { get; set; }
+    [Parameter] public int Step { get; set; }
+    [Parameter] public string? From { get; set; }
+    [Parameter] public Key? PhraseKey { get; set; }
+
+    private string PassageOption => Drill.Key switch { "chords" => "chord-changes", "keys" => "key-phrase", _ => Drill.Key };
+    private DrillPassageOptions options = new();
+    private Key Signature => new(options.Fifths, options.Minor);
+    private double tempo;
+    private ulong seed;
+    private bool playing, changing;
+    private string? mei, feedback;
+    private string rightStart = "", leftStart = "";
+    private string Start => options.Hands switch { HandUse.Left => leftStart, HandUse.Right => rightStart, _ => $"{leftStart} and {rightStart}" };
+    private Piece? practice;
+    private string Track => DrillMusicChoice.Track(Drill.Key);
+    private string Target => DrillMusicChoice.Target(Drill.Key, options);
+    private static string On(bool active) => active ? "true" : "false";
+
+    private string Cue => Drill.Key switch
+    {
+        "intervals" when options.Connected => $"Start on {Start}. Read one move ahead. Keep the beat through each change of direction or rest.",
+        "intervals" when options.Interval == 0 => $"Start on {Start}. Name the distance and direction before you play the second note of each pair.",
+        "intervals" when options.Interval >= 6 => $"Start on {Start}. Release the first key and move to the second. Use the rest to prepare the next pair.",
+        "intervals" => $"Start on {Start}. Count the first note as one and move {options.Interval - 1} {(options.Interval == 2 ? "scale step" : "scale steps")}. Reset during the rest.",
+        "ledger" => "Read from the outer line of the staff. Aim for the last note of each bar without slowing down.",
+        "geography" => "Release the home note and move during the rest. Listen for a steady landing and return.",
+        "chords" when options.Step == 4 && options.Hands == HandUse.Together => "Play two notes per hand on beats one and three. Listen for a single attack from all four notes.",
+        "keys" => $"Start and finish on the tonic of {Signature.Name}. Keep the key signature in mind as you change direction.",
+        _ => "Change chords on beats one and three. Prepare the next shape early so its notes sound together.",
+    };
+
+    private RenderFragment Row(string label, string name, (string Id, string Label, DrillPassageOptions Value)[] choices) => @<div class="control-row" data-variation="@name">
+        <span class="control-label">@label</span>
+        <div class="choice-set">
+            @foreach (var choice in choices)
+            {
+                <button type="button" class="mu-toggle" data-value="@choice.Id" aria-pressed="@On(choice.Value == options)" @onclick="() => Change(choice.Value)">
+                    <span class="mu-led"></span>@choice.Label
+                </button>
+            }
+        </div>
+    </div>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var saved = Session.Fixed ? null : await Store.GetTrackAsync<DrillMusicChoice>(Track);
+        options = saved?.Options ?? DrillMusicChoice.Initial(Step, Settings.Clefs, Session.Item);
+        if (PhraseKey is { } key) options = options with { Fifths = key.Fifths, Minor = key.Minor };
+        tempo = Session.Item?.Tempo ?? saved?.Tempo ?? 60;
+        seed = saved?.Seed ?? (ulong)Random.Shared.NextInt64();
+        await Change(options);
+    }
+
+    private void Toggle() => changing = !changing;
+    private void Running(bool active)
+    {
+        playing = active;
+        if (active) (changing, feedback) = (false, null);
+    }
+
+    private Task ChooseKey(Key key) => Change(options with { Fifths = key.Fifths, Minor = key.Minor });
+
+    private Task ChooseHands(HandUse hands)
+    {
+        if (options.Hands == hands) return Task.CompletedTask;
+        if (Drill.Key == "chords" && options.Step == 4) return Change(options with { Hands = hands });
+        options = options with { Hands = hands };
+        feedback = null;
+        return SaveChoice();
+    }
+
+    private Task SaveChoice() => Session.Fixed ? Task.CompletedTask : Store.SaveTrackAsync(Track, new DrillMusicChoice(options, seed, tempo));
+
+    private async Task SetTempo(double value)
+    {
+        tempo = value;
+        await SaveChoice();
+    }
+
+    private Task NewMusic() => Change(options, fresh: true);
+
+    private async Task Change(DrillPassageOptions chosen, bool fresh = false)
+    {
+        if (playing) return;
+        options = chosen;
+        feedback = null;
+        var previousSeed = seed;
+        for (var i = 0; i < 24; i++)
+        {
+            var nextSeed = fresh ? (ulong)Random.Shared.NextInt64() : seed;
+            var score = DrillPassages.Generate(Drill.Key, options, nextSeed, bothStaves: true);
+            var written = MeiWriter.Write(score, 60);
+            if (fresh && written == mei) continue;
+            (mei, seed) = (written, nextSeed);
+            if (Drill.Key == "intervals")
+            {
+                rightStart = score.Bars[0].Voices[0].Events.OfType<Notes>().First().Tones[0].Pitch.ToString();
+                leftStart = score.Bars[0].Voices[1].Events.OfType<Notes>().First().Tones[0].Pitch.ToString();
+            }
+            break;
+        }
+        if (fresh && seed == previousSeed) feedback = "This selection repeats the same pattern. Change the direction, key or range to vary it.";
+        await SaveChoice();
+    }
+
+    private Task StopRun() => practice?.StopAndSaveAsync() ?? Task.CompletedTask;
+
+    private async Task<long> SaveRun(PlayOutcome how, AttemptRecord attempt)
+    {
+        var (right, notes, _) = KeptRun.Figures(how);
+        var share = how.InTime?.InTimeAccuracy ?? (notes == 0 ? 0 : right / (double)notes);
+        var forgot = 0;
+        if (Settings.AfterRun == "summary" && Drill.Key == "intervals" && !options.Connected && how.InTime is { } timed && !how.Stopped)
+        {
+            var pairs = timed.Notes.GroupBy(n => n.Staff).SelectMany(hand => hand.Chunk(2)).Where(pair => pair.Length == 2).ToList();
+            var landings = pairs.Where(pair => pair[0].Outcome == Outcome.Right).Select(pair => pair[1]).ToList();
+            var accurate = landings.Count(n => n.Outcome == Outcome.Right);
+            var late = landings.Count(n => n.Outcome == Outcome.Right && n.Band == Band.Off && n.ErrorMs > 0);
+            if (landings.Count > 0)
+                feedback = $"You started {landings.Count} of {pairs.Count} pairs correctly and landed {accurate} of those on the right key." +
+                    (late > 0 ? $" {late} came late. Try moving as you release the first note." : "");
+        }
+        if (Drill.Key == "keys" && how.InTime is { } result && practice?.MusicNow is { } music)
+        {
+            var expected = music.Score.Expected();
+            var affected = expected.Where(n => Signature.Spell(n.Midi).Alter != 0).Select(n => n.Id).ToHashSet();
+            forgot = DrillScorer.ForgotTheKey(result, affected, Signature, expected);
+            if (forgot > 0 && Settings.AfterRun == "summary") feedback = $"You missed the key signature on {forgot} {(forgot == 1 ? "note" : "notes")}. Find those letters before playing again.";
+        }
+        var complete = practice?.FromFirstBar == true && !how.Stopped && how.Loop is null && how.TimesThrough > 0;
+        var recorded = attempt with
+        {
+            Kind = Drill.Key, Level = options.Step, Seed = (long)seed, Settings = JsonSerializer.Serialize(options),
+            Measures = KeptRun.WithMetrics(attempt.Measures, new { share, performedStep = options.Step, forgotTheKey = forgot, complete }),
+            Clean = complete && attempt.Clean,
+        };
+        var id = Session.IsRoutine ? await Session.RecordAsync(recorded, how.TimesThrough) : await Store.AddAttemptAsync(recorded);
+        if (complete && !Session.Fixed)
+        {
+            var track = await Store.GetTrackAsync<DrillTrack>($"drill:{Drill.Key}") ?? DrillTrack.Start;
+            await Store.SaveTrackAsync($"drill:{Drill.Key}", track with { LastResult = share, LastDay = Session.Day });
+        }
+        return id;
+    }
+}

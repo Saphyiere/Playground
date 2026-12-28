@@ -47,7 +47,8 @@ public class HanonCourseTests
         var book = new HanonPlace(39, 0, true);
         await host.Store.SaveTrackAsync("hanon:book", book);
         var view = host.Context.Render<HanonCourse>(p => p.Add(c => c.Mode, "keys"));
-        view.WaitForElement("#hanon-study").Change("6");
+        view.WaitForElement("#hanon-study").Click();
+        view.WaitForElement("[role=menuitemradio][data-value='6']").Click();
         view.WaitForAssertion(() => Assert.Equal("hanon-06", view.FindComponent<ExercisePractice>().Instance.Id));
         view.WaitForElement("[data-action='hanon-next']").Click();
         var next = Hanon.Keys(6)[1];
@@ -68,7 +69,8 @@ public class HanonCourseTests
         var view = host.Context.Render<HanonCourse>(p => p.Add(c => c.Mode, "book"));
         view.WaitForAssertion(() => Assert.Equal(20, view.FindComponent<PlayAlong>().Instance.Music!.Score.Bars.Count));
         Assert.Equal(new Key(0, true), view.FindComponent<PlayAlong>().Instance.Music!.Score.Key);
-        view.Find("#hanon-study").Change("60");
+        view.Find("#hanon-study").Click();
+        view.WaitForElement("[role=menuitemradio][data-value='60']").Click();
         view.WaitForAssertion(() => Assert.Equal("hanon-60", view.FindComponent<ExercisePractice>().Instance.Id));
         view.WaitForElement("[data-action='hanon-next']").Click();
         view.WaitForAssertion(() => Assert.Empty(view.FindComponents<PlayAlong>()));

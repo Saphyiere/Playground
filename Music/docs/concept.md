@@ -205,11 +205,9 @@ drill's target and its runs; Sight-read's level) and on its right the way on (th
 clocks and Finish practice, a routine's time, Skip and Next, Another set, the next passage). Sight-read, a Library piece and
 its PDF, an exercise, Hanon, a routine's exercise, Scales, Arpeggios and Finger independence all play this way: it's the one
 engine and the one screen for music played to a tempo, so what it can do (the modes, the click, full screen, Listen, Loop)
-is the same wherever it is, and a screen only says which of its keys it has. The reading drills, Rhythm, Listen and play back
-and Endless notes run their own sets on the same screen: their music, how the last answer or try went under it, their bar at
-the foot (their figures, More where they have the click's settings, then what to play now, Loop and Start at the end), and
-the foot under it (a reading drill's step on its card with Change, a routine's keys, Endless notes' Start); their music is
-printed at the size every sheet has. **Full screen**
+is the same wherever it is, and a screen only says which of its keys it has. Generated passages and music saved from Claude
+use the same piece player. Single-note and single-chord questions keep their own response clock. Rhythm hides the moving
+cursor, and ear training hides the phrase for the first attempt. **Full screen**
 leaves the music, the review and the bar alone: the rail, the head and the foot go, and the tablet's own bars; its key, on the
 bar while the head is gone, or leaving the screen, brings them back. A piece's Practice goes full screen by itself.
 
@@ -775,22 +773,18 @@ stay, as runs of their exercises); with **Add exercises** under the tracks, to t
 One of Claude's is kept as it was accepted, with its summary over the tracks; **Make an editable copy** saves it as one of yours to
 change, and its suggested adjustments, from your results, are looked over and make a routine of their own, as before.
 
-A standalone exercise added from the catalogue to a personal routine uses your last settings. Guided activities, including
-those in personal copies, use the lesson's own settings. Review the objective and prerequisites, then start anywhere. Listen
-to the model, repeat a passage, simplify, skip or continue. Finish returns to the overview. The original **My routine**
-list remains a personal routine.
+**Routines → Built-in** offers daily practice, warm-ups, technique, Hanon and RCM collections. The standard routines use the
+same exercises, names and controls as **Exercises**, with your last settings. Start anywhere. Skip and Next move on to the
+next unfinished exercise. After the last exercise you return to the routine. **Hanon routines** offers **Hanon Focus**,
+**Through the Keys** and **Complete Hanon**. Complete Hanon remembers your place in the book.
 
-**Routines → Built-in** has seven daily practice budgets from eight to forty minutes, preparation, reading and technique
-lessons, Hanon, classical studies and contemporary music. A lesson can include new reading, a phrase to echo, an exercise
-variation, a passage from the Library, a self-check or a rest. The saved activity keeps its music and settings. A stopped
-run keeps the notes actually played and stays out of completed-performance comparisons. You decide whether you can apply
-the skill in music. The separate Complete Hanon bookmark remembers your place in the book.
+**Make an editable copy** keeps your changes separate from future updates. The original **My routine** list, edited older
+routines and personal copies stay in **Yours**. Untouched defaults move to the corresponding built-in with their stars and
+Today selection. Removed defaults stay removed. Earlier versions retain their practice history. When Claude uses a piece to
+make new music, accepting the routine also makes those scores available under **Exercises → From Claude**. Playing them
+there records the attempt separately from the routine.
 
-**Make an editable copy** keeps your changes separate from future lesson updates. On upgrade, edited older routines stay
-in Yours. Untouched defaults move to the corresponding built-in, with stars and Today selection carried over. Removed defaults
-stay removed. A session already underway keeps its edition.
-
-**RCM technique** creates a personal routine for Preparatory A or B or Levels 1–4. Each activity advances through its keys
+**RCM technique** opens a built-in routine for Preparatory A or B or Levels 1–4. Each activity advances through its keys
 and hands after a full practice pass. You can repeat the previous pattern or choose a different one. The written rhythmic
 grouping, learning tempo and target tempo are separate. The selections include the preparatory endings, contrary motion,
 formula patterns from Level 2 and two-octave triads from Level 3. These are technical preparation for the 2022 syllabus.
@@ -1133,40 +1127,35 @@ success.
 
 | Drill | You see and do | It measures | It gets harder by |
 | --- | --- | --- | --- |
-| Notes | A note, or a short group, on the staff; play the key | Right or wrong, and the time from seeing to playing, per note | Landmarks first (middle C, treble G, bass F, the outer Cs), then their neighbours, then both clefs and a wider range |
+| Notes | Read a single note on the staff and play the key | Right or wrong, and the time from seeing to playing, per note | Landmarks first (middle C, treble G, bass F, the outer Cs), then their neighbours, then both clefs and a wider range |
 | Endless notes | One note after another until you stop: a right answer moves straight on, a wrong one shows what you played on the staff; treble, bass or both, the staff or out to two ledger lines, and sharps and flats if you like | The time of each answer; the median of your last ten right answers, the best of those in the run, and your best ten from earlier runs to beat | By you: faster. A missed note comes back three to five notes later. It's practice on its own, outside the Notes drill's spaced review |
-| Ledger lines | A run of four or more notes stepping from the staff out past it, above or below, in the clefs Settings has you read: from a named note on the staff out, or from the far note, unnamed, back in; or one note out there, read by counting its lines. Play them | Each note right or wrong, and the time to play | Out to one ledger line, then two, then three, where half the runs go by thirds, line to line |
-| Intervals and shapes | A two- to five-note figure, first note given; play it | Each step right or wrong; a wrong interval apart from a wrong start | Steps, 3rds, 4ths and 5ths, 6ths to octaves; then mixed directions and moved shapes |
-| Chords | A stack of notes; play it at once | The notes against the target, how together they land, missing and extra notes | Two-note chords, triads and inversions, then four parts across the hands |
-| Key signatures | A signature, then a phrase using its sharps or flats | The tonic, and every note played without its sharp or flat: the plain letter (F for F♯ in G major; G for F♯ is a slip, not the key forgotten) | C and A minor, then one to five sharps and flats |
-| Rhythm | One to six bars of rhythm; tap a bar of beat, then the rhythm on any key. No line moves across the music while you tap: keeping the pulse is the point. Afterwards each note shows where its tap landed against the click, green on the beat, amber more than 10% of a beat off with an arrow, a ring wherever the tap was 5% or more off, outlined grey if missed; and each bar is summed up: one that ran early or late as a whole and by how much, the notes in it well off, where you came back on the beat | Early or late lean, steadiness, drift without the click, missed and extra taps | Quarters, eighths, dotted notes, sixteenths, syncopation, triplets; the click fades to a count-in, then silence |
-| Keyboard geography | A note or interval; play it without looking down | Wrong notes one or two keys away, and time to play | Within a hand position (C to G from middle C), then just out of it, then leaps of a sixth to a ninth either way, then anywhere an octave either side |
-| Listen and play back | Hear a short phrase on the piano, play it back, then see it written | Pitch and rhythm against the phrase | Five notes of a scale, then six to eight, then more keys; last, improvise an answer phrase (not scored) |
-| Scales | A named scale with its fingering, octaves and tempo; play it in sixteenths to the click | Evenness of the gaps between notes, a slip at each thumb crossing and octave, evenness of touch, legato overlap, and the hands' sync | The exams' order of keys and octaves; the tempo rises in small steps from a comfortable speed |
+| Ledger lines | Play a line to a ledger line or identify a single note | Note accuracy and timing, or response speed | One to three ledger lines above or below the staff |
+| Intervals and shapes | Play pairs with rests or a connected line | Starting notes, landings, first tries or timing | Seconds through octaves or random distances, selected direction, range and rhythm |
+| Chords | Identify a chord or change shapes on beats one and three | Missing or extra keys and how together they sound | Two-note chords, triads, inversions and four parts |
+| Key signatures | Find the tonic or play a phrase in the key | Tonic recognition and the sharps or flats missed in a timed phrase | More signatures and a wider melodic range |
+| Rhythm | Tap the pulse in bar one, then the written rhythm on any key | Initial pulse and subsequent rhythm, missed and extra taps, drift | The same score across three tries with a fading click |
+| Keyboard geography | Find one key, or leave a home note, land on another and return | Recognition speed or accuracy on the beat | Seconds and thirds through octaves and ninths |
+| Listen and play back | Hear a short phrase, copy it, then see it written | Notes and timing on the copy. A free reply stays ungraded | Wider melodies and more keys |
+| Scales | Play a scale with the printed fingering and subdivision | Timing, evenness, thumb crossings, touch, legato and hand coordination | Keys, minor forms, octaves and tempo |
 | Arpeggios | As Scales | As Scales, with a close look at the crossings | A fifth's range, then one octave hands separate, two, hands together, inversions |
-| Finger independence | Five-finger patterns, trills (3–4, 4–5), held notes; patterns from your pieces where possible | Each finger's timing and touch, trill rate and steadiness, whether held keys stay down | Slow and even, then faster, then the weak pairs, then both hands |
+| Finger independence | Play the five-note pattern or alternate a finger pair | Timing, touch and evenness | Compare finger pairs, then try both hands |
 
-The drills read from a staff (Notes, Ledger lines, Intervals and shapes, Chords, Key signatures, Keyboard geography) mark each
-answer on it as soon as it's played, as Sight-read's summary does: green right; wrong, the note grey and the key you played
-beside it as a red head, each named above (a single note's name as Settings says); outlined grey missed; and a chord's extra
-keys as red heads beside it, named. The next item takes the marks off; one asking for the same note as the item before
-(Keyboard geography's first step has only five keys) shows it unmarked, listened for as any other. The words under the staff
-name the same notes: "Off: note 2, E5 for F5", "The shape was right, from the wrong first note: …", and for a chord "Not quite:
-F4 for E4" when as many keys were wrong as notes missing, or "G4 missing; A4, B4 extra". A chord's keys go down together,
-within 150 ms; when the first are right and the rest still to come, it's listened to until all of it is down, a key not in it
-comes, or nothing more for 0.6 s, and the words say "Not quite: played a key at a time. A chord's keys go down together.", the
-notes played late amber. A set's summary lists the single notes
-and chords you missed. The drills with steps show the step on a card over the bar, as an exercise shows its key, and its
-**Change** has every step on a numbered pad, any of them one tap (the bar keeps the item, what's right and Loop): a new set starts at the step chosen, and from there over 90% in two sets in a row steps up and under 80% steps back. Key signatures shows a
-signature alone and asks for its tonic; the signature with no sharps or flats is a bare staff, so its prompt says so ("Play
-the tonic of this key: major (no sharps or flats)"), where a bare staff with nothing said looked like music that hadn't
-drawn.
+In **Intervals and shapes**, use **Change** to choose the distance and direction. A third is two scale steps.
+In C major, C to E and D to F are both thirds. **Pairs** leaves a rest to prepare each new starting note.
+**Connected** keeps the chosen distance between adjacent notes. A rest separates groups when the next jump would
+leave the selected range. The hand controls let you isolate either part or play both.
 
-**Loop** is on every drill's bar, kept for each drill. On the drills read from a staff it runs the sets together: a set
-is kept as it ends (its attempt, the ladder's step) and the next begins at once, with how the last set went in the bar, and no
-stop at a summary; turned off, the set being played ends at its summary as before. Rhythm starts its next try by itself a
-few seconds after each one's result, set after set; Listen and play back goes from hearing a phrase straight to playing it
-back, and on to the next phrase a few seconds after showing it. Endless notes has no end to begin with.
+**Play** repeats the same music. **New music** changes the example and starts from the beginning. Each attempt
+keeps the exact notation and marks for Practice history. A generated passage creates no new Library listing.
+
+Use **Single notes**, **Single chords** or **Find the tonic** for recognition. **Play a line**, **Play changes**,
+**Play a phrase** and **Play jumps** switch to the corresponding music. A single chord has a 150 ms onset window.
+When the correct keys arrive separately, the drill listens for the rest until a wrong key or a gap of 0.6 seconds.
+For recognition questions **Loop** continues from one set to the next. In a passage you can loop the selected bars.
+
+In **Rhythm**, the click starts at your current stage and fades toward silence. **New rhythm** replaces the example.
+In **Listen and play back**, choose **Practice phrase** to revisit the revealed music, then return to ear training.
+Playing the visible score leaves the ear-training level alone.
 
 Notes come back on a spacing schedule: a note answered right but slowly counts as not yet learned, and comes back sooner than a
 fast one. Confusable notes are mixed. After each technique run the music is marked as Sight-read's summary is: green right;
@@ -1207,30 +1196,23 @@ tempo moves, and it's kept as a run of the drill. It's remembered for each drill
 
 ## Exercises
 
-Where a drill measures a few things closely, the exercises are a catalogue to work through, and the drills are a type of it:
-83 entries, the twelve drills and 71 exercises in 15 sections, from the owner's own list of technique work for an adult
-beginner, from the research in `exercises.md`, and from a lesson the owner likes, a concert pianist's ten daily exercises
-(`exercises/the_ten_daily_exercises.md`). The words are Prima's; the patterns are the common stock of piano teaching, and
-Prima writes each one's notes itself, in the key and for the hands you choose.
+The player browses 31 exercises in **All exercises**. Each one has a musical objective. **Change** selects the
+pattern inside an exercise. The 60 numbered Hanon studies have a separate list, and No. 1 also offers the short
+practice pattern. Optional preparation and practice techniques live under Reference or in the relevant exercise’s About panel.
 
-| Type | What's in it |
+| Area | Exercises |
 | --- | --- |
-| Drills | Every drill (see [Drills](#drills)): the nine reading drills, and Scales, Arpeggios and Finger independence, which are in their own sections too |
-| Sitting and hand shape | Bench height and distance, sitting balanced, the hand's own shape, shoulders down, a tension check, filming yourself from the side |
-| Warm-ups away from the keys | Arm swings and shoulder rolls, wrist circles and doorknob turns, shaking out, fan and close, finger taps on a table, gentle forearm stretches, an arm drop onto the knee |
-| Arm weight and rotation | Dropping onto one note, rocking between thumb and little finger, smaller turns between fingers a third apart, wrist circles on a held note, and holding one key while the forearm turns to play the next |
-| Five-finger patterns | The pattern in every key, major then minor, the hands in mirror, long–short, the pattern then its chord, Hanon's first pattern played quietly, and one finger holding while the other four play |
-| Scales | The Scales drill, a scale in contrary motion, the chromatic scale, and a scale that parts in the middle |
-| Broken chords and left-hand patterns | The Arpeggios drill, a chord passed between the hands, broken chords through the inversions, an Alberti bass, and an arpeggio counted in fours |
-| Chords and cadences | One shape up the scale, up through the inversions, four kinds of chord on one note, I–IV–I–V–I with the hands close, four chords round and round |
-| Jumps | An octave with less time to travel on each line, further each time (a third, a fifth, an octave, a tenth), a chord an octave away, the cadence with each chord from its own bottom note, bass note then chord |
-| Thumb under | The thumb passing under two, three, four or five fingers |
-| Trills | The Finger independence drill, slow trills on fingers 2 and 3, 1 and 2, 1 and 3, and trill bursts up the scale |
-| Double notes | Thirds, three up and back; double notes bounced from the wrist; a scale in octaves |
-| Hands doing different things | One hand holds while the other moves, two notes against one, smooth against detached, two against three |
-| Touch, loud and soft | Two-note slurs, in one place and up the scale, five fingers detached, one note soft to loud, growing and fading |
-| Pedal | The pedal by itself, and changed on each chord |
-| Ways to practice anything | Slow enough to be right, hands separately then together, small sections, fixing a mistake at once, the metronome ladder, mixing things up, sleeping on it, recording yourself, the hard bit first, when to stop |
+| Reading, pulse and ear | Note reading, Intervals, Chord reading, Key signatures, Rhythm, Listen and play back |
+| Travel and coordination | Keyboard geography, Passing a chord between hands, Hold one hand and move the other, Two against one, Two against three, Contrasting touches |
+| Scales and fingers | Five fingers, Scales, Thumb crossings, Arpeggios, Finger alternation, Trill endings, Holding one finger |
+| Harmony and accompaniment | Inversions, Chord quality, Cadences, Four-chord loop, Alberti bass, Waltz bass |
+| Touch and pedal | Two-note slurs, Dynamics, Pedal changes, Moving thirds, Repeated double notes, Octave scale |
+
+`ExerciseCatalogue` maps these choices to their sources in `Exercises.All`. Search and filters include the variations.
+The player can choose speed and register practice within Note reading. Keyboard geography starts with an actual jump.
+Inversions has both blocked and broken forms. Finger alternation includes the former measured trills. Its 1–2 option
+also opens the original slow thumb pattern. Separate IDs for stored pieces, drill levels, ink and old routine steps
+remain readable. A routine can request a variation by ID and play it even if a different one was selected independently.
 
 There are four kinds. One **played at the piano** (47 of them, and Hanon's sixty studies) is practised on **practice mode**,
 the piece's practice screen, with the exercise's own options in it (the owner, 3 December 2026: "for exercises, we have
@@ -1309,7 +1291,7 @@ intermediate and Advanced describe technique readiness independent of reading le
 grades. Choose a different starting level for each skill as needed. Setup and comfort notes are available separately.
 
 **Start here** opens the first stage. **Not tried yet** and **Played lately** use practice history. A card shows its shape,
-name, tags and when it was last done (Today,
+name and when it was last done (Today,
 a date, or Not tried). Its **+**, over the corner of its shape, puts it in one of your routines: a menu of them, each ticked
 while it's in it (a tap puts it in at the end, or takes it out), and **New routine…** to make one with it in; the + is lit
 while it's in one. Any exercise to play, any done away from the keys and the drills whose screens keep a routine's time can be

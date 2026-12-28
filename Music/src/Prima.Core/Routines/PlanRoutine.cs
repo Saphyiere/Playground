@@ -11,8 +11,8 @@ public sealed class PlanRoutine : AssistTask<RoutinePlanningInput, RoutineDraft>
     }
 
     public override string Name => "prima.plan-routine";
-    // 2: titles, purposes and summary in American spelling.
-    public override int Version => 2;
+    // 3: the catalogue offers named variations and distinguishes reading questions from timed passages.
+    public override int Version => 3;
     public override int MaxTokens => 8_000;
     public override EffortLevel Effort => EffortLevel.Medium;
 
@@ -33,9 +33,10 @@ public sealed class PlanRoutine : AssistTask<RoutinePlanningInput, RoutineDraft>
         Never infer experience from account age. Source difficulty is a candidate challenge, not proof the user struggles there.
 
         Catalogue items: kind exercise or drill; targetId exactly matches a supplied catalogue entry. Choose its supported
-        hands, fifths, minor, step and modes. Finger independence is major only. Non-technique reading drills have hands together
-        and wait mode because they use their existing mixed-hand question sets; don't present them as a hand-specific or
-        metronome-paced exercise. Rhythm uses time mode; technique exercises support wait or time. Tempo 20 to 160.
+        hands, fifths, minor, step and modes. Use the supplied variation ID for the actual task. Prefer distinct musical goals.
+        For the independence drill choose step 1 for the measured five-finger pattern, 2 for inner or 3 for outer alternation.
+        Reading questions use wait mode. Scored passages support either mode. Rhythm and listen and play back use time mode.
+        Keep tempo between 20 and 160 beats per minute.
         SourceEventIds must be empty and firstBar/lastBar null for catalogue items. Leave preparationBeats 2 and repetitions 3.
 
         Source events describe attacks grouped by simultaneous onset in one hand. Staff 1 is the confirmed right hand, staff 2

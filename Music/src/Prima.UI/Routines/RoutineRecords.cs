@@ -33,6 +33,10 @@ public sealed record RoutineDefinition(string Id, string Revision, DateTimeOffse
     public string? Prerequisite { get; init; }
     public bool Superseded { get; init; }
     [JsonIgnore] public bool BuiltIn => Provider == "prima";
+
+    // A saved score from an accepted request can be practiced on its own. Catalogue choices already have cards.
+    [JsonIgnore] public IEnumerable<PreparedRoutineItem> CustomExercises =>
+        Own || BuiltIn || Superseded ? [] : Items.Where(i => i.Guide is null && i.Mei.Length > 0 && i.Recipe.Kind is "generated" or "excerpt");
 }
 
 public sealed record RoutineItemProgress(string ItemId, RoutineItemState State = RoutineItemState.NotStarted,

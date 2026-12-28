@@ -34,11 +34,12 @@ public static class ExerciseShapes
     }
 
     // The music's opening bars, as notes in beats.
-    private static IReadOnlyList<ShapeNote> Opening(Score score)
+    public static IReadOnlyList<ShapeNote> Opening(Score score)
     {
         var expected = score.Expected();
         var beat = (double)score.Meter.BeatTicks;
-        IReadOnlyList<ShapeNote> Bars(int bars) => [.. expected.Where(n => n.Bar <= bars).Select(n => new ShapeNote(n.Midi, n.Tick / beat, n.Length / beat, n.Staff))];
+        var first = score.Bars[0].Number;
+        IReadOnlyList<ShapeNote> Bars(int bars) => [.. expected.Where(n => n.Bar < first + bars).Select(n => new ShapeNote(n.Midi, n.Tick / beat, n.Length / beat, n.Staff))];
         var two = Bars(2);
         return two.Count >= 6 ? two : Bars(4);
     }

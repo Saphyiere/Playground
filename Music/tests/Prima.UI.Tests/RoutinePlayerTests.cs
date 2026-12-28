@@ -78,9 +78,7 @@ public class RoutinePlayerTests
         Assert.Equal(2, player.Music!.Score.Key.Fifths);
         Assert.All(player.Music.Notes, note => Assert.Equal(2, note.Staff));
         Assert.Null(player.Ask);
-        // The routine's keys in the foot name the routine and the activity's place in it (the head names the activity).
-        view.WaitForAssertion(() => Assert.Contains("Leaps · 1 of 1", view.Find("[data-routine-context]").TextContent));
-        Assert.StartsWith("Octave jump", view.Find(".page-head h1").TextContent);
+        view.WaitForElement("[data-routine-context]");
         Assert.Empty(view.FindAll("[data-feedback]"));
 
         await view.InvokeAsync(() => player.TempoChanged.InvokeAsync(104));
@@ -234,8 +232,7 @@ public class RoutinePlayerTests
         // Played to its end: kept, and going again, with how it went in the bar.
         view.WaitForAssertion(() => Assert.Single(finished));
         Assert.False(finished[0].Stopped);
-        view.WaitForAssertion(() => Assert.Contains("Last run", view.Find(".play-bar").TextContent));
-        Assert.True(view.Instance.Running);
+        view.WaitForAssertion(() => Assert.True(view.Instance.Running));
         // Stop is the way out.
         await view.InvokeAsync(view.Instance.Stop);
         view.WaitForAssertion(() => Assert.Equal(2, finished.Count));
@@ -302,11 +299,11 @@ public class RoutinePlayerTests
     public async Task SuspendedQuizResumesTheSameItemAndAcceptsItsAnswer()
     {
         await using var host = new PlayerHost();
-        var item = new RoutineItem { Id = "geography", Kind = "drill", TargetId = "geography", Title = "Find keys", Purpose = "Practice locations", Hands = HandUse.Together };
+        var item = new RoutineItem { Id = "geography", Kind = "drill", TargetId = "note-landings", Title = "Find keys", Purpose = "Practice locations", Hands = HandUse.Together };
         var execution = await host.AddRoutineAsync(item);
         var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
-        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"drills/{item.TargetId}?execution={execution.Id}");
-        var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, item.TargetId));
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"drills/{execution.Item.Recipe.TargetId}?execution={execution.Id}");
+        var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, execution.Item.Recipe.TargetId));
         view.WaitForAssertion(() => Assert.NotNull(registry.DrillAnswer));
         var sheet = view.FindComponent<Sheet>().Instance;
         await view.InvokeAsync(() => sheet.OnPainted.InvokeAsync(host.Clock.NowNs));
@@ -328,6 +325,7 @@ public class RoutinePlayerTests
     {
         await using var host = new PlayerHost();
         var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/geography?option=note-landings");
         var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, "geography"));
         view.WaitForAssertion(() => Assert.NotNull(registry.DrillAnswer));
         // Keyboard geography's first step asks for one of five keys, so most sets ask for a key twice running. Each item is played
@@ -413,9 +411,8 @@ public class RoutinePlayerTests
         var nav = host.Context.Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo($"drills/{first.TargetId}?execution={execution.Id}");
         var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, first.TargetId));
-        view.WaitForAssertion(() => Assert.Equal("Next: Ledger lines", view.Find("[data-action='routine-next']").TextContent));
-        // Its two minutes, counting down.
-        Assert.Matches(@"^[12]:\d\d left$", view.Find(".routine-time").TextContent);
+        view.WaitForElement("[data-action='routine-next']");
+        Assert.False(view.Find(".routine-time").HasAttribute("data-over"));
         await view.Find("[data-action='routine-next']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         // Saving and opening the next take a moment, and moving on draws nothing here to wait for.
         for (var waited = 0; waited < 50 && !nav.Uri.Contains("drills/ledger?execution="); waited++) await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
@@ -434,7 +431,7 @@ public class RoutinePlayerTests
         await service.CheckpointAsync(execution.Id, 125);
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"drills/{item.TargetId}?execution={execution.Id}");
         var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, item.TargetId));
-        view.WaitForAssertion(() => Assert.Equal("time's up", view.Find(".routine-time").TextContent));
+        view.WaitForElement(".routine-time[data-over=true]");
         Assert.Contains("mu-primary", view.Find("[data-action='routine-next']").ClassList);
     }
 

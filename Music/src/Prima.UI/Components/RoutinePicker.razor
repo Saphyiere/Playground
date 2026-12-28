@@ -1,0 +1,70 @@
+@typeparam TValue
+
+<button type="button" class="mu-btn" id="@Id" data-action="@Id" data-piano="off" disabled="@Disabled"
+        aria-label="@($"{Label} · {Display(Value)}")" aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")"
+        style="@($"anchor-name: --{Id}")" @ref="trigger" @onclick="Toggle">
+    @Display(Value)
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+</button>
+@if (open)
+{
+    <div class="lb-away" @onclick="Close"></div>
+    <div class="lb-menu routine-choices @(x == 0 && y == 0 ? "middle" : "")" role="menu" aria-label="@Label" @onkeydown="Key"
+         style="@($"position-anchor: --{Id}; --at-x: {x.ToString("0", CultureInfo.InvariantCulture)}px; --at-y: {y.ToString("0", CultureInfo.InvariantCulture)}px")">
+        <p class="menu-title">@Label</p>
+        @for (var i = 0; i < choices.Length; i++)
+        {
+            var index = i;
+            var option = choices[index];
+            var selected = EqualityComparer<TValue>.Default.Equals(option, Value);
+            <button type="button" role="menuitemradio" data-value="@option" data-piano="off" aria-checked="@(selected ? "true" : "false")"
+                    @ref="buttons[index]" @onclick="() => Choose(option)"><span class="mu-led"></span>@Display(option)</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IEnumerable<TValue> Options { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TValue, string> Display { get; set; } = default!;
+    [Parameter] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private ElementReference trigger;
+    private TValue[] choices = [];
+    private ElementReference[] buttons = [];
+    private bool focusChoice;
+    private bool open;
+    private double x, y;
+
+    private void Toggle(MouseEventArgs args)
+    {
+        choices = Options.ToArray();
+        buttons = new ElementReference[choices.Length];
+        (x, y, open) = (args.ClientX, args.ClientY, !open);
+        focusChoice = open;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusChoice || !open || buttons.Length == 0) return;
+        focusChoice = false;
+        await buttons[Math.Max(0, Array.IndexOf(choices, Value))].FocusAsync();
+    }
+
+    private async Task Close()
+    {
+        open = false;
+        await trigger.FocusAsync(preventScroll: true);
+    }
+
+    private Task Key(KeyboardEventArgs args) => args.Key == "Escape" ? Close() : Task.CompletedTask;
+
+    private async Task Choose(TValue option)
+    {
+        await Close();
+        if (!Disabled) await ValueChanged.InvokeAsync(option);
+    }
+}

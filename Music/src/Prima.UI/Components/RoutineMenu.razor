@@ -7,12 +7,18 @@
    Claude's routines are kept as they were accepted, so they aren't among them. *@
 @if (Exercise is { } exercise)
 {
+    var options = ExerciseCatalogue.Options(selected).Where(o => OwnRoutines.CanHave(o.Entry)).ToList();
     <div class="lb-away" @onclick="Close"></div>
     <div class="lb-menu add-to @(X == 0 && Y == 0 ? "middle" : "")" role="menu" aria-label="@($"Which of your routines {exercise.Name} is in")" style="@($"--at-x: {X.ToString("0", CultureInfo.InvariantCulture)}px; --at-y: {Y.ToString("0", CultureInfo.InvariantCulture)}px")">
-        <p class="menu-title">Add “@exercise.Name” to</p>
+        <p class="menu-title">@ExerciseCatalogue.Name(selected)</p>
+        @if (options.Count > 1)
+        {
+            <RoutinePicker TValue="string" Id="routine-variation" Label="Variation" @bind-Value="selected" Disabled="@busy"
+                           Options="@(options.Select(o => o.Id))" Display="@(id => ExerciseCatalogue.Option(id)!.Name)" />
+        }
         @foreach (var routine in own)
         {
-            var there = OwnRoutines.Holds(routine, exercise);
+            var there = routine.Items.Any(item => OwnRoutines.Matches(item, selected));
             <button type="button" role="menuitemcheckbox" aria-checked="@(there ? "true" : "false")" disabled="@busy" @onclick="() => Put(routine, !there)"><span class="mu-led"></span>@routine.Title</button>
         }
         @if (own.Count > 0)
@@ -40,6 +46,7 @@
 @code {
     /// <summary>The exercise whose + was tapped; none while the menu is closed.</summary>
     [Parameter] public Exercise? Exercise { get; set; }
+    [Parameter] public string? OptionId { get; set; }
 
     /// <summary>Where on the screen it was tapped; nowhere, and it opens in the middle.</summary>
     [Parameter] public double X { get; set; }
@@ -56,6 +63,7 @@
 
     private List<RoutineDefinition> own = [];
     private string? shown;
+    private string selected = "";
     private bool naming;
     private bool busy;
     private string? newName;
@@ -64,26 +72,31 @@
     // Each time it opens for an exercise: your routines as they are now, and no name being typed.
     protected override async Task OnParametersSetAsync()
     {
-        if (Exercise?.Id == shown) return;
+        var initial = Exercise is null ? null : OptionId ?? Exercise.Id;
+        if (initial == shown) return;
 
-        (shown, naming, newName, nameNote) = (Exercise?.Id, false, null, null);
+        (shown, selected, naming, newName, nameNote) = (initial, initial ?? "", false, null, null);
         if (Exercise is not null) own = [.. (await Routines.RoutinesAsync()).Where(r => r.Own)];
     }
 
     private Task Close() => OnClose.InvokeAsync();
 
-    // Into a routine at its end, or out of it (every time it's there).
+    private Prima.Core.Routines.PreparedRoutineItem SelectedItem() => ExerciseCatalogue.Option(selected) is { } option
+        ? OwnRoutines.Activity(option) : OwnRoutines.Activity(Exercise!);
+
+    // Only toggle this variation, even when the routine has several from the same family.
     private async Task Put(RoutineDefinition routine, bool on)
     {
-        if (Exercise is not { } exercise || busy) return;
+        if (Exercise is null || busy) return;
 
         busy = true;
         try
         {
-            var items = on ? [.. routine.Items, OwnRoutines.Activity(exercise)] : routine.Items.Where(i => OwnRoutines.ExerciseOf(i.Recipe)?.Id != exercise.Id).ToList();
+            var addition = SelectedItem();
+            var items = on ? [.. routine.Items, addition] : routine.Items.Where(i => !OwnRoutines.Matches(i, selected)).ToList();
             var saved = await Routines.SaveAsync(routine with { Items = items });
             own[own.FindIndex(r => r.Revision == routine.Revision)] = saved;
-            await OnSaid.InvokeAsync(on ? $"{exercise.Name} is in “{routine.Title}”, last." : $"{exercise.Name} is out of “{routine.Title}”.");
+            await OnSaid.InvokeAsync(on ? $"{addition.Recipe.Title} is in “{routine.Title}”, last." : $"{addition.Recipe.Title} is out of “{routine.Title}”.");
             await OnChanged.InvokeAsync(own);
         }
         finally
@@ -95,7 +108,7 @@
     // A new routine of yours, with the exercise in it.
     private async Task Make()
     {
-        if (Exercise is not { } exercise || busy) return;
+        if (Exercise is null || busy) return;
 
         var name = newName?.Trim() ?? "";
         if (name.Length == 0)
@@ -111,9 +124,10 @@
         busy = true;
         try
         {
-            own.Add(await Routines.MakeAsync(name, [OwnRoutines.Activity(exercise)]));
+            var addition = SelectedItem();
+            own.Add(await Routines.MakeAsync(name, [addition]));
             (naming, newName, nameNote) = (false, null, null);
-            await OnSaid.InvokeAsync($"“{name}” is made, with {exercise.Name} in it.");
+            await OnSaid.InvokeAsync($"“{name}” is made, with {addition.Recipe.Title} in it.");
             await OnChanged.InvokeAsync(own);
         }
         finally

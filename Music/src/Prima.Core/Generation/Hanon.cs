@@ -130,22 +130,12 @@ public static class Hanon
     }
 
     /// <summary>The edition marks each return point explicitly. In No. 42 two successive end signs return to the same start.</summary>
-    public static IReadOnlyList<int> PlayOrder(Score score)
-    {
-        var order = new List<int>();
-        var start = 0;
-        for (var i = 0; i < score.Bars.Count; i++)
-        {
-            if (score.Bars[i].RepeatStart) start = i;
-            order.Add(i);
-            if (score.Bars[i].RepeatEnd) order.AddRange(Enumerable.Range(start, i - start + 1));
-        }
-        return order;
-    }
+    public static IReadOnlyList<int> PlayOrder(Score score) => score.SignOrder();
 
     public static Score Music(int number, Key key, HandUse hands)
     {
         var score = Printed(number);
+        if (number == 42) score = score with { SharedRepeatStart = true };
         if (PrintedKeys(number))
         {
             var at = Array.IndexOf(ScaleOrder, key);

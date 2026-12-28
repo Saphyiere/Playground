@@ -2,6 +2,7 @@
 @inject NavigationManager Nav
 @inject PracticeLifecycle Lifecycle
 @inject RoutineService Routines
+@inject ExerciseAdvance Advance
 @using Prima.UI.Routines
 
 @*
@@ -23,9 +24,16 @@
             var left = item.Minutes * 60 - (int)Session.Seconds;
             <div class="mu-readout routine-place">
                 <span class="mu-readout-label">@(place is { } at ? $"{RoutineWords.American(at.Routine)} · {at.At} of {at.Of}" : RoutineWords.American(item.Title))</span>
-                <span class="mu-readout-value routine-time" data-over="@(left <= 0 ? "true" : null)">@(left > 0 ? $"{left / 60}:{left % 60:00} left" : "time's up")</span>
+                @if (Session.Repeats is { } repeat)
+                {
+                    <span class="mu-readout-value routine-time">@RepeatChoice.Description(repeat.Rule, true)</span>
+                }
+                else
+                {
+                    <span class="mu-readout-value routine-time" data-over="@(left <= 0 ? "true" : null)">@(left > 0 ? $"{left / 60}:{left % 60:00} left" : "time's up")</span>
+                }
             </div>
-            @if (Session is { Fixed: true, Execution: { ActiveSeconds: > 0, Item.Guide: null } execution })
+            @if (Session is { Fixed: true, Rcm: null, Execution: { ActiveSeconds: > 0, Item.Guide: null } execution })
             {
                 <div class="routine-feel" role="group" aria-label="How did it feel?">
                     <span class="control-label">How did it feel?</span>
@@ -44,7 +52,7 @@
                 <button type="button" class="mu-btn" data-piano="off" data-action="routine-finish" disabled="@saving" @onclick="() => Nav.NavigateTo(Back)">Finish</button>
             }
             <button type="button" class="mu-btn" data-piano="off" data-action="routine-skip" disabled="@saving" @onclick="() => Complete(true)">Skip</button>
-            <button type="button" class="mu-btn @(left <= 0 ? "mu-primary" : "")" data-piano="off" data-action="routine-next" disabled="@saving" @onclick="() => Complete(false)">@(next is null ? "Done" : Session.Execution?.Item.Guide is not null ? "Continue" : $"Next: {RoutineWords.American(next.Title)}")</button>
+            <button type="button" class="mu-btn @((Session.Repeats?.Reached ?? (left <= 0)) ? "mu-primary" : "")" data-piano="off" data-action="routine-next" disabled="@saving" @onclick="() => Complete(false)">@(next is null ? "Done" : Session.Execution?.Item.Guide is not null ? "Continue" : $"Next: {OwnRoutines.NameOf(next)}")</button>
         }
     </div>
     @if (problem is not null) { <p class="page-note" role="alert">@problem</p> }
@@ -59,7 +67,7 @@
     private string? problem;
     private readonly SemaphoreSlim pauseLane = new(1);
     // The activity after this one not done yet, in the routine's order and round to its start, and the execution it was found for.
-    private Prima.Core.Routines.RoutineItem? next;
+    private Prima.Core.Routines.PreparedRoutineItem? next;
     private string? nextFor;
     private Timer? ticker;
 
@@ -83,14 +91,15 @@
 
         // Another activity (Next can open it on this same screen): not paused, and the next after it.
         (nextFor, paused, next) = (execution.Id, false, null);
+        Session.NextActivity = () => Complete(false, automatic: true);
         var definition = await Routines.GetDefinitionAsync(execution.Revision);
         var day = await Routines.GetDayAsync(execution.DayId);
         if (definition is null || day is null) return;
-        var order = definition.Items.Select(i => i.Recipe).ToList();
-        var at = order.FindIndex(i => i.Id == execution.ItemId);
+        var order = definition.Items.ToList();
+        var at = order.FindIndex(i => i.Recipe.Id == execution.ItemId);
         place = at < 0 ? null : (definition.Title, at + 1, order.Count);
         var open = day.Items.Where(p => p.State is not (RoutineItemState.Done or RoutineItemState.Skipped)).Select(p => p.ItemId).ToHashSet();
-        next = order.Skip(at + 1).Concat(order.Take(at)).FirstOrDefault(i => open.Contains(i.Id));
+        next = order.Skip(at + 1).Concat(order.Take(at)).FirstOrDefault(i => open.Contains(i.Recipe.Id));
     }
 
     private Task Sleep() => Session?.IsRoutine != true ? Task.CompletedTask : InvokeAsync(async () => { try { await Pause(); } catch (Exception error) { problem = error.Message; } StateHasChanged(); });
@@ -107,6 +116,8 @@
 
     private async Task Leaving(LocationChangingContext context)
     {
+        // Skip and Next have already stopped the player and saved the activity before navigating.
+        if (paused && Session is { Counting: false, Execution.State: RoutineItemState.Skipped or RoutineItemState.Done }) return;
         try { await Pause(); }
         catch (Exception error) { context.PreventNavigation(); problem = error.Message; }
     }
@@ -130,7 +141,7 @@
         paused = false;
     }
 
-    private async Task Complete(bool skipped)
+    private async Task Complete(bool skipped, bool automatic = false)
     {
         if (saving || Session?.Execution is not { } execution) return;
         saving = true;
@@ -139,7 +150,10 @@
             await Pause();
             await Session.CompleteAsync(skipped);
             // On to the next activity not done yet; after the last, back to the routine.
-            Nav.NavigateTo(next is null ? Back : await Routines.OpenAsync(execution.DayId, next.Id));
+            var route = next is null ? Back : await Routines.OpenAsync(execution.DayId, next.Recipe.Id);
+            if (automatic && next is not null && ExerciseSet.Supports(next) && Session.Repeats is { } set)
+                Advance.Prepare(route, next.Repeat ?? set.Rule, set.Mode);
+            Nav.NavigateTo(route);
         }
         catch (Exception error) { problem = error.Message; }
         finally { saving = false; }
@@ -147,6 +161,7 @@
 
     public void Dispose()
     {
+        if (Session is not null) Session.NextActivity = null;
         Lifecycle.Pausing -= Sleep;
         Lifecycle.Resuming -= Wake;
         ticker?.Dispose();

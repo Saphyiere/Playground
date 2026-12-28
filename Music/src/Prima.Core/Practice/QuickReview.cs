@@ -375,8 +375,10 @@ public static class QuickReview
             var counts = over.Select(r => r.Bars[bar - firstBar]).OfType<BarCount>().ToList();
             return counts.Count == 0 ? null : counts.Average(c => c.Both);
         }
-        var lastTwo = rows.TakeLast(2).ToList();
-        var firstTwo = rows.Take(2).ToList();
+        // Partial runs stay visible in the map but cannot displace a completed comparison.
+        var finished = rows.Where((_, i) => !throughs[i].Run.Stopped).ToList();
+        var lastTwo = finished.TakeLast(2).ToList();
+        var firstTwo = finished.Take(2).ToList();
         double End(int bar) => bar < firstBar || bar > lastBar ? 0 : Average(lastTwo, bar) ?? 0;
 
         // The places, and what each needs in the last two runs: timing when two thirds of its mistakes or more are off the beat,
@@ -411,7 +413,7 @@ public static class QuickReview
 
         // Came right: wrong in the first two runs, clean in the last two, the stretch of them with the most mistakes at first.
         (int From, int To)? cameRight = null;
-        if (rows.Count >= 4)
+        if (finished.Count >= 4)
         {
             var right = Enumerable.Range(firstBar, lastBar - firstBar + 1).Where(bar => (Average(firstTwo, bar) ?? 0) >= 1 && Average(lastTwo, bar) == 0).ToList();
             var stretches = new List<(int From, int To)>();
@@ -437,9 +439,14 @@ public static class QuickReview
             through = $"Through the piece: {BarWords.Percent(a.RightInTime.Value)} correct and on time at {Mark(ta)} at first, {BarWords.Percent(z.RightInTime.Value)} at {Mark(tz)} at the end.";
         }
 
+        var lastRun = units.LastOrDefault()?.Run;
+        var observation = lastRun?.ExerciseObservation;
         var w = new Words().Plain($"{head}. ");
         var came = cameRight is { } cr ? $"{BarWords.Capital(BarWords.Bars(cr.From, cr.To))} came right." : null;
-        if (named.Count == 0) w.Plain(came ?? "Nothing stands out.");
+        if (lastRun is { Stopped: true, Passes.Count: 0 })
+            w = new Words().Plain($"Stopped at {BarWords.Bar(lastRun.Bar ?? lastRun.From)}.");
+        else if (observation is not null) w = new Words().Plain(observation);
+        else if (named.Count == 0) w.Plain(came ?? "Nothing stands out.");
         else if (named.Count == 1)
         {
             var p = named[0];
@@ -471,7 +478,8 @@ public static class QuickReview
         }
 
         // Next, from the tempo you ended at (the last run through's, or the last run's).
-        var ended = throughs.LastOrDefault(u => u.InTime)?.Run.Tempo ?? units.LastOrDefault(u => u.InTime)?.Run.Tempo;
+        var ended = throughs.LastOrDefault(u => u.InTime && !u.Run.Stopped)?.Run.Tempo
+            ?? units.LastOrDefault(u => u.InTime && u.Run.Passes.Count > 0)?.Run.Tempo;
         var nw = new Words();
         (int From, int To)? nextLoop = null;
         double? nextTempo = null;
@@ -482,7 +490,7 @@ public static class QuickReview
             nextTempo = TempoMarks.Down(e);
             nw.Place($"Loop {BarWords.Bars(p.From, p.To)} at {Mark(nextTempo.Value)}").Plain($", a notch under the {Mark(e)} you ended at, until two times round in a row are clean.");
         }
-        else if (ended is { } e2)
+        else if (ended is { } e2 && observation is null && lastRun is not { Stopped: true, Passes.Count: 0 })
         {
             nextTempo = TempoMarks.Up(e2);
             nw.Place($"Play it at {Mark(nextTempo.Value)}").Plain($", a notch over the {Mark(e2)} you ended at.");

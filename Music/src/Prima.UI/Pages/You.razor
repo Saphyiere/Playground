@@ -150,7 +150,7 @@
         reading = await Store.GetTrackAsync<ReadingState>("reading");
         var all = await Store.GetAttemptsAsync(FirstWeek);
         passages = [.. all.Where(a => a.Kind == "passage")];
-        rhythms = [.. all.Where(a => a.Kind == "rhythm")];
+        rhythms = [.. all.Where(a => a.Kind == "rhythm" && a.Headline is not null)];
         cards = await Store.GetCardsAsync();
         answers = await Store.GetAnswersAsync(DateTimeOffset.Now.AddDays(-90));
         var fast = NoteSchedule.FastMs(answers.Where(a => a.At >= DateTimeOffset.Now.AddDays(-14)));
@@ -222,7 +222,9 @@
             {
                 if (last is null) return "–";
                 using var doc = JsonDocument.Parse(last.Measures);
-                var hand = doc.RootElement.TryGetProperty("right", out var r) && r.ValueKind == JsonValueKind.Object ? r : doc.RootElement.TryGetProperty("left", out var l) && l.ValueKind == JsonValueKind.Object ? l : default;
+                var metrics = doc.RootElement.TryGetProperty("technique", out var nested) ? nested : doc.RootElement;
+                var hand = metrics.TryGetProperty("right", out var r) && r.ValueKind == JsonValueKind.Object ? r
+                    : metrics.TryGetProperty("left", out var l) && l.ValueKind == JsonValueKind.Object ? l : default;
                 return hand.ValueKind == JsonValueKind.Object && hand.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble().ToString(format, CultureInfo.InvariantCulture) + unit : "–";
             }
             var sync = "–";

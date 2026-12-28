@@ -42,7 +42,7 @@ public sealed record TechniqueItem(string Name, Key Key, ScaleKind Kind, int Oct
 
 /// <summary>
 /// The scale book: the standard fingerings for every major and minor scale (one octave going up, repeated for more), and
-/// arpeggios (1-2-3-5 / 5-4-2-1 from a white key, 2-1-2-4 / 2-1-4-2 from a black one), written as runs up and down.
+/// arpeggios with separate fingerings for the starting tonic, crossings and turnaround, written as runs up and down.
 /// </summary>
 public static class Technique
 {
@@ -140,8 +140,6 @@ public static class Technique
     /// </summary>
     public static TechniqueItem Arpeggio(Key key, int octaves, HandUse hands, bool brokenTriad = false, int perBeat = 0)
     {
-        var tonic = key.Degree(0, 4);
-        var black = ((tonic.Midi % 12) + 12) % 12 is 1 or 3 or 6 or 8 or 10;
         if (brokenTriad)
         {
             int[] steps = [0, 2, 4, 2, 0];
@@ -150,16 +148,27 @@ public static class Technique
             return Build($"{key.Name} broken triad", key, ScaleKind.BrokenTriad, 1, hands, rightTriad, leftTriad, 1);
         }
 
-        int[] rightPattern = black ? [2, 1, 2, 4] : [1, 2, 3, 5];
-        int[] leftPattern = black ? [2, 1, 4, 2] : [5, 4, 2, 1];
+        // Start, third, fifth, intermediate tonic, top tonic. In B♭ major for example the right hand starts
+        // on 2, then repeats 1–2–4. B♭ minor has its white key on the fifth. F♯ major and E♭ minor are all black.
+        (int[] Right, int[] Left) pattern = (key.TonicPitchClass, key.Minor) switch
+        {
+            (10, true) => ([2, 3, 1, 2, 2], [3, 2, 1, 3, 2]),
+            (6, false) => ([1, 2, 3, 1, 5], [5, 3, 2, 1, 1]),
+            (1 or 8, _) or (3 or 10, false) or (6, true) => ([2, 1, 2, 4, 4], [2, 1, 4, 2, 2]),
+            _ => ([1, 2, 3, 1, 5], [5, 4, 2, 1, 1]),
+        };
         var count = 3 * octaves;
         var up = Enumerable.Range(0, count + 1).Select(i => i / 3 * 7 + new[] { 0, 2, 4 }[i % 3]).ToList();
         var degrees = up.Concat(up.AsEnumerable().Reverse().Skip(1)).ToList();
-        int RightFinger(int i) => i == count ? rightPattern[3] : i % 3 == 0 && i > 0 ? rightPattern[0] : rightPattern[i % 3];
-        int LeftFinger(int i) => i == 0 ? leftPattern[0] : i % 3 == 0 ? leftPattern[3] : leftPattern[i % 3];
-        int Finger(int index, bool rh) { var i = index <= count ? index : 2 * count - index; return rh ? RightFinger(i) : LeftFinger(i); }
+        int Finger(int index, int[] fingers)
+        {
+            var i = Math.Min(index, 2 * count - index);
+            return i == 0 ? fingers[0] : i == count ? fingers[4] : fingers[(i - 1) % 3 + 1];
+        }
         var (rightOctave, leftOctave) = Octaves(octaves);
-        return Build($"{key.Name} arpeggio", key, ScaleKind.Arpeggio, octaves, hands, degrees.Select((d, i) => (key.Degree(d, rightOctave), Finger(i, true))).ToList(), degrees.Select((d, i) => (key.Degree(d, leftOctave), Finger(i, false))).ToList(), perBeat > 0 ? perBeat : 2)
+        var right = degrees.Select((d, i) => (key.Degree(d, rightOctave), Finger(i, pattern.Right))).ToList();
+        var left = degrees.Select((d, i) => (key.Degree(d, leftOctave), Finger(i, pattern.Left))).ToList();
+        return Build($"{key.Name} arpeggio", key, ScaleKind.Arpeggio, octaves, hands, right, left, perBeat > 0 ? perBeat : 2)
             with { Written = perBeat > 0 && perBeat != 2 ? Value(perBeat) : null };
     }
 

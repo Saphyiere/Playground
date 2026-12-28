@@ -215,7 +215,7 @@ public static class MeiReader
             }
         }
 
-        return new Score(startKey, startMeter, bars) { Title = string.IsNullOrEmpty(title) ? null : title, RhythmOnly = staffCount == 1, FileMarks = fileMarks, StatedModes = stated, StaffClefs = staffClefs, StaffKeys = staffKeys };
+        return new Score(startKey, startMeter, bars) { SharedRepeatStart = (string?)score.Attribute("type") == "shared-repeat-start", Title = string.IsNullOrEmpty(title) ? null : title, RhythmOnly = staffCount == 1, FileMarks = fileMarks, StatedModes = stated, StaffClefs = staffClefs, StaffKeys = staffKeys };
     }
 
     /// <summary>The MEI with its bars numbered as <see cref="Read"/> numbers them, so the bar numbers printed are the ones Prima says.</summary>

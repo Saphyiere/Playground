@@ -83,11 +83,11 @@ else if (job.State == RoutineGenerationState.Ready && draft is not null)
                     <button class="mu-toggle" type="button" data-piano="off" aria-pressed="@On(item.Mode == "time")" @onclick='() => Change(position, item with { Mode = "time" })'><span class="mu-led"></span>Timed</button>
                 </div>
             }
-            @if (item.Kind == "exercise")
+            @if (entry is { Hands.Count: > 1 })
             {
                 <div class="control-row">
                     <span class="control-label">Hands</span>
-                    @foreach (var hands in Exercises.All.First(e => e.Id == item.TargetId).Hands)
+                    @foreach (var hands in entry.Hands)
                     {
                         <button class="mu-toggle" type="button" data-piano="off" aria-pressed="@On(item.Hands == hands)" @onclick="() => Change(position, item with { Hands = hands })"><span class="mu-led"></span>@HandsName(hands)</button>
                     }

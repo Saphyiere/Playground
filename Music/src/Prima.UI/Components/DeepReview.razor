@@ -39,6 +39,7 @@
         var troubled = Review.Bars.Values.Where(b => b.Weight > 0).OrderByDescending(b => b.Weight).ThenByDescending(b => b.Wrong + b.Missed).ThenBy(b => b.Bar).Select(b => b.Bar).ToList();
         var cells = whole ? Bars.ToList() : all ? troubled : [.. troubled.Take(16)];
         var worst = Review.Bars.Values.Select(b => b.Weight).DefaultIfEmpty(0).Max();
+        var skipped = cells.Where(bar => !Review.Bars.ContainsKey(bar) && !Runs.Any(r => r.CoversBar(bar))).ToHashSet();
     }
     <section class="mu-screen review-bars" style="--n: @Math.Max(cells.Count, whole ? 1 : 8)" aria-label="Bar by bar">
         <span class="mu-readout-label">@(whole ? "Select a bar to see its notes" : troubled.Count == 0 ? "No bar-level issues recorded" : "Bars with recorded issues")</span>
@@ -56,6 +57,11 @@
             @foreach (var bar in cells)
             {
                 var trouble = Review.Bars.GetValueOrDefault(bar);
+                if (skipped.Contains(bar))
+                {
+                    <button type="button" class="review-cell qr-x" disabled aria-label="@($"{LookBack.Capital(PieceWords.Bar(bar))}: not played")"></button>
+                    continue;
+                }
                 <button type="button" class="review-cell @(bar == Picked ? "picked" : "")" style="background: @Fill(trouble?.Weight ?? 0, worst)" aria-pressed="@(bar == Picked ? "true" : "false")"
                         aria-label="@($"{LookBack.Capital(PieceWords.Bar(bar))}: {(trouble is null ? "no issues recorded" : PieceWords.Trouble(trouble))}")" @onclick="() => OnPick.InvokeAsync(bar)"></button>
             }
@@ -67,6 +73,10 @@
                 <span class="@(bar == Picked ? "picked" : "")">@(bar == 0 ? "Pickup" : bar.ToString())</span>
             }
         </div>
+        @if (skipped.Count > 0)
+        {
+            <div class="qr-legend"><span><i class="qr-x" aria-hidden="true"></i>not played</span></div>
+        }
         @if (!whole && !all && troubled.Count > 16)
         {
             <button type="button" class="mu-btn review-more" @onclick="() => all = true">and @(troubled.Count - 16) more</button>
@@ -110,6 +120,8 @@
             yield return (false, "Notes", "No notes recorded.");
             yield break;
         }
+        if (Runs.LastOrDefault()?.ExerciseObservation is { } observation)
+            yield return (true, "Exercise", observation);
         foreach (var mode in Review.Stretches.GroupBy(s => s.InTime))
         {
             var points = mode.SelectMany(s => s.Points).ToList();

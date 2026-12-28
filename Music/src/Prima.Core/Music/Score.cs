@@ -194,6 +194,9 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
 {
     public string? Title { get; init; }
 
+    /// <summary>Every end sign returns to the most recent explicit start, even if another end used it already.</summary>
+    public bool SharedRepeatStart { get; init; }
+
     /// <summary>Whether the time signature is printed. Without one (drill items, the notes on You) there are no barlines or bar numbers either.</summary>
     public bool ShowMeter { get; init; } = true;
 
@@ -374,6 +377,7 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
     /// </summary>
     public IReadOnlyList<int> PlayOrder(int from = 0)
     {
+        if (SharedRepeatStart) return SignOrder(from);
         var order = new List<int>();
         var taken = new HashSet<int>();
         var back = 0;
@@ -394,6 +398,20 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
             // A repeat done: the next goes back no further than the bar after it.
             var lastEnding = bar.Endings.Count > 0 && (i + 1 == Bars.Count || Bars[i + 1].Endings.Count == 0);
             if (bar.RepeatEnd || (pass > 1 && lastEnding)) (back, pass) = (i + 1, 1);
+        }
+        return order;
+    }
+
+    public IReadOnlyList<int> SignOrder(int from = 0)
+    {
+        var order = new List<int>();
+        var start = 0;
+        for (var i = 0; i < Bars.Count; i++)
+        {
+            if (Bars[i].RepeatStart) start = i;
+            if (i < from) continue;
+            order.Add(i);
+            if (Bars[i].RepeatEnd) order.AddRange(Enumerable.Range(start, i - start + 1));
         }
         return order;
     }

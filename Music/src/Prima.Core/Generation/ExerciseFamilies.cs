@@ -26,7 +26,8 @@ public sealed record FamilyChoice(IReadOnlyDictionary<string, string> Chosen)
 
     public FamilyChoice With(string variation, string option) => new(new Dictionary<string, string>(Chosen) { [variation] = option });
 
-    public override string ToString() => string.Join(';', Chosen.Select(c => $"{c.Key}={c.Value}"));
+    // An empty option key is the original form of a later addition. Keep its saved choices byte-for-byte compatible.
+    public override string ToString() => string.Join(';', Chosen.Where(c => c.Value.Length > 0).Select(c => $"{c.Key}={c.Value}"));
 }
 
 /// <summary>
@@ -172,8 +173,8 @@ public static class ExerciseFamilies
             ["Play the four notes as one gesture, then rest on the long note and let the hand go soft.", "Going up, the lower finger starts each burst; coming down, the upper one.", "Choose the pair of fingers. With both hands the left takes the opposite pair, 5 and 4 against the right's 1 and 2, and the two hands' notes sound exactly together.", "Faster only once the four notes are even."],
             "Four even notes, and a stop that's really still.",
             ExerciseKeys.All, Any, 54, 389,
-            [Fingers],
-            (key, hands, v) => FamilyMusic.TrillBursts(key, hands, int.Parse(v["fingers"]))),
+            [Fingers, new("pattern", "Pattern", [new("", "Up the scale"), new("resolve", "Resolve to tonic")])],
+            (key, hands, v) => FamilyMusic.TrillBursts(key, hands, int.Parse(v["fingers"]), v["pattern"] == "resolve")),
 
         Family("hold-turn", "arm", "Hold one, turn to the next", ExerciseLevel.Beginner,
             "Hold a key down and play the one beside it three times by turning the forearm; then hold that one, and so on up the hand and back.",

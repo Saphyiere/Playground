@@ -17,30 +17,32 @@ namespace Prima.UI.Tests;
 public class RcmTechniqueRoutineTests
 {
     [Fact]
-    public async Task RcmTechniqueMakesALevelARoutineOfYours_AndOpensTheOneMadeBeforeWhenAskedAgain()
+    public async Task RcmTechniqueReopensTheBuiltInLevelWithoutCreatingAPersonalCopy()
     {
         await using var host = new ComponentHost();
+        await host.Store.SaveTrackAsync<List<string>>(RoutineService.StandardTrack, []);
         var service = host.Context.Services.GetRequiredService<RoutineService>();
         await service.RecentAsync();
         var view = host.Context.Render<RoutineLibrary>();
-        view.WaitForElement("[data-action='rcm-routine']");
-
-        await view.InvokeAsync(() => view.Find("[data-action='rcm-routine']").ClickAsync(new MouseEventArgs()));
+        await view.WaitForElement("[data-action='rcm-routine']").ClickAsync(new MouseEventArgs());
         Assert.Equal(RcmTechnique.Levels.Select(l => $"rcm-{l.Key}"), view.FindAll(".rcm-levels [data-action^='rcm-']").Select(b => b.GetAttribute("data-action")));
-        await view.InvokeAsync(() => view.Find("[data-action='rcm-1']").ClickAsync(new MouseEventArgs()));
+        await view.WaitForElement("[data-action='rcm-1']:enabled").ClickAsync(new MouseEventArgs());
 
-        var made = (await service.RoutinesAsync()).Single(r => r.Items.Any(i => i.Recipe.Id == "rcm-1-scales"));
-        Assert.True(made.Own);
+        var made = (await service.RoutinesAsync(true)).Single(r => r.Items.Any(i => i.Recipe.Id == "rcm-1-scales"));
+        Assert.True(made.BuiltIn);
+        Assert.Empty(await service.RoutinesAsync());
         Assert.Equal(["rcm-1-scales", "rcm-1-contrary", "rcm-1-chromatic", "rcm-1-broken", "rcm-1-solid"], made.Items.Select(i => i.Recipe.Id));
         var nav = host.Context.Services.GetRequiredService<NavigationManager>();
         Assert.EndsWith($"routines/{made.Revision}", nav.Uri, StringComparison.Ordinal);
 
+        nav.NavigateTo("routines");
         var again = host.Context.Render<RoutineLibrary>();
         again.WaitForElement($"[data-routine='{made.Revision}']");
         await again.InvokeAsync(() => again.Find("[data-action='rcm-routine']").ClickAsync(new MouseEventArgs()));
         await again.InvokeAsync(() => again.Find("[data-action='rcm-1']").ClickAsync(new MouseEventArgs()));
 
-        Assert.Single(await service.RoutinesAsync(), r => r.Items.Any(i => i.Recipe.Id == "rcm-1-scales"));
+        Assert.Single(await service.RoutinesAsync(true), r => r.Items.Any(i => i.Recipe.Id == "rcm-1-scales"));
+        Assert.Empty(await service.RoutinesAsync());
         Assert.EndsWith($"routines/{made.Revision}", nav.Uri, StringComparison.Ordinal);
     }
 
@@ -106,19 +108,22 @@ public class RcmTechniqueRoutineTests
         var player = view.FindComponent<PlayAlong>().Instance;
         var count = player.Music!.Notes.Count;
         var wait = new WaitResult(count, count, count, 0, 20);
-        await view.InvokeAsync(() => player.OnPracticeStarting.InvokeAsync());
+        await view.InvokeAsync(() => player.OnStarting.InvokeAsync());
         await view.InvokeAsync(() => player.OnFinished.InvokeAsync(new(PlayMode.WaitForMe, null, wait with { Notes = 1 }, [], true, 1)));
         Assert.Equal(new RcmPractice(), await RcmPractice.ReadAsync(host.Store, routine.Revision, id));
         await view.InvokeAsync(() => player.HandChanged.InvokeAsync(HandUse.Left));
-        await view.InvokeAsync(() => player.OnPracticeStarting.InvokeAsync());
+        await view.InvokeAsync(() => player.OnStarting.InvokeAsync());
         await view.InvokeAsync(() => player.OnFinished.InvokeAsync(new(PlayMode.WaitForMe, null, wait, [], false, 4)));
         Assert.Equal(new RcmPractice(), await RcmPractice.ReadAsync(host.Store, routine.Revision, id));
         await view.InvokeAsync(() => view.Find("[data-action=rcm-restore]").ClickAsync(new MouseEventArgs()));
         Assert.All(player.Music!.Notes, n => Assert.Equal(1, n.Staff));
-        await view.InvokeAsync(() => player.OnPracticeStarting.InvokeAsync());
+        await view.InvokeAsync(() => player.OnStarting.InvokeAsync());
         await view.InvokeAsync(() => player.OnFinished.InvokeAsync(new(PlayMode.WaitForMe, null, wait, [], false, 4)));
         Assert.Equal(new RcmPractice(1, 0), await RcmPractice.ReadAsync(host.Store, routine.Revision, id));
         Assert.Equal(new RcmPractice(), await RcmPractice.ReadAsync(host.Store, routine.Revision, "rcm-1-broken"));
+        var history = await host.Store.GetPieceRunsAsync("drill-scales");
+        Assert.Equal(["right", "left", "right"], history.Select(h => h.Run.Hands));
+        Assert.Equal(history.Select(h => h.Run.Id).Order(), (await host.Store.GetRoutineAttemptIdsAsync(routine.Revision, id)).Order());
 
         var page = host.Context.Render<Routine>(p => p.Add(c => c.Revision, routine.Revision));
         const string selector = "[data-routine-item='rcm-1-scales'] ";
@@ -126,8 +131,9 @@ public class RcmTechniqueRoutineTests
         await page.InvokeAsync(() => page.Find(selector + "[data-action=rcm-repeat]").ClickAsync(new MouseEventArgs()));
         Assert.Equal(new RcmPractice(0, 0), await RcmPractice.ReadAsync(host.Store, routine.Revision, id));
         await page.InvokeAsync(() => page.Find(selector + "[data-action=rcm-choose]").ClickAsync(new MouseEventArgs()));
-        Assert.Equal(18, page.FindAll(selector + "option").Count);
-        await page.InvokeAsync(() => page.Find(selector + "[data-action=rcm-select]").ChangeAsync("17"));
+        page.Find(selector + "[data-action=rcm-select]").Click();
+        Assert.Equal(18, page.FindAll(selector + "[role=menuitemradio]").Count);
+        await page.Find(selector + "[data-value='17']").ClickAsync(new MouseEventArgs());
         var later = await service.DayAsync(routine.Revision, day.Day.AddDays(14));
         var next = new RoutineSession(service);
         await next.LoadAsync((await service.BeginExecutionAsync(later!.Id, id)).Id);

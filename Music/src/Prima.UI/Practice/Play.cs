@@ -134,6 +134,9 @@ public sealed record PlayMusic(Score Score, IReadOnlyList<ExpectedNote> Notes, l
 /// </summary>
 public sealed record PlayOutcome(PlayMode Mode, PassageResult? InTime, WaitResult? Wait, IReadOnlyList<PlayedNote> Played, bool Stopped, int Bar)
 {
+    /// <summary>Any-key taps, including the opening bar's pulse when the rhythm drill asks for it.</summary>
+    public RhythmResult? Rhythm { get; init; }
+
     // The second sounding group is the first destination. Waiting mode retains each note's first mistake.
     public bool? FirstLanding(string target, IReadOnlyList<ExpectedNote> notes)
     {
@@ -169,7 +172,10 @@ public sealed record PlayOutcome(PlayMode Mode, PassageResult? InTime, WaitResul
     /// How many times the music was played to its end: once for a run that wasn't stopped, and round a loop, which only Stop
     /// ends, its passes. What a run counts as, and whether its result is of the music whole.
     /// </summary>
-    public int TimesThrough => Loop is null ? Stopped ? 0 : 1 : Passes.Count;
+    public int TimesThrough => ExercisePasses > 0 ? ExercisePasses : Loop is null ? Stopped ? 0 : 1 : Passes.Count;
+
+    /// <summary>Complete scales or arpeggios in a continuous performance with a shared tonic.</summary>
+    public int ExercisePasses { get; init; }
 
     /// <summary>A run cut to go on from elsewhere (<see cref="PlayAlong.OnSlip"/>): whether a slip cut it, not the screen.</summary>
     public bool Slipped { get; init; }
@@ -217,6 +223,7 @@ public static class Go
         {
             Dynamics = [.. results.SelectMany(r => r.Dynamics)], Hairpins = [.. results.SelectMany(r => r.Hairpins)], Pedal = [.. results.SelectMany(r => r.Pedal)],
             ExtraPedal = [.. results.SelectMany(r => r.ExtraPedal).Distinct()], TouchVaries = results.Any(r => r.TouchVaries), Staves = last.Staves,
+            UnmeasuredDynamics = results.Any(r => r.UnmeasuredDynamics), UnmeasuredPedal = results.Any(r => r.UnmeasuredPedal),
             HandsApartMs = last.HandsApartMs, HandsApartSdMs = last.HandsApartSdMs,
         };
     }
@@ -258,6 +265,8 @@ public static class Trouble
 /// </summary>
 public sealed record ExerciseChoice(int Fifths, bool Minor, HandUse Hands, double Tempo)
 {
+    public bool BassOnly { get; init; }
+
     public string? Variation { get; init; }
 
     public bool Through { get; init; }

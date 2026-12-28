@@ -109,7 +109,7 @@ public sealed record ExerciseGuide(int Stage, string[] Skills, string Cue)
         ["thirds"] = new(5, ["double", "balance"], "Play the two lines separately before joining. Add travel or mirror motion one at a time."),
         ["bounce"] = new(5, ["double", "touch"], "Use one quick third before a longer pair. Release both keys together."),
         ["octave-scale"] = new(8, ["double"], "Only use a simultaneous octave if it is comfortable. Substitute a single-note leap at any time."),
-        ["trill-bursts"] = new(4, ["ornaments", "pulse"], "Choose a comfortable pair. Play four notes, rest and resolve into the next beat."),
+        ["trill-bursts"] = new(4, ["ornaments", "pulse"], "Choose a comfortable pair. In Resolve to tonic, play the melody first without the ornament, then add the four quick notes and land on the same beat."),
         ["hold-turn"] = new(6, ["hands", "ornaments"], "Start with the closer reach and listen for a sustained line under the repeated notes."),
         ["hold-one"] = new(5, ["hands", "balance"], "Hold one note under two moving notes. Release if the hand starts to grip."),
         ["slur-walk"] = new(3, ["touch"], "Use one pair over two positions. Compare the second note of each slur."),

@@ -1,12 +1,45 @@
 # Routines that come with Prima
 
-The live library starts in [Lessons.cs](../src/Prima.UI/Routines/Lessons.cs). It combines daily practice for seven stages,
-preparation, reading, technique, Hanon, classical studies and contemporary music. The six opt-in RCM technique routines
-have their own progress by key and hand. See [how routines work](concept.md) for the player controls.
+[BuiltInRoutines.cs](../src/Prima.UI/Routines/BuiltInRoutines.cs) resolves the 13 routines in
+[StandardRoutines.cs](../src/Prima.Core/Routines/StandardRoutines.cs) through the same catalogue as the **+** on each
+exercise card. The six RCM technique routines keep their own progress by key and hand. The Hanon menu also links
+to the two ways to work through the book. See [how routines work](concept.md) for the player controls.
 
-Each built-in has a stable key and a version derived from its activities and instructions. The practice session holds
-the score it opened. Copying a lesson to Yours preserves its guided settings. The old definitions in
-[StandardRoutines.cs](../src/Prima.Core/Routines/StandardRoutines.cs) are used to recognize untouched defaults on upgrade.
+Each built-in has a stable key and a revision based on its contents. The app recognizes untouched older defaults
+on upgrade. Edited routines stay in Yours. Previous definitions and scores remain available for historical records.
+The [1.0.42 activity review](routine-activity-review.md) lists every former step and identifies its musical source.
+
+## Current exercise collections
+
+The **+** on a card lets the player choose a named variation. The routine's Edit action can change that choice.
+Two variations of one exercise can be present at once. Removing one leaves the other in place. Changing to a different
+variation gives that row its own progress and preserves earlier attempts. The player still chooses the key and tempo
+unless an accepted plan or an RCM activity supplies them.
+
+The [exercise catalogue](../src/Prima.Core/Generation/ExerciseCatalogue.cs) maps each variation to its player and its
+musical options. For example, Even scales and arpeggios opens both dotted rhythms on the same score generator. A
+standalone short–long preference cannot change the long–short row. Choosing one of the two rows leaves the other
+row and the independent exercise choice intact.
+
+| Routine | Minutes | Exercise choices in order |
+|---|---:|---|
+| Beginner daily | 19 | Five fingers with chord ending, parallel scales, triad walk, spaced note review, rhythm, timed jumps, listen and play back |
+| Intermediate daily | 29 | Measured five fingers, parallel scales, continuous arpeggios, close cadences, Alberti bass, contrasting touches, key-signature phrase, intervals, rhythm, four-chord loop |
+| Advanced daily | 40 | Parting scales, grouped arpeggios, moving thirds, octave scale, short Hanon No. 1, travelling cadences, trill resolving to tonic, holding one finger, two against three, key-signature phrase, intervals, rhythm, timed jumps, dynamics swell |
+| Quick warm-up | 7 | Five fingers, chord handoffs, parallel scales |
+| Concert warm-up | 12 | Five fingers with chord ending, parallel scales, continuous arpeggios, slurs in position, close cadences, stepped dynamics |
+| Short concert warm-up | 5 | Five fingers with chord ending, parallel scales, stepped dynamics |
+| Reading focus | 20 | Spaced note review, ledger lines, intervals, rhythm, key-signature phrase, chord changes, timed jumps |
+| Even scales and arpeggios | 20 | Long–short, short–long, thumb crossings, parallel, contrary and chromatic scales, grouped and continuous arpeggios |
+| Two hands, two jobs | 25 | Mirror, contrary motion, hold one hand, contrasting touches, chord handoffs, parting scales, two against one, two against three |
+| Chords and jumps | 26 | Triad walk, blocked and broken inversions, octave jumps, chord quality, increasing distance, close cadences, chord jumps, travelling cadences, waltz bass |
+| Touch and pedal | 19 | Slurs in position and moving up the scale, detached five fingers, stepped dynamics, swell, hold one hand, close cadences, pedal changes |
+| Light day | 12 | Listen and play back, spaced note review, rhythm, five fingers, slurs in position |
+| Hanon Focus | 6 | No. 6, No. 5 |
+
+The six RCM rotations still use their own notation, key and hand choices. Complete Hanon and Through the Keys
+stay separate. Setup, comfort checks and breaks are optional. The original defaults below remain available in
+`StandardRoutines.Legacy` for recognizing edited or deleted routines during upgrades.
 
 ## Research for the original twelve routines · 24 November 2026
 
@@ -73,7 +106,7 @@ Uniarts planning guide).
 a late-intermediate day, not concert technique: double thirds, fast octaves and wide stretches aren't in the catalogue, and the
 evidence argues against adding them.
 
-## The routines
+## Original routines used for migration
 
 | Routine | For | Min | Activities, in order (minutes) |
 | --- | --- | --- | --- |

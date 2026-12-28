@@ -4729,6 +4729,10 @@ html[data-full] .piece .summary {
     color: var(--on-screen);
 }
 
+.control-row .tempo-entry {
+    flex: none;
+}
+
 .tempo-entry {
     width: 88px;
 }
@@ -5742,23 +5746,6 @@ html[data-full] .piece .summary {
 
 .ex-card-meta {
     margin-top: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-}
-
-.ex-card-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    min-width: 0;
-}
-
-.ex-card .piece-tag {
-    padding: 0 5px;
-    font-size: 9px;
-    color: inherit;
 }
 
 .ex-card .exercise-done,
@@ -7439,6 +7426,18 @@ button.up-artist {
     top: 22dvh;
 }
 
+/* Keep each choice list by its key, above the key when it sits in the play footer.
+   Older WebViews use the menu's touch coordinates. */
+@supports (position-anchor: --picker) {
+    .lb-menu.routine-choices {
+        left: clamp(12px, anchor(left), calc(100vw - 332px));
+        right: auto;
+        top: anchor(bottom);
+        margin-block: 6px;
+        position-try-fallbacks: flip-block;
+    }
+}
+
 .menu-title {
     margin: 8px 12px 6px;
     font-family: var(--mu-print);
@@ -7797,6 +7796,10 @@ button.up-artist {
 .rt-edit {
     display: flex;
     gap: 6px;
+}
+
+.rt-repeat {
+    grid-column: 1 / -1;
 }
 
 .rt-main .control-row {
@@ -8204,6 +8207,23 @@ button.up-artist {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 6px;
+}
+
+/* Eight distances share a row in portrait, with the same keys as other exercise families. */
+@media (max-width: 900px) {
+    .change-panel.drill-choices [data-variation="interval"] .choice-set {
+        width: 100%;
+    }
+
+    .change-panel.drill-choices [data-variation="interval"] .mu-toggle.choice-icon {
+        flex: 1 0 64px;
+        min-width: 0;
+        padding-inline: 2px;
+    }
+
+    .change-panel.drill-choices .change-key-row .control-label {
+        min-width: 0;
+    }
 }
 
 /* A choice: a keycap with its lamp, held down when it's chosen; in Change, on a screen whose choices are the screen, and in a

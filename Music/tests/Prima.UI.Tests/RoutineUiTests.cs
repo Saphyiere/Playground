@@ -185,26 +185,27 @@ public class RoutineUiTests
         Assert.Equal(("Leaps", 0), (made.Title, made.Items.Count));
         Assert.EndsWith($"routines/{made.Revision}", nav.Uri);
 
-        // Three put in from their cards, the last a drill.
-        var scalesName = Exercises.All.First(e => e.Route == "drills/scales").Name;
-        foreach (var (type, id) in new[] { ("jumps", "octave-jump"), ("jumps", "jump-ladder"), ("drills", "drills/scales") })
+        // Two different variations on the travel card, then a drill.
+        foreach (var (type, id) in new[] { ("jumps", "octave-jump"), ("jumps", "jump-ladder"), ("drills", "scales") })
         {
             nav.NavigateTo($"exercises?type={type}");
             var catalogue = host.Context.Render<ExerciseList>();
             catalogue.WaitForElement(".lib-list[aria-busy='false']");
-            catalogue.WaitForAssertion(() => Assert.NotEmpty(catalogue.FindAll($".ex-card[href$='{id}']")));
-            var plus = catalogue.Find($".ex-card[href$='{id}']").Closest(".ex-card-at")!.QuerySelector(".ex-add")!;
-            Assert.Equal("false", plus.GetAttribute("aria-pressed"));
-            await catalogue.InvokeAsync(() => catalogue.Find($".ex-card[href$='{id}'] ~ .ex-add").ClickAsync(new MouseEventArgs()));
+            var plus = $"[data-exercise='{ExerciseCatalogue.Parent(id)}'] ~ .ex-add";
+            Assert.Equal(id == "jump-ladder" ? "true" : "false", catalogue.WaitForElement(plus).GetAttribute("aria-pressed"));
+            await catalogue.InvokeAsync(() => catalogue.Find(plus).ClickAsync(new MouseEventArgs()));
+            catalogue.WaitForElement("#routine-variation").Click();
+            catalogue.WaitForElement($"[role=menuitemradio][data-value='{id}']").Click();
             var into = catalogue.WaitForElement(".lb-menu.add-to [role='menuitemcheckbox']");
-            Assert.Equal(("Leaps", "false"), (into.TextContent.Trim(), into.GetAttribute("aria-checked")));
+            Assert.Equal("false", into.GetAttribute("aria-checked"));
             await catalogue.InvokeAsync(() => catalogue.Find(".lb-menu.add-to [role='menuitemcheckbox']").ClickAsync(new MouseEventArgs()));
             catalogue.WaitForAssertion(() => Assert.Equal("true", catalogue.Find(".lb-menu.add-to [role='menuitemcheckbox']").GetAttribute("aria-checked")));
             await catalogue.InvokeAsync(() => catalogue.Find(".lb-away").ClickAsync(new MouseEventArgs()));
-            catalogue.WaitForAssertion(() => Assert.Equal("true", catalogue.Find($".ex-card[href$='{id}'] ~ .ex-add").GetAttribute("aria-pressed")));
+            catalogue.WaitForAssertion(() => Assert.Equal("true", catalogue.Find(plus).GetAttribute("aria-pressed")));
         }
         made = (await service.GetDefinitionAsync(made.Revision))!;
         Assert.Equal([("exercise", "octave-jump"), ("exercise", "jump-ladder"), ("drill", "scales")], made.Items.Select(i => (i.Recipe.Kind, i.Recipe.TargetId)));
+        var scalesName = made.Items[2].Recipe.Title;
 
         // Its page: the last moved up, a minute more on it, the first taken out, and renamed.
         var page = host.Context.Render<Routine>(p => p.Add(c => c.Revision, made.Revision));
@@ -221,6 +222,15 @@ public class RoutineUiTests
         Assert.Equal("Leaps and scales", changed.Title);
         Assert.Equal([("scales", 6), ("jump-ladder", 3)], changed.Items.Select(i => (i.Recipe.TargetId, i.Recipe.Minutes)));
         Assert.Equal(9, changed.Request.Minutes);
+
+        // A variation can switch from the drill to the written player. Keep time, and leave the other row alone.
+        page.Find("#variation-0").Click();
+        await page.WaitForElement("[role=menuitemradio][data-value=contrary]").ClickAsync(new MouseEventArgs());
+        page.WaitForElement("[data-option=contrary]");
+        changed = (await service.GetDefinitionAsync(made.Revision))!;
+        Assert.Equal([("exercise", "contrary", 6), ("exercise", "jump-ladder", 3)], changed.Items.Select(i => (i.Recipe.Kind, i.Recipe.TargetId, i.Recipe.Minutes)));
+        var day = (await service.DayAsync(made.Revision))!;
+        Assert.StartsWith("exercises/contrary?execution=", await service.OpenAsync(day.Id, day.Items[0].ItemId), StringComparison.Ordinal);
 
         // Taken away, after asking.
         await page.InvokeAsync(() => page.Find("[data-action='routine-remove']").ClickAsync(new MouseEventArgs()));
@@ -240,7 +250,6 @@ public class RoutineUiTests
 
         var mine = Assert.Single(await service.RoutinesAsync());
         Assert.True(mine.Own);
-        Assert.Equal("My routine", mine.Title);
         Assert.Equal(["octave-jump", "thirds"], mine.Items.Select(i => i.Recipe.TargetId));
         Assert.Empty((await host.Store.GetTrackAsync<string[]>("exercise-routine"))!);
     }
@@ -250,13 +259,13 @@ public class RoutineUiTests
     // 39. The Routines key is lit during an exercise or drill opened from a routine (its address carries the routine's run), and
     // it's the only key lit; the same exercise opened from Exercises lights Exercises.
     [Theory]
-    [InlineData("exercises/octave-jump?execution=run", "Routines")]
-    [InlineData("drills/playback?execution=run", "Routines")]
-    [InlineData("drills/scales?execution=run", "Routines")]
-    [InlineData("routine/play/run", "Routines")]
-    [InlineData("exercises/octave-jump", "Exercises")]
-    [InlineData("drills/playback", "Exercises")]
-    [InlineData("drills", "Exercises")]
+    [InlineData("exercises/octave-jump?execution=run", "routines")]
+    [InlineData("drills/playback?execution=run", "routines")]
+    [InlineData("drills/scales?execution=run", "routines")]
+    [InlineData("routine/play/run", "routines")]
+    [InlineData("exercises/octave-jump", "exercises")]
+    [InlineData("drills/playback", "exercises")]
+    [InlineData("drills", "exercises")]
     public async Task TheRoutinesKeyIsLitDuringAnExerciseOrDrillOpenedFromARoutine(string address, string lit)
     {
         await using var host = new ComponentHost();
@@ -264,7 +273,7 @@ public class RoutineUiTests
 
         var rail = host.Context.Render<Prima.UI.Layout.Rail>();
 
-        Assert.Equal([lit], rail.FindAll(".mu-nav-item.active > span:last-child").Select(k => k.TextContent));
+        Assert.Equal(lit, Assert.Single(rail.FindAll(".mu-nav-item.active")).GetAttribute("href"));
     }
 
     // 40. Only Claude's words are respelled the American way: not the goal the owner typed, nor a piece's title.

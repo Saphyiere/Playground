@@ -1,0 +1,100 @@
+@using Prima.Core.Routines
+
+<div class="control-row" data-repeat-options>
+    <span class="control-label">@(Editing ? "Repeat" : "Repeat exercise")</span>
+    <div class="choice-set">
+        @foreach (var (value, label) in Modes)
+        {
+            var selected = value == "off" ? Value is null : value == "continuous" ? Value?.Goal == RepeatGoal.Continuous : Value is { Goal: not RepeatGoal.Continuous };
+            <button type="button" class="mu-toggle" data-piano="off" data-repeat="@value" aria-pressed="@On(selected)" disabled="@Disabled"
+                    @onclick="() => Select(value, selected)"><span class="mu-led"></span>@label</button>
+        }
+    </div>
+</div>
+@if (Value is { Goal: not RepeatGoal.Continuous } plan)
+{
+    <div class="control-row">
+        <label class="control-label" for="@CountId">Runs</label>
+        <input type="number" id="@CountId" class="text-field tempo-entry" data-piano="off" data-repeat-count min="1" max="999"
+               @bind:get="plan.Count" @bind:set="(int count) => Changed.InvokeAsync(plan with { Count = Math.Clamp(count, 1, 999) })" disabled="@Disabled" />
+        <div class="choice-set">
+            @foreach (var (goal, label) in Goals)
+            {
+                <button type="button" class="mu-toggle" data-piano="off" data-repeat-goal="@goal" aria-pressed="@On(plan.Goal == goal)" disabled="@Disabled"
+                        @onclick="() => Changed.InvokeAsync(plan with { Goal = goal })"><span class="mu-led"></span>@label</button>
+            }
+        </div>
+    </div>
+    @if (plan.Goal is RepeatGoal.Perfect or RepeatGoal.Consecutive)
+    {
+        <SettingSwitch Label="Timing too" Value="plan.Timing" Changed="on => Changed.InvokeAsync(plan with { Timing = on })" />
+        @if (plan.Timing)
+        {
+            <span class="control-note">Timed mode checks the notes and the beat.</span>
+        }
+    }
+    <div class="control-row">
+        <span class="control-label">After the goal</span>
+        <div class="choice-set">
+            @foreach (var after in Enum.GetValues<AfterRepeat>())
+            {
+                if (after == AfterRepeat.NextKey && !Keys || after == AfterRepeat.NextExercise && Next is null) continue;
+                <button type="button" class="mu-toggle" data-piano="off" data-repeat-after="@after" aria-pressed="@On(plan.After == after)" disabled="@Disabled"
+                        @onclick="() => Changed.InvokeAsync(plan with { After = after })"><span class="mu-led"></span>@(after switch { AfterRepeat.NextKey => "Next key", AfterRepeat.NextExercise => Next, _ => "Stop" })</button>
+            }
+        </div>
+    </div>
+    @if (plan.After == AfterRepeat.NextExercise && Routine)
+    {
+        <span class="control-note">The next exercise keeps this goal unless it has its own.</span>
+    }
+    else if (plan.After == AfterRepeat.NextKey)
+    {
+        <span class="control-note">Start a fresh count in each key. Stop after all keys.</span>
+    }
+}
+@if (Value is not null && Selection)
+{
+    <span class="control-note" role="status">Clear the bar selection to repeat the full exercise.</span>
+}
+else if (Value is not null && ThroughKeys)
+{
+    <span class="control-note">Turn off Through the keys to set a goal for each key.</span>
+}
+else if (Value is not null && JoinTonic)
+{
+    <span class="control-note">Play the returning tonic once. It starts the next run.</span>
+}
+
+@code {
+    [Parameter] public ExerciseRepeat? Value { get; set; }
+    [Parameter] public EventCallback<ExerciseRepeat?> Changed { get; set; }
+    [Parameter] public bool Keys { get; set; }
+    [Parameter] public string? Next { get; set; }
+    [Parameter] public bool Selection { get; set; }
+    [Parameter] public bool JoinTonic { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Editing { get; set; }
+    [Parameter] public bool Routine { get; set; }
+    [Parameter] public bool ThroughKeys { get; set; }
+
+    private readonly string CountId = $"repeat-{Guid.NewGuid():N}";
+    private static readonly (string, string)[] Modes = [("off", "Off"), ("continuous", "Until stopped"), ("goal", "Set a goal")];
+    private static readonly (RepeatGoal, string)[] Goals = [(RepeatGoal.Completed, "Completed"), (RepeatGoal.Perfect, "Perfect"), (RepeatGoal.Consecutive, "Perfect in a row")];
+    private static string On(bool on) => on ? "true" : "false";
+
+    public static string Description(ExerciseRepeat rule, bool routine)
+    {
+        if (rule.Goal == RepeatGoal.Continuous) return "Until stopped";
+        var count = rule.Goal switch { RepeatGoal.Perfect => "perfect", RepeatGoal.Consecutive => "perfect in a row", _ => "completed" };
+        var next = rule.After switch { AfterRepeat.NextKey => "next key", AfterRepeat.NextExercise => routine ? "next activity" : "next exercise", _ => "stop" };
+        return $"{rule.Count} {count}{(rule.Timed ? " with timing" : "")} · {next}";
+    }
+
+    private Task Select(string mode, bool selected) => selected ? Task.CompletedTask : Changed.InvokeAsync(mode switch
+    {
+        "continuous" => new ExerciseRepeat(RepeatGoal.Continuous),
+        "goal" => new ExerciseRepeat(RepeatGoal.Consecutive),
+        _ => null,
+    });
+}

@@ -104,6 +104,25 @@ public static class ExerciseMusic
         return new Score(key, meter, [.. Enumerable.Range(0, barCount).Select(b => new Bar(b + 1, [new Voice(1, voices[0][b]), new Voice(2, voices[1][b])]))]) { Marks = marks ?? [] };
     }
 
+    /// <summary>
+    /// Keep the upper line available for playback while the left hand practises its solo part. The solo part may
+    /// use a different fingering, or complete triads in place of the bass line of a two-hand accompaniment.
+    /// </summary>
+    public static Score PracticeParts(Score full, Score left)
+    {
+        if (full.Key != left.Key || full.Meter != left.Meter || full.Bars.Count != left.Bars.Count)
+            throw new ArgumentException("The practice parts must cover the same music.", nameof(left));
+
+        return full with
+        {
+            Bars = [.. full.Bars.Zip(left.Bars, (bar, solo) => bar with
+            {
+                Voices = [.. bar.Voices.Where(v => v.Staff == 1), .. solo.Voices.Where(v => v.Staff == 2)],
+            })],
+            Marks = [.. full.Marks.Where(m => !m.StartId.StartsWith('l')), .. left.Marks],
+        };
+    }
+
     // ——— Arm weight and rotation ———
 
     /// <summary>A whole bar on a finger at a time, in the C position: the third, the second, the fourth, the third.</summary>
@@ -404,8 +423,9 @@ public static class ExerciseMusic
     {
         List<Stroke> Hand(int octave, int direction) =>
             [.. new[] { 2, 4, 7, 9 }.SelectMany(d => new[] { Note(key.Degree(0, octave), 3, Q), Rest(Q), Note(key.Degree(direction * d, octave), 3, Q), Rest(Q) }), Note(key.Degree(0, octave), 3, W)];
-        // The left hand goes down a tenth from its home: from near middle C where the key allows, so it stays near its staff.
-        var (r, l) = Chosen(hands, Hand(4, 1), Hand(key.Degree(0, 4).Midi <= 64 ? 4 : 3, -1));
+        // Only the solo left hand can start near middle C. Together, keep the two homes an octave apart.
+        var leftOctave = hands == HandUse.Left && key.Degree(0, 4).Midi <= 64 ? 4 : 3;
+        var (r, l) = Chosen(hands, Hand(4, 1), Hand(leftOctave, -1));
         return Lay(key, Four, r, l);
     }
 
@@ -539,8 +559,8 @@ public static class ExerciseMusic
             marks.Add(new Mark(MarkKind.PedalDown, $"{prefix}{i}"));
         }
         marks.Add(new Mark(MarkKind.PedalUp, $"{prefix}{chords.Length - 1}"));
-        return hands == HandUse.Left
-            ? Lay(key, Four, [], [.. chords.Select(c => Triad(key, 3, c.Degrees, c.Left, W))], marks)
-            : Lay(key, Four, [.. chords.Select(c => Triad(key, 4, c.Degrees, c.Right, W))], [], marks);
+        var (right, left) = Chosen(hands, [.. chords.Select(c => Triad(key, 4, c.Degrees, c.Right, W))],
+            [.. chords.Select(c => Triad(key, 3, c.Degrees, c.Left, W))]);
+        return Lay(key, Four, right, left, marks);
     }
 }

@@ -358,6 +358,23 @@ public static class RunReviews
         return bars.Contains(best.To) ? best : (best.From, best.From, best.Count);
     }
 
+    /// <summary>A missed or unmeasured exercise goal takes precedence over a faster replay, even at 100% pitch and time.</summary>
+    public static RunReview? ExerciseGoal(PassageResult result)
+    {
+        if (result.Right == 0) return null;
+        if (Marked(result) is { } marked) return new(Capital(marked.Did) + ".", "", marked.Focus);
+        if (result.UnmeasuredPedal) return new("There was too little pedal data to assess the changes.", "", ReviewFocus.Marked);
+        if (result.UnmeasuredDynamics) return new("The recorded key velocities were insufficient to assess the dynamics.", "", ReviewFocus.Loudness);
+        if (result.ChordSpreadMs is > TogetherMs and var spread)
+            return new($"The first and last notes of each chord landed {spread:0} ms apart on average.", "", ReviewFocus.Together);
+        if (Together(result.HandsApartMs, result.HandsApartSdMs) is { } hands)
+            return new(Capital(hands.Did) + ".", "", hands.Focus);
+        if (result.LetGoEarly > 0)
+            return new($"{BarWords.Count(result.LetGoEarly, "note")} {(result.LetGoEarly == 1 ? "was" : "were")} released early.", "", ReviewFocus.Legato);
+        if (result.Extra > 0) return new($"You played {BarWords.Count(result.Extra, "extra note")}.", "", ReviewFocus.Notes);
+        return null;
+    }
+
     // The first of what the music marks (loud and soft, the touch, the pedal) that wasn't played as asked.
     private static Point? Marked(PassageResult result)
     {

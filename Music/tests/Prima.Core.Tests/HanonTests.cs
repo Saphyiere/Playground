@@ -79,6 +79,18 @@ public class HanonTests
     }
 
     [Fact]
+    public void The_piece_player_keeps_both_returns_to_the_same_repeat_sign()
+    {
+        var source = Hanon.Music(42, new Key(0), HandUse.Together);
+        var played = MeiReader.Read(MeiWriter.Write(source));
+        var reference = Hanon.PlayOrder(Hanon.Printed(42));
+        Assert.Equal(76, reference.Count);
+        Assert.Equal(reference, played.PlayOrder());
+        Assert.Equal(reference.SkipWhile(i => i != 4), played.PlayOrder(4));
+        Assert.Equal(source.Performed(reference).Select(n => (n.Midi, n.Tick)), played.Performed(played.PlayOrder()).Select(n => (n.Midi, n.Tick)));
+    }
+
+    [Fact]
     public void The_printed_scales_and_tremolo_keep_their_fingers_relative_minors_and_held_notes()
     {
         var c = Hanon.Music(39, new(0), HandUse.Right);

@@ -14,14 +14,14 @@ namespace Prima.UI.Tests;
 public class RoutineActivityBuilderTests
 {
     [Fact]
-    public async Task AddingToAPersonalRoutineUpdatesItsExistingDayAndOpensTheSavedBars()
+    public async Task Saved_personal_passages_still_open_on_the_original_bars()
     {
         await using var host = new ComponentHost();
         var service = host.Context.Services.GetRequiredService<RoutineService>();
         var mine = await service.MakeAsync("Etude");
         var piece = await host.AddPiece(bars: 5);
-        var view = host.Context.Render<Routine>(p => p.Add(c => c.Revision, mine.Revision));
-        view.WaitForElement("[data-action=routine-edit]").Click();
+        var view = host.Context.Render<RoutineActivityBuilder>(p => p.Add(c => c.OnAdd,
+            async item => { await service.SaveAsync(mine with { Items = [item] }); }));
         view.WaitForElement("[data-action=activity-builder]").Click();
         await view.InvokeAsync(() => view.Find("#activity-kind").ChangeAsync("source"));
         await view.InvokeAsync(() => view.Find($"[data-piece={piece.Id}]").ClickAsync(new MouseEventArgs()));

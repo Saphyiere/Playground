@@ -259,8 +259,8 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
     {
         await store.RecoverRoutineJobsAsync();
         await MoveMyRoutineAsync(store);
-        await PutInStandardAsync(store);
         await RcmPractice.UpgradeAsync(store);
+        await PutInStandardAsync(store);
     }
 
     // The exercises once kept as My routine (a list of them, with nothing else to it), now a routine of your own by that name.
@@ -273,7 +273,7 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
         await store.SaveTrackAsync<List<string>>("exercise-routine", []);
     }
 
-    public static Task PutInStandardAsync(PrimaStore store) => store.InstallLessonsAsync(Lessons.All);
+    public static Task PutInStandardAsync(PrimaStore store) => store.InstallLessonsAsync(BuiltInRoutines.All);
 
     // A routine of your own as it's first made.
     private static RoutineDefinition Own(string title, IReadOnlyList<PreparedRoutineItem> items)
@@ -307,7 +307,8 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
     public async Task<RoutineDefinition> CopyAsync(string revision)
     {
         var from = await GetDefinitionAsync(revision) ?? throw new InvalidOperationException("That routine isn't saved any more.");
-        var copy = Own(from.Title, [.. from.Items.Select(i => i with { Recipe = i.Recipe with { Id = Guid.NewGuid().ToString("N")[..12] } })])
+        var copy = Own(from.Title, [.. from.Items.Select(i => OwnRoutines.Rcm(from, i.Recipe) is not null
+            ? i : i with { Recipe = i.Recipe with { Id = Guid.NewGuid().ToString("N")[..12] }, FixedSettings = i.FixedSettings || !from.BuiltIn && !from.Own })])
             with { Summary = from.Summary, Collection = from.Collection, Stage = from.Stage, Prerequisite = from.Prerequisite, Source = from.Source };
         await store.SaveOwnRoutineAsync(copy);
         return copy;
@@ -381,16 +382,17 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
     {
         var execution = await BeginExecutionAsync(dayId, itemId);
         var item = execution.Item.Recipe;
+        var target = OwnRoutines.OptionOf(execution.Item)?.TargetId ?? item.TargetId;
         return item.Kind switch
         {
-            "exercise" => $"exercises/{Uri.EscapeDataString(item.TargetId)}?execution={execution.Id}",
-            "drill" => $"drills/{Uri.EscapeDataString(item.TargetId)}?execution={execution.Id}",
+            "exercise" => $"exercises/{Uri.EscapeDataString(target)}?execution={execution.Id}",
+            "drill" => $"drills/{Uri.EscapeDataString(target)}?execution={execution.Id}",
             _ => $"routine/play/{execution.Id}",
         };
     }
     public Task<RoutineExecution?> GetExecutionAsync(string id) => store.GetRoutineExecutionAsync(id);
-    public Task<long> RecordAttemptAsync(string executionId, string submissionId, AttemptRecord attempt, double activeSeconds, int completedPasses = 0) =>
-        store.RecordRoutineAttemptAsync(executionId, submissionId, attempt, activeSeconds, completedPasses);
+    public Task<long> RecordAttemptAsync(string executionId, string submissionId, AttemptRecord attempt, double activeSeconds, int completedPasses = 0, bool? goalReached = null) =>
+        store.RecordRoutineAttemptAsync(executionId, submissionId, attempt, activeSeconds, completedPasses, goalReached);
     public Task CheckpointAsync(string executionId, double totalActiveSeconds, bool pause = false) => store.CheckpointRoutineExecutionAsync(executionId, totalActiveSeconds, pause);
     public Task CompleteAsync(string executionId, bool skipped = false) => store.CompleteRoutineExecutionAsync(executionId, skipped);
     public Task DeactivateAsync() => store.DeactivateRoutineAsync();
@@ -438,10 +440,15 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
                 using var document = JsonDocument.Parse(attempt.Measures);
                 var measures = document.RootElement;
                 if (measures.TryGetProperty("stopped", out var stopped) && stopped.ValueKind == JsonValueKind.True) continue;
+                if (quiz && measures.TryGetProperty("complete", out var complete) && complete.ValueKind == JsonValueKind.False) continue;
+                if (technique && measures.TryGetProperty("fullPattern", out var full) && full.ValueKind == JsonValueKind.False) continue;
                 if (technique && timed)
                 {
                     var valid = measures.TryGetProperty("valid", out var value) && value.ValueKind == JsonValueKind.True;
-                    var spread = new[] { "right", "left" }.Select(hand => measures.TryGetProperty(hand, out var result) && result.ValueKind == JsonValueKind.Object && result.TryGetProperty("IoiSdPercent", out var sd) ? sd.GetDouble() : (double?)null).OfType<double>().DefaultIfEmpty(double.PositiveInfinity).Max();
+                    var metrics = measures.TryGetProperty("technique", out var nested) ? nested : measures;
+                    var spread = new[] { "right", "left" }.Select(hand => metrics.TryGetProperty(hand, out var result) &&
+                        result.ValueKind == JsonValueKind.Object && result.TryGetProperty("IoiSdPercent", out var sd) ? sd.GetDouble() : (double?)null)
+                        .OfType<double>().DefaultIfEmpty(double.PositiveInfinity).Max();
                     comparable.Add((attempt, valid && spread <= 8, !valid || spread > 16));
                 }
                 else
@@ -467,7 +474,7 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
             var reason = feedback == "hard" ? "You reported this activity as too hard." : easier ? "Repeated comparable practice suggests an easier step." : "Three comparable runs over multiple days support a small next step.";
             if (quiz)
             {
-                var top = catalog.Single(c => c.Kind == "drill" && c.Id == item.TargetId).MaxStep;
+                var top = catalog.FirstOrDefault(c => c.Kind == "drill" && c.Id == (prepared.OptionId ?? item.TargetId))?.MaxStep ?? item.Step;
                 var step = Math.Clamp(item.Step + (easier ? -1 : 1), 1, top);
                 if (step != item.Step) suggestions.Add(new(item.Id, item.Tempo, item.Tempo, recent.Length, reason, SuggestedStep: step));
                 continue;
@@ -494,11 +501,16 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
         var definition = await ActiveAsync() ?? throw new InvalidOperationException("There is no accepted routine.");
         var suggestions = await AdjustmentsAsync();
         if (suggestions.Count == 0) throw new InvalidOperationException("More comparable practice is needed before suggesting an adjustment.");
-        var draft = new RoutineDraft(definition.Title, definition.Summary, definition.Items.Select(i => suggestions.FirstOrDefault(s => s.ItemId == i.Recipe.Id) is { } suggestion ? i.Recipe with
+        var draft = new RoutineDraft(definition.Title, definition.Summary, definition.Items.Select(i =>
         {
-            Tempo = suggestion.SuggestedTempo, PreparationBeats = suggestion.SuggestedPreparationBeats ?? i.Recipe.PreparationBeats,
-            Step = suggestion.SuggestedStep ?? i.Recipe.Step, Mode = suggestion.SuggestedMode ?? i.Recipe.Mode,
-        } : i.Recipe).ToArray());
+            var target = i.Recipe.TargetId == "independence" ? "independence" : OwnRoutines.OptionOf(i)?.Id ?? i.Recipe.TargetId;
+            var item = i.Recipe with { TargetId = target };
+            return suggestions.FirstOrDefault(s => s.ItemId == item.Id) is { } suggestion ? item with
+            {
+                Tempo = suggestion.SuggestedTempo, PreparationBeats = suggestion.SuggestedPreparationBeats ?? item.PreparationBeats,
+                Step = suggestion.SuggestedStep ?? item.Step, Mode = suggestion.SuggestedMode ?? item.Mode,
+            } : item;
+        }).ToArray());
         var prepared = RoutineCompiler.Prepare(draft, definition.Request, definition.Source);
         var job = new RoutineGenerationJob(Guid.NewGuid().ToString("N"), 0, RoutineGenerationState.Ready, DateTimeOffset.UtcNow,
             definition.Request, await EvidenceAsync(), definition.Source, "local", "practice-adjustment", draft, prepared);

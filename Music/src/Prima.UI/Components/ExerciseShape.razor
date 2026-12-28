@@ -25,7 +25,8 @@ else
 @code {
     private const double Width = 240, Height = 120, Pad = 8;
 
-    [Parameter, EditorRequired] public Exercise Exercise { get; set; } = default!;
+    [Parameter] public Exercise? Exercise { get; set; }
+    [Parameter] public string? Mei { get; set; }
 
     /// <summary>What it says to a screen reader.</summary>
     [Parameter] public string? Label { get; set; }
@@ -37,7 +38,7 @@ else
 
     protected override void OnParametersSet()
     {
-        var notes = ExerciseShapes.Of(Exercise);
+        var notes = Exercise is not null ? ExerciseShapes.Of(Exercise) : ExerciseShapes.Opening(MeiReader.Read(Mei!));
         if (notes.Count == 0)
         {
             (bars, octaves) = ([], []);

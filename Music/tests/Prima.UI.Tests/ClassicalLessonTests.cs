@@ -80,6 +80,8 @@ public class ClassicalLessonTests
         await using var host = new ComponentHost(new FolderBundle(Path.Combine(root!.FullName, "Music", "library")));
         await host.Store.SaveTrackAsync<List<string>>(RoutineService.StandardTrack, []);
         var service = host.Context.Services.GetRequiredService<RoutineService>();
+        await service.RoutinesAsync();
+        await host.Store.InstallLessonsAsync(Lessons.All);
         var lesson = (await service.RoutinesAsync(true)).Single(l => l.StandardKey == key);
         var item = lesson.Items.First(i => i.Recipe.Kind == "piece" && i.Recipe.Hands == HandUse.Right);
         Assert.Equal(entry, item.Recipe.FirstBar);

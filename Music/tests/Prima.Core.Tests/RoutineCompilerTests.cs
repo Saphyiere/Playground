@@ -145,10 +145,11 @@ public class RoutineCompilerTests
     public void Reading_quizzes_do_not_claim_timed_play_and_independence_is_major_only()
     {
         var input = RoutineCompiler.Input(new RoutineRequest(10, "Practice"), Evidence);
-        var reading = new RoutineItem { Id = "read", Kind = "drill", TargetId = "geography", Title = "Exercise", Purpose = "Find notes", Hands = HandUse.Together };
+        var reading = new RoutineItem { Id = "read", Kind = "drill", TargetId = "note-landings", Title = "Exercise", Purpose = "Find notes", Hands = HandUse.Together };
         Assert.Empty(RoutineCompiler.Check(input, new RoutineDraft("Routine", "Practice", [reading])));
         Assert.NotEmpty(RoutineCompiler.Check(input, new RoutineDraft("Routine", "Practice", [reading with { Mode = "time" }])));
-        Assert.Equal(new[] { "wait" }, input.Catalog.Single(c => c.Kind == "drill" && c.Id == "geography").Modes);
+        Assert.Equal(new[] { "wait" }, input.Catalog.Single(c => c.Kind == "drill" && c.Id == "note-landings").Modes);
+        Assert.Empty(RoutineCompiler.Check(input, new RoutineDraft("Routine", "Practice", [reading with { TargetId = "geography", Mode = "time" }])));
         var independence = reading with { TargetId = "independence", Hands = HandUse.Right };
         Assert.Empty(RoutineCompiler.Check(input, new RoutineDraft("Routine", "Practice", [independence])));
         Assert.NotEmpty(RoutineCompiler.Check(input, new RoutineDraft("Routine", "Practice", [independence with { Minor = true }])));

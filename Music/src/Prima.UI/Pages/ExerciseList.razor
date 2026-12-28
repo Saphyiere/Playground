@@ -11,11 +11,11 @@
 
 @* The exercises and the drills as one catalogue, laid out as the Library is: its lists down the left (the ones to start with, not
    tried yet and played lately, then every type, what each trains, or each level), and what's chosen beside them as cards. A
-   card shows what an exercise is before a word is read, its shape (how its notes move), with its name, a tag or two and when
+   card shows what an exercise is before a word is read, its shape (how its notes move), with its name and when
    it was last done; it opens the exercise, or the drill, and its + puts it in one of your routines. The drills are a type of
    their own: new every time, each moving you on a step as you get it right. The search looks in every name and word. *@
 <div class="lib ex-lib">
-    <PageHead Title="Exercises" Kicker="@($"{Exercises.All.Count} entries · includes {Exercises.All.Count(e => e.Kind == ExerciseKind.Drill)} drills")">
+    <PageHead Title="Exercises" Kicker="@($"{ExerciseCatalogue.Main.Count} exercises · {Hanon.All.Count} Hanon studies")">
         <input class="text-field head-search" type="search" placeholder="Find one: trill, pedal…" aria-label="Find an exercise" value="@search" @oninput="e => search = e.Value?.ToString()" />
         <a class="mu-btn" data-piano="off" data-action="new-routine" href="routines?new=1">New routine</a>
     </PageHead>
@@ -31,7 +31,11 @@
                 <a class="col-item" href="@Address(show: key)" aria-current="@Current(show: key)"><span>@label</span><span class="n">@Picked(key).Count()</span></a>
             }
             <a class="col-item" href="@Address(show: "hanon")" aria-current="@Current("hanon")"><span>Hanon</span><span class="n">@Hanon.All.Count</span></a>
-            <p class="col-title">Catalogue · @Exercises.All.Count</p>
+            @if (custom.Count > 0)
+            {
+                <a class="col-item" href="@Address(show: "claude")" aria-current="@Current("claude")"><span>From Claude</span><span class="n">@custom.Count</span></a>
+            }
+            <p class="col-title">Catalogue · @ExerciseCatalogue.Main.Count</p>
             <p class="col-by">
                 @foreach (var (key, label) in Lists)
                 {
@@ -44,7 +48,7 @@
                 @foreach (var (topic, label) in Topics(ListShown))
                 {
                     <a class="col-item" href="@Address(by: ListShown, trains: topic)" aria-current="@(Trains == topic && Search is null ? "true" : null)">
-                        <span>@label</span><span class="n">@Exercises.All.Count(e => ExerciseGuide.Includes(e, topic))</span>
+                        <span>@label</span><span class="n">@ExerciseCatalogue.Playable.Count(e => Includes(e, topic))</span>
                     </a>
                 }
             }
@@ -52,24 +56,24 @@
             {
                 @foreach (var focus in ExerciseFocus.All)
                 {
-                    <a class="col-item" href="@Address(by: "trains", trains: focus.Key)" aria-current="@(Trains == focus.Key && Search is null ? "true" : null)"><span>@focus.Name</span><span class="n">@Exercises.All.Count(e => ExerciseFocus.Trains(e.Id, focus.Key))</span></a>
+                    <a class="col-item" href="@Address(by: "trains", trains: focus.Key)" aria-current="@(Trains == focus.Key && Search is null ? "true" : null)"><span>@focus.Name</span><span class="n">@ExerciseCatalogue.Playable.Count(e => Includes(e, focus.Key))</span></a>
                 }
             }
             else if (ListShown == "levels")
             {
                 @foreach (var level in Enumerable.Range(1, ExerciseGuide.Levels.Length - 1))
                 {
-                    <a class="col-item" href="@Address(by: "levels", level: LevelKey(level))" aria-current="@(Level == LevelKey(level) && Search is null ? "true" : null)"><span>@ExerciseGuide.Levels[level]</span><span class="n">@Exercises.All.Count(e => e.ToPlay && ExerciseGuide.Entries[e.Id].Stage == level)</span></a>
+                    <a class="col-item" href="@Address(by: "levels", level: LevelKey(level))" aria-current="@(Level == LevelKey(level) && Search is null ? "true" : null)"><span>@ExerciseGuide.Levels[level]</span><span class="n">@ExerciseCatalogue.Playable.Count(e => HasLevel(e, level))</span></a>
                 }
             }
             else
             {
-                @foreach (var section in Exercises.Sections.Where(s => ToPlay(s)))
+                @foreach (var section in Exercises.Sections.Where(s => InType(s.Key).Any(e => e.ToPlay)))
                 {
                     <a class="col-item" href="@Address(type: section.Key)" aria-current="@(Type == section.Key && Search is null ? "true" : null)"><span>@Short(section)</span><span class="n">@InType(section.Key).Count()</span></a>
                 }
-                <p class="col-title">To read · @Exercises.All.Count(e => !e.ToPlay)</p>
-                @foreach (var section in Exercises.Sections.Where(s => !ToPlay(s)))
+                <p class="col-title">Reference · @ExerciseCatalogue.Reference.Count</p>
+                @foreach (var section in Exercises.Sections.Where(s => InType(s.Key).Any() && !InType(s.Key).Any(e => e.ToPlay)))
                 {
                     <a class="col-item" href="@Address(type: section.Key)" aria-current="@(Type == section.Key && Search is null ? "true" : null)"><span>@Short(section)</span><span class="n">@InType(section.Key).Count()</span></a>
                 }
@@ -80,11 +84,14 @@
             @{
                 var (title, about) = Heading();
                 var shown = Shown().ToList();
+                var saved = Search is { } query
+                    ? custom.Where(c => c.Step.Recipe.Title.Contains(query, StringComparison.OrdinalIgnoreCase) || c.Routine.Title.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList()
+                    : Current("claude") is not null ? custom : [];
             }
             <div class="lib-main-head">
                 <div>
                     <h2 class="col-head">@title</h2>
-                    <p class="col-sub">@(shown.Count == 1 ? "1" : $"{shown.Count}") · @about</p>
+                    <p class="col-sub">@(shown.Count + saved.Count) · @about</p>
                 </div>
             </div>
             @if (Current("hanon") is not null)
@@ -92,16 +99,15 @@
                 <div class="control-row">
                     @if (focusRoutine is not null)
                     {
-                        <a class="mu-btn" data-piano="off" href="@($"routines/{focusRoutine}")">Light returns and rotation</a>
+                        <a class="mu-btn" data-piano="off" href="@($"routines/{focusRoutine}")">Hanon Focus</a>
                     }
-                    <a class="mu-btn" data-piano="off" href="routines?whose=lessons&amp;collection=Hanon">Guided studies</a>
                     <a class="mu-btn" data-piano="off" href="routines/hanon/keys">Through the Keys</a>
                     <a class="mu-btn" data-piano="off" href="routines/hanon/book">Complete Hanon</a>
                 </div>
             }
             @* Keyed by the list shown, so another list's cards arrive whole. *@
             <div class="lib-col" data-keep="exercises" data-at="@($"{Show} {Type} {Trains} {Level}")" @key="@($"{Show} {Type} {Trains} {Level}")">
-                @if (shown.Count == 0)
+                @if (shown.Count + saved.Count == 0)
                 {
                     <p class="page-note">@(Search is { } words ? $"No exercises match “{words}”." : "No exercises in this section.")</p>
                 }
@@ -113,7 +119,7 @@
                     {
                         var was = Done(exercise);
                         <div class="ex-card-at">
-                        <a class="ex-card" href="@(exercise.Route ?? $"exercises/{exercise.Id}")" data-exercise="@exercise.Id">
+                        <a class="ex-card" href="@(exercise.Id == "geography" ? "drills/geography?option=geography" : exercise.Route ?? $"exercises/{exercise.Id}")" data-exercise="@exercise.Id">
                             @if (exercise.ToPlay)
                             {
                                 <ExerciseShape Exercise="exercise" Label="@($"How {exercise.Name} goes")" />
@@ -123,18 +129,12 @@
                                 <span class="ex-shape ex-shape-read" aria-hidden="true">@Short(Exercises.Sections.First(s => s.Key == exercise.Section))</span>
                             }
                             <span class="ex-card-name">@exercise.Name</span>
-                            <span class="ex-card-meta">
-                                <span class="ex-card-tags">
-                                    @foreach (var tag in Tags(exercise))
-                                    {
-                                        <span class="piece-tag">@tag</span>
-                                    }
-                                </span>
-                                @if (exercise.Kind != ExerciseKind.Way)
-                                {
+                            @if (exercise.Kind != ExerciseKind.Way)
+                            {
+                                <span class="ex-card-meta">
                                     <span class="exercise-done @(was is null ? "" : was.Last == Today ? "today" : "before")">@(was is null ? "Not tried" : was.Last == Today ? "Today" : was.Last.ToString("d MMM", CultureInfo.InvariantCulture))</span>
-                                }
-                            </span>
+                                </span>
+                            }
                         </a>
                         @if (OwnRoutines.CanHave(exercise))
                         {
@@ -146,6 +146,19 @@
                     }
                 </div>
                 }
+                @foreach (var group in saved.GroupBy(c => c.Routine.Revision))
+                {
+                    <h3 class="col-title">@RoutineWords.American(group.First().Routine.Title)</h3>
+                    <div class="ex-cards">
+                    @foreach (var (routine, step) in group)
+                    {
+                        <a class="ex-card" data-custom="@step.Recipe.Id" href="@($"exercises/claude/{Uri.EscapeDataString(routine.Revision)}/{Uri.EscapeDataString(step.Recipe.Id)}")">
+                            <ExerciseShape Mei="@step.Mei" Label="@step.Recipe.Title" />
+                            <span class="ex-card-name">@RoutineWords.American(step.Recipe.Title)</span>
+                        </a>
+                    }
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -155,7 +168,7 @@
 
 @code {
     // The lists at the top of the left column, before the catalogue's: picks of the ones to play.
-    private static readonly (string Key, string Label)[] Picks = [("start", "Start here"), ("new", "Not tried yet"), ("lately", "Played lately")];
+    private static readonly (string Key, string Label)[] Picks = [("start", "Start here"), ("all", "All exercises"), ("new", "Not tried yet"), ("lately", "Played lately")];
 
     // What the catalogue is listed by, as the Library lists by composers, kinds or levels.
     private static readonly (string Key, string Label)[] Lists = [("types", "Types"), ("skills", "Skills"), ("levels", "Levels"), ("styles", "Styles"), ("collections", "Collections")];
@@ -186,10 +199,11 @@
     // Runs on the exercises' pieces, by piece.
     private List<DoneRecord> played = [];
     // What's in your routines, each as its kind and id there; the exercise whose + was tapped, and where; and what was done.
-    private HashSet<(string Kind, string Target)> mine = [];
+    private HashSet<string> mine = [];
     private (Exercise Exercise, double X, double Y)? adding;
     private string? note;
     private string? focusRoutine;
+    private List<(RoutineDefinition Routine, Prima.Core.Routines.PreparedRoutineItem Step)> custom = [];
     private string? search;
     private bool ready;
 
@@ -209,14 +223,16 @@
         done = await Store.GetDoneAsync("exercise", [.. Exercises.All.Where(e => e.Route is not null).Select(e => KindOf(e.Route!))]);
         played = [.. (await Store.GetDoneAsync("piece")).Where(d => d.SetId is { } id && ExercisePieces.Is(id))];
         var routines = await Routines.RoutinesAsync(includeLessons: true);
+        custom = [.. routines.SelectMany(r => r.CustomExercises.Select(step => (r, step)))];
         focusRoutine = routines.FirstOrDefault(r => r.BuiltIn && r.StandardKey == "hanon-focus")?.Revision;
         Mine(routines.Where(r => r.Own).ToList());
         ready = true;
     }
 
-    private void Mine(IReadOnlyList<RoutineDefinition> own) => mine = [.. own.SelectMany(r => r.Items).Select(i => OwnRoutines.ExerciseOf(i.Recipe)).OfType<Exercise>().Select(OwnRoutines.Of)];
+    private void Mine(IReadOnlyList<RoutineDefinition> own) => mine = [.. own.SelectMany(r => r.Items)
+        .Select(i => OwnRoutines.OptionOf(i)?.Id ?? OwnRoutines.ExerciseOf(i.Recipe)?.Id).OfType<string>().Select(ExerciseCatalogue.Parent)];
 
-    private bool InARoutine(Exercise exercise) => mine.Contains(OwnRoutines.Of(exercise));
+    private bool InARoutine(Exercise exercise) => mine.Contains(exercise.Id);
 
     // Each drill's attempts are kept under its own kind: the route's last part, but a scale's and an arpeggio's by one of them.
     private static string KindOf(string route) => route.Split('/')[^1] switch
@@ -226,7 +242,12 @@
         var key => key,
     };
 
-    private static bool ToPlay(ExerciseSection section) => Exercises.All.Any(e => e.Section == section.Key && e.ToPlay);
+    // A variation is discoverable by its old name and skills, but contributes a single card to each result.
+    private static bool Includes(Exercise e, string topic) =>
+        ExerciseCatalogue.Options(e.Id).Any(o => ExerciseGuide.Includes(o.Entry, topic));
+
+    private static bool HasLevel(Exercise e, int level) =>
+        ExerciseCatalogue.Options(e.Id).Any(o => ExerciseGuide.Entries[o.TargetId].Stage == level);
 
     // A type's name in the list: its section's, to its first comma or "and" where it's long ("Broken chords and left-hand patterns").
     private static string Short(ExerciseSection section) => section.Key switch
@@ -243,28 +264,33 @@
         _ => section.Name,
     };
 
-    // A type's exercises: the drills every drill, wherever its section is; any other its section's.
-    private static IEnumerable<Exercise> InType(string type) => type == "drills" ? Exercises.All.Where(e => e.Kind == ExerciseKind.Drill)
-        : Exercises.All.Where(e => e.Section == type && e.Id is not ("trill-1-2" or "hanon"));
+    private static IEnumerable<Exercise> InType(string type) => type == "drills"
+        ? ExerciseCatalogue.Main.Where(e => e.Kind == ExerciseKind.Drill)
+        : ExerciseCatalogue.Main.Where(e => e.Section == type || ExerciseCatalogue.Options(e.Id).Any(o => o.Entry.Section == type))
+            .Concat(ExerciseCatalogue.Reference.Where(e => e.Section == type));
 
     private static string LevelKey(int level) => level switch { 1 => "start", 3 => "beginner", 5 => "later", _ => level.ToString(CultureInfo.InvariantCulture) };
 
     private IEnumerable<Exercise> Picked(string pick) => pick switch
     {
-        "new" => Exercises.All.Where(e => e.ToPlay && Done(e) is null),
-        "lately" => Exercises.All.Select(e => (Exercise: e, Done: Done(e))).Where(x => x.Done is { } d && d.Last >= Today.AddDays(-30)).OrderByDescending(x => x.Done!.Last).Select(x => x.Exercise),
-        _ => Exercises.All.Where(e => e.ToPlay && ExerciseGuide.Entries[e.Id].Stage == 1),
+        "all" => ExerciseCatalogue.Main,
+        "new" => ExerciseCatalogue.Main.Where(e => Done(e) is null),
+        "lately" => ExerciseCatalogue.Main.Select(e => (Exercise: e, Done: Done(e))).Where(x => x.Done is { } d && d.Last >= Today.AddDays(-30)).OrderByDescending(x => x.Done!.Last).Select(x => x.Exercise),
+        _ => ExerciseCatalogue.Main.Where(e => HasLevel(e, 1)),
     };
 
     // What's shown beside the lists: what was searched for, or the type, focus or level chosen, or a pick. A pick or a type keeps
     // its own order; the rest go by type, as the catalogue lists the types, a family with its type's others.
     private IEnumerable<Exercise> Shown() =>
-        Search is { } words ? ByType(Exercises.All.Where(e => Exercises.Matches(e, words)))
+        Search is { } words ? ByType(ExerciseCatalogue.Playable.Concat(ExerciseCatalogue.Reference).Where(e =>
+            Exercises.Matches(e, words) || ExerciseCatalogue.Options(e.Id).Any(o =>
+                o.Name.Contains(words, StringComparison.OrdinalIgnoreCase) || Exercises.Matches(o.Entry, words))))
         : Type is { } type ? InType(type)
-        : Trains is { } trains ? ByType(Exercises.All.Where(e => ExerciseGuide.Includes(e, trains)))
-        : Level is { } level ? ByType(Exercises.All.Where(e => e.ToPlay && LevelKey(ExerciseGuide.Entries[e.Id].Stage) == level))
-        : Show is "lately" ? Picked("lately")
+        : Trains is { } trains ? ByType(ExerciseCatalogue.Playable.Where(e => Includes(e, trains)))
+        : Level is { } level ? ByType(ExerciseCatalogue.Playable.Where(e => ExerciseCatalogue.Options(e.Id).Any(o => LevelKey(ExerciseGuide.Entries[o.TargetId].Stage) == level)))
+        : Show is "lately" or "all" ? Picked(Show)
         : Show is "hanon" ? Hanon.All
+        : Show is "claude" ? []
         : ByType(Picked(Show ?? "start"));
 
     private static IEnumerable<Exercise> ByType(IEnumerable<Exercise> exercises) =>
@@ -278,27 +304,20 @@
         : Level is { } level ? (ExerciseGuide.Levels[Enumerable.Range(1, 8).FirstOrDefault(i => LevelKey(i) == level)], "Choose a comfortable starting point")
         : (Show ?? "start") switch
         {
+            "all" => ("All exercises", "Choose an exercise, then use Change to select a variation."),
             "new" => ("Not tried yet", "to play, not played yet"),
             "lately" => ("Played lately", "the last month's, the latest first"),
             "hanon" => ("Hanon", "The Virtuoso Pianist in 60 Exercises"),
+            "claude" => ("From Claude", "Music from accepted routines"),
             _ => ("Start here", "the ones for the first weeks"),
         };
 
-    // Its tags: a drill, a family with variations, the first weeks' or for later, and one to read. Its + is lit while it's in a
-    // routine of yours.
-    private IEnumerable<string> Tags(Exercise exercise)
-    {
-        if (exercise.Kind == ExerciseKind.Drill) yield return "Drill";
-        if (ExerciseFamilies.Of(exercise.Id) is not null) yield return "Variations";
-        if (!exercise.ToPlay) yield return "To read";
-        else yield return ExerciseGuide.Levels[ExerciseGuide.Entries[exercise.Id].Stage];
-    }
-
     // When an exercise was done: its own attempts, or a drill's under its kind; for one played from its music, the latest of
     // those and the runs on its pieces.
-    private DoneRecord? Done(Exercise exercise) => exercise.Route is { } route
-        ? done.FirstOrDefault(d => d.Kind == KindOf(route))
-        : done.Where(d => d.Kind == "exercise" && d.SetId == exercise.Id).Concat(played.Where(d => ExercisePieces.Find(d.SetId!)?.Exercise.Id == exercise.Id)).MaxBy(d => d.Last);
+    private DoneRecord? Done(Exercise exercise) => ExerciseCatalogue.Options(exercise.Id).Select(o => o.Entry).DistinctBy(e => e.Id)
+        .SelectMany(e => e.Route is { } route ? done.Where(d => d.Kind == KindOf(route))
+            : done.Where(d => d.Kind == "exercise" && d.SetId == e.Id).Concat(played.Where(d => d.SetId == ExercisePieces.IdOf(e))))
+        .MaxBy(d => d.Last);
 
     private string? Current(string show) => Search is null && Type is null && Trains is null && Level is null && (Show ?? "start") == show ? "true" : null;
 

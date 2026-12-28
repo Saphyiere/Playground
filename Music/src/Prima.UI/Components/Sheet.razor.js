@@ -284,7 +284,7 @@ function drawPassage(element, state) {
     }
     state.fitted = { kind, fit };
     // When each moment of the music is, as laid out last (its time doesn't change with the layout): a page turned keeps its own.
-    if (!turnedOnly) state.timemap = tk.renderToTimemap({ includeMeasures: true });
+    if (!turnedOnly) state.timemap = options.timeMap ?? tk.renderToTimemap({ includeMeasures: true });
     finish(element, state);
 }
 
@@ -854,7 +854,7 @@ async function ended(element, state, run, went) {
 async function timed(state, live) {
     const of = state.options.measures ?? "";
     if (state.timemap && state.timed === of) return true;
-    const map = await ask("timemap");
+    const map = state.options.timeMap ?? await ask("timemap");
     if (!live()) return false;
     Object.assign(state, { timemap: map, timed: of, points: null });
     return true;

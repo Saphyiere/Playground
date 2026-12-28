@@ -2,6 +2,7 @@
 @page "/routines/{Revision}"
 @inject RoutineService Routines
 @inject PrimaStore Store
+@inject PrimaSettings Settings
 @inject NavigationManager Nav
 @inject AppNavigation Navigation
 @using Prima.Core.Generation
@@ -107,14 +108,16 @@ else
                 @for (var index = 0; index < routine.Items.Count; index++)
                 {
                     var at = index;
-                    var item = routine.Items[at].Recipe;
+                    var prepared = routine.Items[at];
+                    var item = prepared.Recipe;
                     var progress = day?.Items.FirstOrDefault(i => i.ItemId == item.Id);
                     var state = progress?.State switch { RoutineItemState.Done => "done", RoutineItemState.Skipped => "skipped", _ => item.Id == go?.Id ? "now" : null };
-                    var exercise = OwnRoutines.ExerciseOf(item);
+                    var option = OwnRoutines.OptionOf(prepared);
+                    var exercise = option?.Entry ?? OwnRoutines.ExerciseOf(item);
                     var technique = OwnRoutines.Rcm(routine, item);
                     var place = rotations.GetValueOrDefault(item.Id);
                     var choosing = !editing && item.Id == choosingRcm;
-                    <li class="rt-track" data-routine-item="@item.Id" data-state="@state">
+                    <li class="rt-track" data-routine-item="@item.Id" data-option="@option?.Id" data-state="@state">
                         <span class="rt-no">@((at + 1).ToString("00"))</span>
                         @if (exercise is { ToPlay: true })
                         {
@@ -130,21 +133,31 @@ else
                         }
                         @if (choosing && technique is not null && place is not null)
                         {
-                            <label class="rt-name">
+                            <div class="rt-name">
                                 <b>@technique.Name</b>
-                                <select class="text-field" data-action="rcm-select" value="@place.Index" disabled="@busy" @onchange="e => SelectRcm(technique, place, e.Value)">
-                                    @for (var i = 0; i < technique.Count; i++)
-                                    {
-                                        <option value="@i">@technique.At(i).Played</option>
-                                    }
-                                </select>
-                            </label>
+                                <RoutinePicker TValue="int" Id="rcm-select" Label="Key and hands" Value="@place.Index" Disabled="@busy"
+                                               Options="@(Enumerable.Range(0, technique.Count))" Display="@(i => technique.At(i).Played)"
+                                               ValueChanged="@(i => SelectRcm(technique, place, i))" />
+                            </div>
+                        }
+                        else if (editing && option is not null && exercise?.ToPlay == true && ExerciseCatalogue.Options(option.Id) is { Count: > 1 } options)
+                        {
+                            <div class="rt-name">
+                                <b>@ExerciseCatalogue.Name(option.Id)</b>
+                                <RoutinePicker TValue="string" Id="@($"variation-{at}")" Label="Variation" Value="@option.Id" Disabled="@busy"
+                                               Options="@(options.Select(o => o.Id))" Display="@(id => ExerciseCatalogue.Option(id)!.Name)"
+                                               ValueChanged="@(id => id == option.Id ? Task.CompletedTask : Change(at, items => items[at] = OwnRoutines.Activity(ExerciseCatalogue.Option(id)!, item.Minutes) with { Repeat = prepared.Repeat }))" />
+                            </div>
                         }
                         else
                         {
                             <button type="button" class="rt-name" data-piano="off" data-action="routine-start-item" disabled="@busy" @onclick="() => Start(item.Id)">
-                                <b>@(technique?.Name ?? RoutineWords.American(item.Title))</b>
+                                <b>@(technique?.Name ?? OwnRoutines.NameOf(prepared))</b>
                                 <span>@Played(item)</span>
+                                @if (!editing && prepared.Repeat is { } rule)
+                                {
+                                    <span>@RepeatChoice.Description(rule, true)</span>
+                                }
                             </button>
                         }
                         <span class="rt-trend"><b>@Trend(item)</b><span>@item.Minutes min@(Status(progress) is { } status ? $" · {status}" : "")</span></span>
@@ -168,16 +181,21 @@ else
                                 <button type="button" class="mu-btn lb-small" data-piano="off" data-action="rcm-choose" aria-expanded="@(choosing ? "true" : "false")" disabled="@busy" @onclick="() => choosingRcm = choosing ? null : item.Id">@(choosing ? "Done" : "Choose")</button>
                             </span>
                         }
+                        @if (editing && ExerciseSet.Supports(prepared))
+                        {
+                            var canRotate = technique is null && (item.Kind == "drill" || exercise is not null && Exercises.KeysOf(exercise).Count > 1);
+                            <details @key="item.Id" class="routine-history rt-repeat">
+                                <summary>Repeat exercise · @(prepared.Repeat is { } goal ? RepeatChoice.Description(goal, true) : "Off")</summary>
+                                <RepeatChoice Value="@prepared.Repeat" Keys="canRotate" Next="Next activity" Disabled="busy" Routine="true" Editing="true"
+                                              Changed="value => Change(at, items => items[at] = prepared with { Repeat = value })" />
+                            </details>
+                        }
                     </li>
                 }
             </ol>
             @if (routine.Own)
             {
                 <div class="control-row"><a class="mu-btn" data-piano="off" data-action="routine-add" href="exercises">Add exercises</a></div>
-                @if (editing)
-                {
-                    <RoutineActivityBuilder @key="routine.Revision" Disabled="busy" OnAdd="item => Save(routine with { Items = [.. routine.Items, item] })" />
-                }
             }
             @if (adjustments.Count > 0)
             {
@@ -216,17 +234,11 @@ else
                 <div class="mu-readout"><span class="mu-readout-label">This week</span><span class="mu-readout-value">@($"{standing.WeekMinutes:0} min")</span></div>
                 <div class="mu-readout"><span class="mu-readout-label">Clean runs</span><span class="mu-readout-value">@($"{standing.CleanRuns}/{standing.Runs}")</span></div>
             </div>
-            @if (routine.Stage is not null)
-            {
-                <div class="control-row">
-                    <button type="button" class="mu-toggle" data-action="lesson-objective" aria-pressed="@(applied ? "true" : "false")" @onclick="MarkObjective"><span class="mu-led"></span>I can use this in music</button>
-                </div>
-            }
             @if (standing.Faster is { Timed: > 0 } faster && standing.FirstRun is { } first)
             {
                 <p class="rep-line"><b>Faster</b> · @($"{faster.Faster} of {faster.Timed} since {RoutineStanding.When(first, today)}")</p>
             }
-            <p class="rep-line">@if (go is not null) { <b>Next</b>@($" · {RoutineWords.American(go.Title)}") } else if (routine.Items.Count > 0) { <b>Done today</b>@(" · again tomorrow") }</p>
+            <p class="rep-line">@if (go is not null) { <b>Next</b>@($" · {OwnRoutines.NameOf(routine.Items.First(i => i.Recipe.Id == go.Id))}") } else if (routine.Items.Count > 0) { <b>Done today</b>@(" · again tomorrow") }</p>
             <div class="control-row">
                 <button type="button" class="mu-toggle" data-piano="off" data-action="routine-today" aria-pressed="@(Following ? "true" : "false")" disabled="@(busy || routine.Items.Count == 0)" @onclick="OnToday"><span class="mu-led"></span>Use as daily routine</button>
             </div>
@@ -244,7 +256,6 @@ else
     [Parameter] public string? Revision { get; set; }
 
     private RoutineDefinition? routine;
-    private bool applied;
     private RoutineDefinition? active;
     private RoutineDay? day;
     private RoutineStanding? standing;
@@ -252,6 +263,7 @@ else
     private IReadOnlyList<RoutineAdjustment> adjustments = [];
     // How each activity of yours is played now, as you last left its exercise: "G major · both hands · ♩ 92".
     private Dictionary<string, string> played = [];
+    private IReadOnlyDictionary<string, string> settings = new Dictionary<string, string>();
     private Dictionary<string, RcmPractice> rotations = [];
     private string? choosingRcm;
     private string? sourceWarning;
@@ -268,7 +280,7 @@ else
 
     private string Called => routine is null ? "" : routine.Own ? routine.Title : RoutineWords.American(routine.Title);
 
-    private string Kicker => routine is null ? "" : $"{(routine.BuiltIn ? "Built-in" : routine.Own ? "Your routine" : "From Claude")} · {(routine.Items.Count == 1 ? "1 activity" : $"{routine.Items.Count} activities")} · {routine.Items.Sum(i => i.Recipe.Minutes)} min";
+    private string Kicker => routine is null ? "" : $"{(routine.BuiltIn ? "Built-in" : routine.Own ? "Your routine" : "From Claude")} · {(routine.Items.Count == 1 ? "1 exercise" : $"{routine.Items.Count} exercises")} · {routine.Items.Sum(i => i.Recipe.Minutes)} min";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -297,12 +309,12 @@ else
         routine = Revision is null ? active : await Routines.GetDefinitionAsync(Revision);
         if (routine is null) return;
 
-        applied = routine.Stage is not null && await Store.GetTrackAsync<bool>($"lesson-goal:{routine.Revision}");
         day = await Routines.DayAsync(routine.Revision);
         standing = RoutineStanding.Of(routine, await Routines.TimesAsync(), await Routines.RunsAsync(), today);
         stars = await Routines.StarredAsync();
         adjustments = Following && !routine.Own ? await Routines.AdjustmentsAsync() : [];
         played = [];
+        settings = await Store.GetSettingsAsync();
         rotations = [];
         choosingRcm = null;
         foreach (var prepared in routine.Items)
@@ -321,9 +333,12 @@ else
         {
             var place = await RcmPractice.ReadAsync(Store, routine!.Revision, item.Id);
             rotations[item.Id] = place;
-            return $"{activity.At(place.Index).Played} · RCM ♩ {activity.Rcm:0} {activity.Note}";
+            var name = OwnRoutines.ExerciseOf(item)?.Name;
+            var source = name is null || activity.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase) ? "" : $"{name} · ";
+            return $"{source}{activity.At(place.Index).Played} · RCM ♩ {activity.Rcm:0} {activity.Note}";
         }
-        if (routine!.Items.First(i => i.Recipe.Id == item.Id).Guide is not null)
+        var prepared = routine!.Items.First(i => i.Recipe.Id == item.Id);
+        if (prepared.Guide is not null)
         {
             if (item.Kind == "reflect") return item.Purpose;
             var range = item.FirstBar is { } first ? first == item.LastBar ? $" · bar {first}" : $" · bars {first}–{item.LastBar}" : "";
@@ -331,9 +346,21 @@ else
             var action = item.Mode == "listen" ? "Listen" : Mode(item);
             return item.Kind is "reading" or "echo" ? $"Level {item.Step} · {action}" : $"{keyName}{Hands(item.Hands)}{range} · {action}";
         }
-        if (!OwnRoutines.AsLeft(routine!, item)) return null;
+        var asLeft = OwnRoutines.AsLeft(routine!, item);
+        var option = OwnRoutines.OptionOf(prepared);
+        var mode = option?.DrillMode ?? (asLeft ? settings.GetValueOrDefault($"Drill.Mode.{item.TargetId}") : null);
+        if (item.Kind == "drill" && DrillMusicChoice.UsesMusic(item.TargetId, mode))
+        {
+            var saved = asLeft ? await Store.GetTrackAsync<DrillMusicChoice>(DrillMusicChoice.Track(item.TargetId)) : null;
+            var level = asLeft ? (await Store.GetTrackAsync<DrillTrack>($"drill:{item.TargetId}"))?.Step ?? 1 : item.Step;
+            var options = saved?.Options ?? DrillMusicChoice.Initial(level, Settings.Clefs, asLeft ? null : item);
+            var target = DrillMusicChoice.Target(item.TargetId, options);
+            if (item.TargetId == "intervals") target += $" · {DrillMusicChoice.DirectionName(options.Direction)}";
+            return $"{target} · {new Key(options.Fifths, options.Minor).Name} · {Hands(options.Hands)}";
+        }
+        if (!asLeft) return null;
 
-        var exercise = OwnRoutines.ExerciseOf(item);
+        var exercise = option?.Entry ?? OwnRoutines.ExerciseOf(item);
         if (item.Kind == "exercise" && exercise is not null)
         {
             if (exercise.Kind == ExerciseKind.Away) return "Away from the keys";
@@ -350,6 +377,7 @@ else
             return chosen is null ? "Today's key" : $"{chosen.Key.Name} · {Hands(chosen.Hands)}";
         }
         if (item.TargetId == "rhythm") return $"Level {(await Store.GetTrackAsync<RhythmState>("rhythm") ?? RhythmState.Start).Level}";
+        if (item.TargetId == "playback") return $"Step {(await Store.GetTrackAsync<DrillTrack>("drill:playback") ?? DrillTrack.Start).Step} of 3";
         var info = DrillCatalog.All.FirstOrDefault(d => d.Key == item.TargetId);
         var step = (await Store.GetTrackAsync<DrillTrack>($"drill:{item.TargetId}") ?? DrillTrack.Start).Step;
         return info is { Top: > 1 } ? $"Step {step} of {info.Top}" : "New every time";
@@ -408,13 +436,6 @@ else
         }
         catch (Exception error) { problem = error.Message; }
         finally { busy = false; }
-    }
-
-    private async Task MarkObjective()
-    {
-        if (routine is null) return;
-        await Store.SaveTrackAsync($"lesson-goal:{routine.Revision}", !applied);
-        applied = !applied;
     }
 
     private async Task Star(bool on)

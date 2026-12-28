@@ -6,156 +6,129 @@
 @inject PrimaSettings Settings
 @inject IKeyboard Keyboard
 @inject NavigationManager Nav
-@inject AppNavigation Navigation
+@using System.Text.Json
 @using Prima.Core.Generation
 @using Prima.Core.Practice
 @using Prima.Core.Scoring
 
-<PageTitle>@Title · Prima</PageTitle>
-
-<PageHead Title="@Title" Kicker="@(item?.Name ?? "Technique")" Class="full-hide" Back="@WayBack" OnBack="Leave" FullScreen="true" Lamp="true" AboutOpen="showAdvice" OnAbout="@(() => showAdvice = !showAdvice)" />
-@if (showAdvice)
+@if (item is null || mei is null)
 {
-    <ExerciseAdvice Id="@Key" />
-}
-
-@* The practice screen every screen with music has, top to bottom: the head; the music in a piece's paper frame, taking the rest
-   of the screen, with Change's choices over it (the key, any of them in one tap on the piano, or all the keys one after another,
-   the form, the octaves; Today's goes back to the day's plan); a run's review; the play bar every screen with music shares, the
-   hands on it; and the foot, what's chosen on its card with the target and the set, then the way on. In full screen only the
-   music, the review and the bar. What to play is yours to choose, whatever your reading level. *@
-<div class="practice-page">
-@if (routineSession?.Rcm is { } selected && !RcmPattern)
-{
-    <p class="page-note full-hide">Rotation paused. <button type="button" class="text-key" data-action="rcm-restore" disabled="@playing" @onclick="async () => { through = false; await Choose(selected.Choice); }">Return to @selected.Played</button></p>
-}
-else if (through)
-{
-    <p class="page-note full-hide">Play in each key, starting in @choice.Key.Name. The tempo stays the same. Stop if anything hurts.</p>
-}
-else if (FirstRun)
-{
-    <p class="page-note full-hide">Play once at your own pace. Timed practice starts just below that tempo. Stop if anything hurts.</p>
-}
-
-<div class="piece-stage">
-    <div class="piece-frame sheet-frame piece-frame-scroll" data-follow="">
-        <Sheet @ref="sheet" Mei="@mei" Layout="scroll" Class="piece-sheet" />
-    </div>
-    @if (changing)
+    <PageTitle>@Title · Prima</PageTitle>
+    <PageHead Title="@Title" Kicker="Technique" />
+    @if (routineSession?.Problem is not null)
     {
-        <ChangePanel OnDone="ToggleChange">
-            <ChildContent>
-                @if (Key == "independence")
-                {
-                    <div class="control-row">
-                        <span class="control-label">Pattern</span>
-                        <div class="choice-set">
-                            @foreach (var (pattern, name) in Patterns)
-                            {
-                                <button type="button" class="mu-toggle" aria-pressed="@On(choice.Pattern == pattern)" disabled="@playing" @onclick="() => Choose(choice with { Pattern = pattern })"><span class="mu-led"></span>@name</button>
-                            }
-                        </div>
-                    </div>
-                }
-                <div class="control-row change-key-row">
-                    <span class="control-label">Key</span>
-                    <KeyPiano Keys="KeysOffered" Value="choice.Key" ValueChanged="k => Choose(choice with { Key = k })" Disabled="playing" />
-                    <span class="key-piano-name">@choice.Key.Name</span>
-                    @* Through the keys: every key one after another as one piece of music, from the key showing on and round to the one
-                       before it. Practice for the notes: it isn't measured for evenness and doesn't move a tempo. *@
-                    <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"Through the keys: on. All of them, from {choice.Key.Name}" : "Through the keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>Through the keys</button>
-                </div>
-                @if (Key == "scales" && choice.Key.Minor)
-                {
-                    <div class="control-row">
-                        <span class="control-label">Form</span>
-                        <div class="choice-set">
-                            <button type="button" class="mu-toggle" aria-pressed="@On(choice.Form == ScaleKind.NaturalMinor)" disabled="@playing" @onclick="() => Choose(choice with { Form = ScaleKind.NaturalMinor })"><span class="mu-led"></span>Natural</button>
-                            <button type="button" class="mu-toggle" aria-pressed="@On(choice.Form is not (ScaleKind.MelodicMinor or ScaleKind.NaturalMinor))" disabled="@playing" @onclick="() => Choose(choice with { Form = ScaleKind.HarmonicMinor })"><span class="mu-led"></span>Harmonic</button>
-                            <button type="button" class="mu-toggle" aria-pressed="@On(choice.Form == ScaleKind.MelodicMinor)" disabled="@playing" @onclick="() => Choose(choice with { Form = ScaleKind.MelodicMinor })"><span class="mu-led"></span>Melodic</button>
-                        </div>
-                    </div>
-                }
-                @if (Key != "independence")
-                {
-                    <div class="control-row">
-                        <span class="control-label">Octaves</span>
-                        <div class="choice-set">
-                            @if (Key == "arpeggios")
-                            {
-                                <button type="button" class="mu-toggle" aria-pressed="@On(choice.Octaves == 0)" disabled="@playing" @onclick="() => Choose(choice with { Octaves = 0 })"><span class="mu-led"></span>Triad</button>
-                            }
-                            @for (var n = 1; n <= 4; n++)
-                            {
-                                var octaves = n;
-                                <button type="button" class="mu-toggle choice-pad" aria-pressed="@On(choice.Octaves == octaves)" aria-label="@OctavesName(octaves)" disabled="@playing" @onclick="() => Choose(choice with { Octaves = octaves })"><span class="mu-led"></span>@octaves</button>
-                            }
-                        </div>
-                    </div>
-                }
-            </ChildContent>
-            <Extra>
-                @if (choice != today with { Hands = choice.Hands })
-                {
-                    <button type="button" class="mu-btn" disabled="@playing" @onclick="() => Choose(today with { Hands = choice.Hands })">Today's</button>
-                }
-            </Extra>
-        </ChangePanel>
+        <RoutineBar Session="routineSession" />
     }
-</div>
-
-@if (result is not null && review is not null)
+    else
+    {
+        <Waiting Shape="WaitShape.Row" Count="1" Label="Opening the exercise" />
+    }
+}
+else
 {
-    @* The run in two lines, what you did and next time; the figures, and a line on each, under Show details. A hand is named
-       there only when both played. *@
-    var named = result.Right is not null && result.Left is not null;
-    <section class="summary" aria-label="The run">
-        <div class="sum">
-            <section class="mu-screen sum-quick" aria-label="In short">
-                <ReviewLines Review="review" />
-                <div class="sum-quick-keys">
-                    <button type="button" class="mu-btn sum-more" aria-expanded="@On(Settings.SummaryDetails)" aria-controls="run-details" @onclick="ToggleDetails">@(Settings.SummaryDetails ? "Hide details" : "Show details")<svg class="sum-chevron" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M3 5L7 9L11 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
-                </div>
-            </section>
-            @if (Settings.SummaryDetails)
+    RenderFragment note = @<text>
+        @if (routineSession?.Rcm is { } selected && !RcmPattern)
+        {
+            <span>Rotation paused. <button type="button" class="text-key" data-action="rcm-restore" disabled="@playing" @onclick="async () => { through = false; await Choose(selected.Choice); }">Return to @selected.Played</button></span>
+        }
+        else if (through)
+        {
+            <span>Start in @choice.Key.Name and keep the same pulse as the key changes. Each new key is marked above the staff.</span>
+        }
+        else if (comfortable is { } bpm && Settings.AfterRun == "summary")
+        {
+            <span>You played at about @bpm.ToString("0") BPM. Timed practice starts at @Tempo.ToString("0") BPM.</span>
+        }
+        else if (result is { Valid: true } && Settings.AfterRun == "summary")
+        {
+            <span>@evenness</span>
+        }
+        else
+        {
+            <span>@(FirstRun && Asked == PlayMode.WaitForMe && routineSession?.Repeats is null ? "Start at your own pace. " : "")@Goal</span>
+        }
+    </text>;
+    RenderFragment details = @<text>
+        @if (through)
+        {
+            <li>Playing through the keys uses one tempo. Each key’s evenness and saved tempo stay unchanged.</li>
+        }
+        else if (shortRun)
+        {
+            <li>Practice from the first bar through the last to measure evenness. Your saved tempo stays the same.</li>
+        }
+        else
+        {
+            @foreach (var line in Words())
             {
-                <section id="run-details" class="mu-screen summary-figures" aria-label="The figures">
-                    <div class="mu-readouts">
-                        @foreach (var (hand, run) in new[] { ("Right", result.Right), ("Left", result.Left) }.Where(r => r.Item2 is not null))
+                <li>@line</li>
+            }
+        }
+    </text>;
+    RenderFragment change = @<ChangePanel OnDone="ToggleChange">
+        <ChildContent>
+            @practice?.RepeatChoices
+            @if (routineSession?.IsRoutine != true && !fromToday)
+            {
+                <ExerciseModes Current="@ActiveOption" OnSelect="SelectOption" />
+            }
+            else if (Key == "independence" && routineSession?.Option is null)
+            {
+                <div class="control-row">
+                    <span class="control-label">Pattern</span>
+                    <div class="choice-set">
+                        @foreach (var (pattern, name) in Patterns)
                         {
-                            <div class="mu-readout @(run!.Valid ? "" : "miss")"><span class="mu-readout-label">@(named ? $"{hand} evenness" : "Evenness")</span><span class="mu-readout-value">@(run.Valid ? $"±{run.IoiSdPercent:0.0}%" : Slips(run))</span></div>
-                        }
-                        @if (result.SyncMeanMs is { } sync)
-                        {
-                            <div class="mu-readout"><span class="mu-readout-label">Hands apart</span><span class="mu-readout-value">@($"{Math.Abs(sync):0} ms")</span></div>
+                            <button type="button" class="mu-toggle" aria-pressed="@On(choice.Pattern == pattern)" disabled="@playing" @onclick="() => Choose(choice with { Pattern = pattern })"><span class="mu-led"></span>@name</button>
                         }
                     </div>
-                </section>
-                <ul class="summary-words">
-                    @foreach (var line in Words())
-                    {
-                        <li>@line</li>
-                    }
-                </ul>
+                </div>
             }
-        </div>
-    </section>
-}
-else if (review is not null && outcome is { Wait: not null } or { InTime: not null })
-{
-    <section class="summary" aria-label="The run">
-        <PlaySummary Outcome="outcome" StoppedAt="@($"bar {outcome.Bar}")" Review="review">
-            <li>@(outcome.TimesThrough == 0 ? "Only the notes you reached count here. Your tempo stays the same." : through ? "A run through the keys is practice for the notes: it isn't measured for evenness, and no key's tempo moves." : comfortable is { } bpm ? $"You played at about {bpm:0} BPM. Timed practice starts at {state.Tempo:0} BPM." : "Wait for notes records first-try accuracy.")</li>
-        </PlaySummary>
-    </section>
-}
-
-<PlayAlong @ref="player" @key="Key" Name="@Key" Music="music" SheetOf="() => sheet" Tempo="Tempo" TempoChanged="SetTempo" StartLabel="Play" CanStart="@(routineSession?.IsRoutine == true || loop || through || runs < TechniqueState.RunsPerSet)" ShowLoop="true" LoopChanged="Looped" Ask="@Asked" OnStarting="Starting" OnPracticeStarting="PracticeStarting" OnFinished="Finished" Again="@(routineSession?.IsRoutine == true)"
-           ShowListen="true" OnListened="() => playing = false" Hands="AllHands" Hand="choice.Hands" HandChanged="h => Choose(choice with { Hands = h })" />
-
-<PlayFoot>
-    <What>
+            <div class="control-row change-key-row">
+                <span class="control-label">Key</span>
+                <KeyPiano Keys="KeysOffered" Value="choice.Key" ValueChanged="k => Choose(choice with { Key = k })" Disabled="playing" />
+                <span class="key-piano-name">@choice.Key.Name</span>
+                @* Through the keys: every key one after another as one piece of music, from the key showing on and round to the one
+                   before it. Practice for the notes: it isn't measured for evenness and doesn't move a tempo. *@
+                <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"Through the keys: on. All of them, from {choice.Key.Name}" : "Through the keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>Through the keys</button>
+            </div>
+            @if (Key == "scales" && choice.Key.Minor)
+            {
+                <div class="control-row">
+                    <span class="control-label">Form</span>
+                    <div class="choice-set">
+                        <button type="button" class="mu-toggle" aria-pressed="@On(choice.Form == ScaleKind.NaturalMinor)" disabled="@playing" @onclick="() => Choose(choice with { Form = ScaleKind.NaturalMinor })"><span class="mu-led"></span>Natural</button>
+                        <button type="button" class="mu-toggle" aria-pressed="@On(choice.Form is not (ScaleKind.MelodicMinor or ScaleKind.NaturalMinor))" disabled="@playing" @onclick="() => Choose(choice with { Form = ScaleKind.HarmonicMinor })"><span class="mu-led"></span>Harmonic</button>
+                        <button type="button" class="mu-toggle" aria-pressed="@On(choice.Form == ScaleKind.MelodicMinor)" disabled="@playing" @onclick="() => Choose(choice with { Form = ScaleKind.MelodicMinor })"><span class="mu-led"></span>Melodic</button>
+                    </div>
+                </div>
+            }
+            @if (Key != "independence")
+            {
+                <div class="control-row">
+                    <span class="control-label">Octaves</span>
+                    <div class="choice-set">
+                        @if (Key == "arpeggios")
+                        {
+                            <button type="button" class="mu-toggle" aria-pressed="@On(choice.Octaves == 0)" disabled="@playing" @onclick="() => Choose(choice with { Octaves = 0 })"><span class="mu-led"></span>Triad</button>
+                        }
+                        @for (var n = 1; n <= 4; n++)
+                        {
+                            var octaves = n;
+                            <button type="button" class="mu-toggle choice-pad" aria-pressed="@On(choice.Octaves == octaves)" aria-label="@OctavesName(octaves)" disabled="@playing" @onclick="() => Choose(choice with { Octaves = octaves })"><span class="mu-led"></span>@octaves</button>
+                        }
+                    </div>
+                </div>
+            }
+        </ChildContent>
+        <Extra>
+            @if (routineSession?.Option is not { Step: > 0 } && choice != today with { Hands = choice.Hands })
+            {
+                <button type="button" class="mu-btn" disabled="@playing" @onclick="() => Choose(today with { Hands = choice.Hands })">Today's</button>
+            }
+        </Extra>
+    </ChangePanel>;
+    RenderFragment card = @<text>
         <ChoiceCard Key="choice.Key" KeyNote="@FormName()" Open="changing" OnChange="ToggleChange" Disabled="playing">
             @if (Key == "independence")
             {
@@ -175,50 +148,67 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         {
             <div class="mu-readout"><span class="mu-readout-label">RCM reference</span><span class="mu-readout-value">♩ @rcm.Activity.Rcm.ToString("0", System.Globalization.CultureInfo.InvariantCulture)</span></div>
         }
-        <div class="mu-readout technique-runs"><span class="mu-readout-label">Runs</span><span class="mu-readout-value">@(runs <= TechniqueState.RunsPerSet ? $"{runs} of {TechniqueState.RunsPerSet}" : $"{runs}")</span></div>
-    </What>
-    <WayOn>
-        @if (!playing && (runs >= 3 || (From == "today" && Key == "scales")))
+        @if (routineSession?.Repeats is null)
+        {
+            <div class="mu-readout technique-runs"><span class="mu-readout-label">Runs</span><span class="mu-readout-value">@(runs <= TechniqueState.RunsPerSet ? $"{runs} of {TechniqueState.RunsPerSet}" : $"{runs}")</span></div>
+        }
+    </text>;
+    RenderFragment wayOn = @<text>
+        @if (!playing && routineSession?.IsRoutine != true && (runs >= 3 || (From == "today" && Key == "scales")))
         {
             @* The way on. From Today the scale leads to the arpeggio, at any time (so coming back to the step doesn't mean the scale
                again), and the arpeggio back to the day once it's had its three runs; from anywhere else, three runs lead back to the
-               drills. With all five played the way on is the orange key, and another set is offered beside it. *@
-            var set = runs >= TechniqueState.RunsPerSet;
+               drills. Finishing a set offers a fresh count, but Play keeps the piano shortcut. *@
+            var set = routineSession?.Repeats is null && runs >= TechniqueState.RunsPerSet;
             @if (set)
             {
                 <button type="button" class="mu-btn" data-piano="off" @onclick="() => runs = 0">Another set</button>
             }
             @if (From == "today" && Key == "scales")
             {
-                <a class="mu-btn play-next @(set ? "mu-primary" : "")" data-piano="@(set ? "go" : "off")" href="drills/arpeggios?from=today"><span class="play-next-where">Next</span><span class="play-next-what">@(level == 1 ? "The broken triad" : "The arpeggio") ›</span></a>
+                <a class="mu-btn play-next @(set ? "mu-primary" : "")" data-piano="off" href="drills/arpeggios?from=today"><span class="play-next-where">Next</span><span class="play-next-what">@(level == 1 ? "The broken triad" : "The arpeggio") ›</span></a>
             }
             else
             {
-                <a class="mu-btn @(set ? "mu-primary" : "")" data-piano="@(set ? "go" : "off")" href="@(From == "today" ? "" : "exercises?type=drills")">Done</a>
+                <a class="mu-btn @(set ? "mu-primary" : "")" data-piano="off" href="@(From == "today" ? "" : "exercises?type=drills")">Done</a>
             }
         }
         <RoutineBar Session="routineSession" BeforeLeaving="StopRoutine" />
-    </WayOn>
-</PlayFoot>
-</div>
+    </text>;
+    RenderFragment keyOnBar = @<ChoiceCard Key="choice.Key" Compact="true" Open="changing" Disabled="playing" OnChange="ToggleChange" />;
+    RenderFragment advice = @<ExerciseAdvice Id="@Key" />;
+    <div class="exercise exercise-played">
+        <Piece @key="(Key, ExecutionId, From)" @ref="practice" Id="@($"drill-{Key}")" GeneratedTitle="@Title" HostMusic="@mei" HostKicker="@item.Name"
+               RepeatSession="routineSession" RepeatId="@Key" ThroughKeys="through" JoinTonic="@(Key is "scales" or "arpeggios")" RepeatKey="k => Choose(choice with { Key = k })"
+               BackName="@(fromToday ? "Today" : "Exercises")" BackRoute="@(fromToday ? "" : "exercises?type=drills")"
+               HostKey="hostKey" FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" Over="@(changing ? change : null)" AboutHost="advice" Note="note" Supplement="details"
+               OpensInPractice="true" Sessions="false" SaveGenerated="SaveRun" InRoutine="@(routineSession?.IsRoutine == true)"
+               Ask="Asked" AskHands="choice.Hands" AskTempo="Tempo" TempoSet="SetTempo" HandsChanged="HandsChosen" PlayingChanged="Playing" OnRunStarting="PracticeStarting"
+               WholeLoop="wholeLoop" Again="@(routineSession?.IsRoutine == true)" />
+    </div>
+}
 
 @code {
-    private bool showAdvice;
     private (int Pattern, string Name)[] Patterns =>
         [(1, "Five fingers"), (2, $"Trill {Technique.TrillFingers(2, choice.Hands)}"), (3, $"Trill {Technique.TrillFingers(3, choice.Hands)}")];
 
-    private string Key => new Uri(Nav.Uri).Segments[^1].Trim('/');
+    private string Key = "";
 
-    private string Title => Key switch { "arpeggios" => "Arpeggios", "independence" => "Finger independence", _ => "Scales" };
+    private string ActiveOption => Key == "independence" && choice.Pattern > 1 ? $"independence-{choice.Pattern}" : Key;
+    private string Title => ExerciseCatalogue.Name(ActiveOption);
+    private Task SelectOption(ExerciseOption option) => Choose(choice with { Pattern = option.Step });
+    [SupplyParameterFromQuery(Name = "option")] public string? SelectedOption { get; set; }
+    private string? loadedOption;
 
     /// <summary>Where the screen was opened from: "today" for the day's Technique step, which is the scale and then the arpeggio.</summary>
     [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
     [SupplyParameterFromQuery(Name = "execution")] public string? ExecutionId { get; set; }
     private RoutineSession? routineSession;
-    private PlayAlong? player;
+    private Piece? practice;
+    private HostKeys? hostKey;
 
     // What it has no tempo for yet and hasn't been run: its first run is in Wait for me, which the bar is set to.
-    private bool FirstRun => state.Tempo is null && result is null && outcome is null;
+    private bool FirstRun => state.Tempo is null && result is null;
 
     // The mode the bar is set to: one of Claude's activities as its recipe says; one of RCM's, In time once its own speed is
     // known (Wait for me the first time, as anywhere); otherwise Wait for me the first time, and else as the bar was left.
@@ -238,23 +228,17 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
     private TechniqueItem? item;
     // All the keys one after another, from the one chosen, as one piece of music; and the play bar's Loop.
     private bool through;
-    private bool loop;
-    private string mei = "";
-    private PlayMusic? music;
+    private bool wholeLoop;
+    private string? mei;
     private TechniqueState state = TechniqueState.New;
     private TechniqueResult? result;
-    private PlayOutcome? outcome;
-    // The run in two lines: what you did, and next time.
-    private RunReview? review;
+    private bool shortRun;
+    private string? evenness;
     private double? comfortable;
-    private Sheet? sheet;
     private bool playing;
     private int runs;
-    // The scale, arpeggio or pattern showing, by the address's last part.
-    private string? opened;
     private bool fromToday;
     private int level = 1;
-    private DateTime started;
     private double? noiseFloor;
 
     private DateOnly Today => routineSession?.Day ?? DateOnly.FromDateTime(DateTime.Now);
@@ -268,10 +252,17 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
 
     private double Tempo => state.Tempo ?? (RcmPattern ? routineSession!.Rcm!.Activity.Tempo : 60);
 
-    private static readonly HandUse[] AllHands = [HandUse.Right, HandUse.Left, HandUse.Together];
+    private string Goal => Key switch
+    {
+        "independence" when choice.Pattern > 1 => $"Alternate {Technique.TrillFingers(choice.Pattern, choice.Hands)} lightly. Keep the spacing and volume even.",
+        "independence" => "Use the printed fingers. Listen for an even sound as the pattern changes direction.",
+        "arpeggios" when choice.Octaves == 0 => "Play the broken triad up and down. Give the top note the same weight as the others.",
+        "arpeggios" => "Move your hand toward each new position. Keep the pulse steady across the widest gaps.",
+        _ => "Follow the printed fingers up and down. Listen for a steady pulse and no accent at the thumb crossing.",
+    };
 
     // The keys to choose from, in the exams' order: major keys only for the finger patterns.
-    private IReadOnlyList<Key> KeysOffered => [.. Technique.Order.Where(k => Key != "independence" || !k.Minor)];
+    private List<Key> KeysOffered => [.. Technique.Order.Where(k => Key != "independence" || !k.Minor)];
 
     // A minor scale's form, under its key's name on the card.
     private string? FormName() => Key == "scales" && choice.Key.Minor
@@ -285,15 +276,6 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
 
     private void ToggleChange() => changing = !changing;
 
-    // The way back: to where it was opened from, by its name.
-    private string WayBack => Navigation.PreviousName ?? (From == "today" ? "Today" : "Exercises");
-
-    private async Task Leave()
-    {
-        await StopRoutine();
-        await Navigation.BackAsync(From == "today" ? "" : "exercises?type=drills");
-    }
-
     protected override async Task OnInitializedAsync()
     {
         level = (await Store.GetTrackAsync<ReadingState>("reading"))?.Level ?? 1;
@@ -302,28 +284,27 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Key == opened && routineSession?.Execution?.Id == ExecutionId && fromToday == (From == "today")) return;
+        var route = new Uri(Nav.Uri).Segments[^1].Trim('/');
+        if (Key == route && loadedOption == SelectedOption && routineSession?.Execution?.Id == ExecutionId && fromToday == (From == "today")) return;
+        loadedOption = SelectedOption;
         await StopRoutine();
-        await Open();
-    }
-
-    // What the address names, as last chosen or else today's, with its runs to play.
-    private async Task Open()
-    {
-        (music, item, mei) = (null, null, "");
+        (Key, item, mei, runs, changing) = (route, null, null, 0, false);
         routineSession = new(Routines);
         if (!await routineSession.LoadAsync(ExecutionId, "drill", Key)) return;
-        (opened, runs, started) = (Key, 0, DateTime.Now);
         fromToday = From == "today";
         var saved = (await Store.GetDaysAsync(Today)).FirstOrDefault(d => d.Day == Today)?.Plan;
-        var plan = (saved is null ? null : System.Text.Json.JsonSerializer.Deserialize<DayPlan>(saved, PrimaStore.Json))
+        var plan = (saved is null ? null : JsonSerializer.Deserialize<DayPlan>(saved, PrimaStore.Json))
             ?? DailyPlan.Build(Today, Settings.DailyMinutes, level, false);
         var pattern = (await Store.GetTrackAsync<DrillTrack>("drill:independence") ?? DrillTrack.Start).Step;
         today = TechniqueChoice.Today(Key, plan.ScaleKey, plan.ArpeggioKey, level, pattern, Today);
         choice = fromToday ? today : await Store.GetTrackAsync<TechniqueChoice>($"technique-choice:{Key}") ?? today;
-        through = !fromToday && routineSession.Item is null && (await Store.GetSettingsAsync()).GetValueOrDefault(ThroughKey) == "on";
+        var settings = await Store.GetSettingsAsync();
+        through = !fromToday && routineSession.Item is null && routineSession.Execution?.Item.Repeat?.After != Prima.Core.Routines.AfterRepeat.NextKey && settings.GetValueOrDefault(ThroughKey) == "on";
+        wholeLoop = !fromToday && routineSession.Item is null && settings.GetValueOrDefault(PlayAlong.LoopKeyOf(Key)) == "on";
         if (routineSession.Rcm is { } rcm) choice = rcm.Choice;
         else if (routineSession.Item is { } requested) choice = new(new Key(requested.Fifths, requested.Minor), Key == "arpeggios" ? ScaleKind.Arpeggio : requested.Minor ? ScaleKind.HarmonicMinor : ScaleKind.Major, 1, requested.Hands, requested.Step);
+        var preset = routineSession.Option ?? (SelectedOption is not null && !routineSession.IsRoutine && !fromToday ? ExerciseCatalogue.Option(SelectedOption) : null);
+        if (Key == "independence" && preset is { TargetId: "independence", Step: > 0 }) choice = choice with { Pattern = preset.Step };
         await Build();
     }
 
@@ -337,55 +318,39 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         await Build();
     }
 
-    // The play bar's Loop, as it's read when the bar opens and as it's turned on or off: the repeat's signs go on or come off.
-    private async Task Looped(bool on)
-    {
-        loop = on;
-        if (item is not null && !playing) await Build();
-    }
-
-    // The keys from the one chosen on, through the drill's keys and round to the one before it.
-    private List<Key> KeysFromHere()
-    {
-        var keys = Technique.Order.Where(k => Key != "independence" || !k.Minor).ToList();
-        var at = Math.Max(0, keys.IndexOf(Key == "independence" ? choice.Key with { Minor = false } : choice.Key));
-        return [.. keys.Skip(at), .. keys.Take(at)];
-    }
+    private Task HandsChosen(HandUse hands) => choice.Hands == hands ? Task.CompletedTask : Choose(choice with { Hands = hands });
 
     private async Task Choose(TechniqueChoice to)
     {
         choice = to;
-        if (!fromToday && routineSession?.Fixed != true) await Store.SaveTrackAsync($"technique-choice:{Key}", to);
+        if (!fromToday && routineSession?.Fixed != true && routineSession?.Option is not { Step: > 0 }) await Store.SaveTrackAsync($"technique-choice:{Key}", to);
         await Build();
     }
 
-    // The music: the scale, arpeggio or pattern chosen, or the same in every key one after another, each named over its first
-    // note; looped, all of it goes round, and is printed with the repeat's signs.
+    // Both staves are written so Practice can play the other part. Only the chosen hand's notes
+    // enter its evenness calculation, and each hand choice has its own tempo and baseline.
     private async Task Build()
     {
         item = choice.Item(Key);
-        var score = item.Score;
+        var written = choice with { Hands = HandUse.Together };
+        var keys = KeysOffered;
+        hostKey = new HostKeys(keys, choice.Key, keys[0], k => k.Name, k => Choose(choice with { Key = k }));
+        var score = written.Item(Key).Score;
         if (through)
         {
-            score = Score.Join([.. KeysFromHere().Select(k =>
+            var at = Math.Max(0, keys.IndexOf(choice.Key));
+            score = Score.Join([.. keys.Skip(at).Concat(keys.Take(at)).Select(k =>
             {
-                var part = (choice with { Key = k }).Item(Key).Score;
+                var part = (written with { Key = k }).Item(Key).Score;
                 var first = part.Bars[0].Voices.OrderBy(v => v.Staff).SelectMany(v => v.Events.OfType<Notes>()).MinBy(n => n.Start)!;
                 return part with { Marks = [.. part.Marks, new Mark(MarkKind.Text, first.Tones[0].Id, Text: k.Name)] };
             })]);
         }
-        if (loop) score = score.WithRepeat(0, score.Bars.Count - 1);
-        mei = MeiWriter.Write(score, 72);
-        music = new PlayMusic(score, score.Expected());
+        var original = RcmPattern ? routineSession!.Rcm!.Activity.Tempo : 60;
         state = await Store.GetTrackAsync<TechniqueState>(StateKey) ?? TechniqueState.New;
         if (routineSession?.Item is { } requested && routineSession.Rcm is null) state = state with { Tempo = requested.Tempo };
-        (result, outcome, review, comfortable) = (null, null, null, null);
-    }
-
-    private async Task ToggleDetails()
-    {
-        Settings.SummaryDetails = !Settings.SummaryDetails;
-        await Store.SaveAsync(Settings);
+        mei = MeiWriter.Write(ExercisePieces.WithTempo(score, original), original);
+        (result, evenness, comfortable, shortRun) = (null, null, null, false);
     }
 
     private async Task SetTempo(double bpm)
@@ -394,127 +359,104 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         if (Keeps) await Store.SaveTrackAsync(StateKey, state);
     }
 
-    private Task Starting()
+    private void Playing(bool active)
     {
-        (playing, result, outcome, review, comfortable, changing) = (true, null, null, null, null, false);
-        return Task.CompletedTask;
+        playing = active;
+        if (active) (result, evenness, comfortable, changing, shortRun) = (null, null, null, false, false);
     }
 
     private void PracticeStarting() => routineSession?.Start();
 
-    private Task StopRoutine() => player?.StopAndSaveAsync() ?? Task.CompletedTask;
+    private Task StopRoutine() => practice?.StopAndSaveAsync() ?? Task.CompletedTask;
 
-    private async Task Finished(PlayOutcome how)
+    private async Task<long> SaveRun(PlayOutcome how, AttemptRecord saved)
     {
-        (playing, outcome) = (false, how);
-        if (item is null) return;
-        if (how.InTime is null && how.Wait is not { Notes: > 0 }) return;
-
-        // Only whole passes count toward the set. An early stop leaves no evidence about evenness or the remaining notes.
-        runs += how.TimesThrough;
-        // Its review, but In time on one key, which its evenness gives once it's scored. Through the keys, no one key's sharps and
-        // flats are the ones to name.
-        review = how.InTime is { } played ? through || how.TimesThrough == 0 ? RunReviews.InTime(played, null, how.Passes, StoppedAt(how)) : null
-            : RunReviews.Waited(how.Wait!, [], how.Passes);
-        if (through || how is { InTime: not null, TimesThrough: 0 })
+        var run = item!;
+        var waited = how.Wait;
+        var count = how.InTime?.Expected ?? waited!.Notes;
+        var expected = run.Right.Count + run.Left.Count;
+        // Starting in the middle, isolating a few bars, or stopping early is still practice. Only a
+        // complete pass of the chosen pattern can establish a tempo, diagnose crossings or rotate RCM.
+        var entire = practice?.FromFirstBar == true && how.TimesThrough > 0;
+        if (how.Loop is { } loop) entire &= loop.From == 1 && loop.To == practice?.MusicNow?.Score.Bars[^1].Number;
+        shortRun = !entire || !through && count != expected;
+        var passes = shortRun ? 0 : how.TimesThrough;
+        runs += passes;
+        var fullPattern = !shortRun && !through;
+        var hands = choice.Hands.ToString();
+        var measures = KeptRun.WithMetrics(saved.Measures, new { through, notes = count, fullPattern });
+        if (how.ExercisePasses > 0) measures = KeptRun.WithMetrics(measures, new { exercisePasses = how.ExercisePasses });
+        var attempt = saved with
         {
-            // Keep the play bar's judgement for a partial pass or a run across keys.
-            var (right, notes) = how.InTime is { } timed ? (timed.Right, timed.Expected) : (how.Wait!.RightFirstTime, how.Wait.Notes);
-            var kept = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "independence" ? "independence" : Key == "arpeggios" ? "arpeggio" : "scale",
-                how.Mode == PlayMode.WaitForMe ? "wait" : choice.Hands.ToString(), through ? $"{item.Id}, through the keys" : item.Id, level,
-                how.Mode == PlayMode.InTime ? Tempo : null, null, System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString(), through }), "[]", null,
-                System.Text.Json.JsonSerializer.Serialize(new { through, right, notes, inTime = how.InTime?.InTimeAccuracy, passes = how.Passes.Count, stopped = how.Stopped, hands = choice.Hands.ToString() }), null, false, null);
-            if (routineSession?.Execution is not null) await routineSession.RecordAsync(kept, how.TimesThrough, fullPattern: false);
-            else await Store.AddAttemptAsync(kept);
-        }
-        else if (how.Mode == PlayMode.WaitForMe)
-        {
-            // The first time, your own pace in Wait for me is the comfortable speed: the gap from one moment of the music to the
-            // next, as beats a minute. Hands together a moment is two keys, and the gap between those isn't the pace.
-            var steps = how.Wait!.StepNs;
-            var gapMs = steps.Count < 4 ? 0 : Stats.Median(steps.Zip(steps.Skip(1), (a, b) => (b - a) / 1e6).ToArray());
-            if (how.TimesThrough > 0 && state.Tempo is null && gapMs > 0)
+            Kind = Key == "arpeggios" ? "arpeggio" : Key == "scales" ? "scale" : "independence",
+            Variant = waited is null ? hands : "wait",
+            SetId = through ? $"{run.Id}, through the keys" : run.Id,
+            Level = level, Measures = measures, Headline = fullPattern && waited is not null ? saved.Headline : null,
+            Clean = fullPattern && waited is { Finished: true } && saved.Clean,
+            Settings = JsonSerializer.Serialize(new
             {
-                comfortable = 60_000 / (gapMs * item.NotesPerBeat);
+                key = choice.Key.Name, hands, through, form = run.Kind.ToString(), choice.Octaves, choice.Pattern, perBeat = run.NotesPerBeat,
+            }),
+        };
+
+        if (fullPattern && waited is not null && state.Tempo is null && waited.StepNs.Count >= 4)
+        {
+            // Both hands at the same beat count as a single step when estimating a comfortable tempo.
+            var steps = waited.StepNs;
+            var gapMs = Stats.Median(steps.Zip(steps.Skip(1), (a, b) => (b - a) / 1e6).ToArray());
+            if (gapMs > 0)
+            {
+                comfortable = 60_000 / (gapMs * run.NotesPerBeat);
                 state = state.Comfortable(comfortable.Value, Today);
-                // Its next is In time, started from that speed: said before anything's drawn.
-                if (review is { Focus: ReviewFocus.None }) review = review with { Next = "In time, a little under your own speed." };
                 if (Keeps) await Store.SaveTrackAsync(StateKey, state);
             }
-            var waited = how.Wait!;
-            var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "arpeggios" ? "arpeggio" : Key == "scales" ? "scale" : "independence", "wait", item.Id, null, null, null,
-                System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString() }), "[]", null,
-                System.Text.Json.JsonSerializer.Serialize(new { rightFirstTime = waited.RightFirstTime, notes = waited.Notes, wrongKeys = waited.WrongKeys, apart = waited.Apart, stopped = how.Stopped }),
-                waited.Notes == 0 ? null : waited.RightFirstTime / (double)waited.Notes, waited.Finished && waited.WrongKeys == 0 && waited.Apart == 0, null);
-            if (routineSession?.Execution is not null) await routineSession.RecordAsync(attempt, how.TimesThrough, RcmPattern && waited.Finished);
-            else await Store.AddAttemptAsync(attempt);
+        }
+        else if (fullPattern && how.InTime is not null)
+        {
+            // The Library player owns pitch, timing and marks. Evenness measures only the last complete pass.
+            result = TechniqueScorer.Score(run, how.Judged);
+            var spread = new[] { result.Right, result.Left }.OfType<HandRun>().Where(h => h.Valid).Select(h => h.IoiSdPercent).DefaultIfEmpty().Max();
+            ranAt = saved.Tempo ?? Tempo;
+            if (Keeps)
+            {
+                state = state.After(result.Valid, result.Valid ? spread : null, Today);
+                await Store.SaveTrackAsync(StateKey, state);
+            }
+            evenness = result is { Right: { } rh, Left: { } lh }
+                ? $"Evenness · Right ±{rh.IoiSdPercent:0.0}% · Left ±{lh.IoiSdPercent:0.0}% · Hands {Math.Abs(result.SyncMeanMs ?? 0):0} ms apart"
+                : $"Evenness · The gaps between notes varied by ±{spread:0.0}%.";
+            var metrics = new
+            {
+                valid = result.Valid,
+                technique = new
+                {
+                    right = result.Right is { Valid: true } r ? new { r.IoiSdMs, r.IoiSdPercent, r.PlainIoiSdMs, r.Bpm, r.CrossingMs, r.SeamMs, r.VelocitySd, r.LegatoMs } : null,
+                    left = result.Left is { Valid: true } l ? new { l.IoiSdMs, l.IoiSdPercent, l.PlainIoiSdMs, l.Bpm, l.CrossingMs, l.SeamMs, l.VelocitySd, l.LegatoMs } : null,
+                },
+                sync = result.SyncMeanMs,
+                item = run.Id,
+            };
+            attempt = attempt with { Measures = KeptRun.WithMetrics(measures, metrics), Headline = result.Valid ? spread : null, Clean = result.Valid };
+        }
+
+        long id;
+        if (routineSession?.Execution is not null)
+        {
+            var rotate = fullPattern && RcmPattern && how.Loop is null && (waited?.Finished ?? how.Judged.Count > 0);
+            id = await routineSession.RecordAsync(attempt, passes, rotate);
         }
         else
         {
-            // Round a loop, the evenness is the last pass's, from its own keys.
-            await Scored(item, how.Judged);
+            id = await Store.AddAttemptAsync(attempt);
+            if (runs >= 3 && !(fromToday && Key == "scales")) await Store.MarkStepAsync(Today, StepKind.Technique);
         }
-        if (routineSession?.IsRoutine != true) await Store.AddMinutesAsync(Today, (DateTime.Now - started).TotalMinutes);
-        started = DateTime.Now;
-        // From Today the step is the scale and then the arpeggio: it's done with the arpeggio's runs, not the scale's.
-        if (routineSession?.IsRoutine != true && runs >= 3 && !(From == "today" && Key == "scales")) await Store.MarkStepAsync(Today, StepKind.Technique);
-    }
-
-    // In time: evenness from the keys played, each note marked as the scorer lined it up (replacing the play bar's marks), and
-    // the tempo moved on as the run went.
-    private async Task Scored(TechniqueItem run, IReadOnlyList<PlayedNote> played)
-    {
-        result = TechniqueScorer.Score(run, played);
-        // Every note marked as Sight-read marks them: green right; wrong, the note grey and the key played beside it in red, each
-        // named; outlined grey missed; and an extra key as a red head beside the note before it.
-        var pitches = run.Score.Bars.SelectMany(b => b.Voices.SelectMany(v => v.Events.OfType<Notes>().SelectMany(n => n.Tones))).ToDictionary(t => t.Id, t => t.Pitch);
-        SheetMark KeyMark(string id, string kind, int key)
-        {
-            var spelled = run.Key.Spell(key);
-            return new SheetMark(id, kind, spelled.ToString(), spelled.Diatonic - pitches[id].Diatonic, Written: pitches[id].ToString());
-        }
-        var handRuns = new[] { result.Right, result.Left }.OfType<HandRun>().ToList();
-        var marks = handRuns.SelectMany(h => h.Notes).Select(n => n.Outcome switch
-        {
-            Outcome.Wrong => KeyMark(n.Id, "wrong", n.Played!.Value),
-            Outcome.Missed => new SheetMark(n.Id, "missed"),
-            _ => new SheetMark(n.Id, "right"),
-        }).Concat(handRuns.SelectMany(h => h.Extras).Select(e => KeyMark(e.AfterId, "extra", e.Played)));
-        await (sheet?.ShowMarks(marks) ?? Task.CompletedTask);
-        var sd = handRuns.Where(r => r.Valid).Select(r => r.IoiSdPercent).DefaultIfEmpty(0).Max();
-        var tempo = ranAt = Tempo;
-        var before = state;
-        if (Keeps)
-        {
-            state = state.After(result.Valid, result.Valid ? sd : null, Today);
-            await Store.SaveTrackAsync(StateKey, state);
-        }
-        // Its review, held to the evenness of the completed run.
-        var rcm = RcmPattern ? routineSession?.Rcm?.Activity : null;
-        var step = state.Tempo > before.Tempo ? "A little faster: the tempo's gone up." : RunReviews.StepOn(tempo, result.Valid ? rcm?.Rcm : null, rcm?.LevelName);
-        review = RunReviews.Technique(result, run, tempo, before.Target, outcome?.Passes, step);
-        if (state.Tempo < before.Tempo) review = review with { Next = "A little slower, for every note: the tempo's come down." };
-        var measures = new
-        {
-            valid = result.Valid,
-            right = result.Right is { Valid: true } r ? new { r.IoiSdMs, r.IoiSdPercent, r.PlainIoiSdMs, r.Bpm, r.CrossingMs, r.SeamMs, r.VelocitySd, r.LegatoMs } : null,
-            left = result.Left is { Valid: true } l ? new { l.IoiSdMs, l.IoiSdPercent, l.PlainIoiSdMs, l.Bpm, l.CrossingMs, l.SeamMs, l.VelocitySd, l.LegatoMs } : null,
-            sync = result.SyncMeanMs,
-            item = run.Id,
-            hands = choice.Hands.ToString(),
-        };
-        var attempt = new AttemptRecord(0, DateTimeOffset.Now, Today, Key == "independence" ? "independence" : Key == "arpeggios" ? "arpeggio" : "scale", choice.Hands.ToString(), run.Id, level, tempo, null,
-            System.Text.Json.JsonSerializer.Serialize(new { key = choice.Key.Name, hands = choice.Hands.ToString() }), "[]", null, System.Text.Json.JsonSerializer.Serialize(measures), result.Valid ? sd : null, result.Valid, null);
-        if (routineSession?.Execution is not null) await routineSession.RecordAsync(attempt, outcome?.TimesThrough ?? 1, RcmPattern && played.Count > 0);
-        else await Store.AddAttemptAsync(attempt);
+        return id;
     }
 
     private IEnumerable<string> Words()
     {
         if (result is null) yield break;
 
-        // Round a loop, how many times it went round, as every screen's summary says it; the evenness is the last pass's.
-        if (outcome is { Loop: { } round, Passes: { Count: > 0 } passes }) yield return PlaySummary.PassesSaid(round, passes);
         // A hand is named only when both played.
         var named = result.Right is not null && result.Left is not null;
         foreach (var (hand, run) in new[] { ("Right hand", result.Right), ("Left hand", result.Left) })
@@ -540,12 +482,9 @@ else if (review is not null && outcome is { Wait: not null } or { InTime: not nu
         {
             yield return ranAt >= rcm.Rcm
                 ? $"At RCM {rcm.LevelName}'s tempo: it asks at least ♩ {rcm.Rcm:0}, and this run went at ♩ {ranAt:0}."
-                : $"RCM {rcm.LevelName} asks at least ♩ {rcm.Rcm:0}; this run went at ♩ {ranAt:0}.";
+                : $"RCM {rcm.LevelName} asks at least ♩ {rcm.Rcm:0}. This run went at ♩ {ranAt:0}.";
         }
     }
-
-    // Where a run stopped before its end was stopped, for its review: none for one played to its end, or round a loop.
-    private static string? StoppedAt(PlayOutcome how) => how is { Stopped: true, Passes.Count: 0 } ? $"bar {how.Bar}" : null;
 
     // A run's slips, briefly: "1 wrong", "2 missed", "1 wrong, 1 extra".
     private static string Slips(HandRun run) => string.Join(", ", new[] { (run.Wrong, "wrong"), (run.Missed, "missed"), (run.Extras.Count, "extra") }.Where(s => s.Item1 > 0).Select(s => $"{s.Item1} {s.Item2}"));

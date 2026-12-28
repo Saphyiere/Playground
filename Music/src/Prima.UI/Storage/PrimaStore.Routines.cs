@@ -169,7 +169,7 @@ public sealed partial class PrimaStore
         await transaction.CommitAsync();
     });
 
-    // New lesson versions get their own rows. Saved executions and attempts keep their old revision.
+    // Install the current built-ins without deleting earlier editions, their executions or the player's edits.
     public Task InstallLessonsAsync(IReadOnlyList<RoutineDefinition> lessons) => RunAsync(async c =>
     {
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
@@ -180,45 +180,79 @@ public sealed partial class PrimaStore
         var active = await c.QuerySingleOrDefaultAsync<string>("SELECT Value FROM Setting WHERE Key=@key", new { key = ActiveRoutineKey }, tx);
         var today = Iso(DateOnly.FromDateTime(DateTime.Now));
         var starsChanged = false;
-        foreach (var lesson in lessons)
+        var incoming = lessons.ToDictionary(r => r.StandardKey!);
+        var removed = seen.ToHashSet();
+        var installed = saved.Where(r => r.BuiltIn && !r.Superseded).Select(r => r.Revision).ToHashSet();
+        foreach (var old in saved.Where(r => !r.Superseded && (r.Own || r.BuiltIn)))
         {
-            var previous = saved.Where(r => !r.Superseded && r.StandardKey == lesson.StandardKey).ToList();
-            if (previous.Count == 0 && seen.Contains(lesson.StandardKey!)) continue;
-            if (!previous.Any(r => r.Revision == lesson.Revision))
-                await c.ExecuteAsync("INSERT OR IGNORE INTO RoutineDefinition(Revision, Accepted, Data) VALUES(@Revision,@at,@data)",
-                    new { lesson.Revision, at = Iso(lesson.Accepted), data = RoutineJson(lesson) }, tx);
-            foreach (var old in previous.Where(r => r.Revision != lesson.Revision))
+            var key = old.StandardKey;
+            if (old.Own && RcmPractice.Template(old) is { } level)
+                key = $"rcm-{level.Key}";
+            else if (old.Own)
             {
-                if (!old.BuiltIn)
+                // The first twelve defaults had no StandardKey. Their summary and installation track identify
+                // the source. A name alone could also belong to a player's own routine or an editable copy.
+                if (old.Collection is not null || old.Source is not null) continue;
+                var original = key is not null ? StandardRoutines.Legacy.FirstOrDefault(s => s.Key == key)
+                    : StandardRoutines.Legacy.FirstOrDefault(s => seen.Contains(s.Key) && s.Purpose == old.Summary);
+                if (original is null) continue;
+                removed.Remove(original.Key);
+                var untouched = old.Title == original.Title && old.Summary == original.Purpose &&
+                    old.Items.All(i => i.Guide is null && i.Recipe.Kind is "exercise" or "drill") &&
+                    old.Items.Select(i => (i.Recipe.TargetId, i.Recipe.Minutes)).SequenceEqual(original.Activities.Select(a => (a.Id, a.Minutes)));
+                if (!untouched)
                 {
-                    var original = StandardRoutines.All.FirstOrDefault(s => s.Key == old.StandardKey);
-                    if (!old.Own || original is null) continue;
-                    var untouched = old.Title == original.Title && old.Summary == original.Purpose &&
-                        old.Items.Select(i => (i.Recipe.TargetId, i.Recipe.Minutes)).SequenceEqual(original.Activities.Select(a => (a.Id, a.Minutes)));
-                    if (!untouched)
-                    {
+                    if (key is not null)
                         await c.ExecuteAsync("UPDATE RoutineDefinition SET Data=@data WHERE Revision=@Revision",
                             new { old.Revision, data = RoutineJson(old with { StandardKey = null }) }, tx);
-                        continue;
-                    }
+                    continue;
                 }
+                key = original.Key;
+            }
+            if (key is null) continue;
+            var replacement = incoming.GetValueOrDefault(key);
+            if (replacement?.Revision == old.Revision) continue;
+            removed.Remove(key);
+
+            // A paused ordinary routine still uses its old activity IDs for the rest of the day. Guided
+            // versions stay accessible by revision and execution, without appearing alongside the replacement.
+            var keep = false;
+            if (replacement is not null && !installed.Contains(replacement.Revision) && old.Items.All(i => i.Guide is null))
+            {
                 var day = ReadRoutine<RoutineDay>(await c.QuerySingleOrDefaultAsync<string>(
                     "SELECT Data FROM RoutineDay WHERE Revision=@Revision AND Day=@today", new { old.Revision, today }, tx));
-                if (day is not null && day.Items.Any(i => i.LastExecutionId is not null) &&
-                    day.Items.Any(i => i.State is not (RoutineItemState.Done or RoutineItemState.Skipped))) continue;
-
-                await c.ExecuteAsync("UPDATE RoutineDefinition SET Data=@data WHERE Revision=@Revision",
-                    new { old.Revision, data = RoutineJson(old with { Superseded = true }) }, tx);
-                if (active == old.Revision)
-                    await c.ExecuteAsync("UPDATE Setting SET Value=@Revision WHERE Key=@key", new { lesson.Revision, key = ActiveRoutineKey }, tx);
-                var star = stars.IndexOf(old.Revision);
-                if (star >= 0)
-                {
-                    stars[star] = lesson.Revision;
-                    starsChanged = true;
-                }
+                keep = day is not null && day.Items.Any(i => i.LastExecutionId is not null) &&
+                    day.Items.Any(i => i.State is not (RoutineItemState.Done or RoutineItemState.Skipped));
+                if (keep) installed.Add(replacement.Revision);
             }
+            var previous = old with { Provider = "prima", StandardKey = key, Superseded = !keep,
+                Collection = old.Collection ?? replacement?.Collection, Stage = old.Stage ?? replacement?.Stage };
+            if (previous != old)
+                await c.ExecuteAsync("UPDATE RoutineDefinition SET Data=@data WHERE Revision=@Revision",
+                    new { old.Revision, data = RoutineJson(previous) }, tx);
+            if (keep) continue;
+
+            if (active == old.Revision)
+            {
+                if (replacement is null) await c.ExecuteAsync("DELETE FROM Setting WHERE Key=@key", new { key = ActiveRoutineKey }, tx);
+                else await c.ExecuteAsync("UPDATE Setting SET Value=@Revision WHERE Key=@key", new { replacement.Revision, key = ActiveRoutineKey }, tx);
+            }
+            var star = stars.IndexOf(old.Revision);
+            if (star >= 0)
+            {
+                if (replacement is null) stars.RemoveAt(star);
+                else stars[star] = replacement.Revision;
+                starsChanged = true;
+            }
+            if (replacement is not null && key.StartsWith("rcm-", StringComparison.Ordinal))
+                foreach (var item in replacement.Items)
+                    await c.ExecuteAsync("INSERT OR IGNORE INTO Track(Name,State,UpdatedAt) SELECT @dest,State,UpdatedAt FROM Track WHERE Name=@source",
+                        new { source = RcmPractice.Track(old.Revision, item.Recipe.Id), dest = RcmPractice.Track(replacement.Revision, item.Recipe.Id) }, tx);
         }
+        // A previously installed default with no surviving copy was deleted by the player.
+        foreach (var lesson in lessons.Where(r => !installed.Contains(r.Revision) && !removed.Contains(r.StandardKey!)))
+            await c.ExecuteAsync("INSERT OR IGNORE INTO RoutineDefinition(Revision, Accepted, Data) VALUES(@Revision,@at,@data)",
+                new { lesson.Revision, at = Iso(lesson.Accepted), data = RoutineJson(lesson) }, tx);
         if (starsChanged)
             await c.ExecuteAsync("UPDATE Track SET State=@state, UpdatedAt=@stamp WHERE Name='routine-stars'",
                 new { state = RoutineJson(stars.Distinct().ToList()), stamp = Iso(DateTimeOffset.UtcNow) }, tx);
@@ -281,7 +315,8 @@ public sealed partial class PrimaStore
         var existing = ReadRoutine<RoutineExecution>(await c.QuerySingleOrDefaultAsync<string>("SELECT Data FROM RoutineExecution WHERE DayId=@dayId AND ItemId=@itemId", new { dayId, itemId }));
         if (existing is null && prepare is not null && item.Guide is not null) item = await prepare(item, day.Day);
         // Taken up again, it's the activity as the routine has it now: one of your own may have changed since.
-        var execution = existing is null ? new RoutineExecution(Guid.NewGuid().ToString("N"), dayId, day.Revision, itemId, day.Day, item, RoutineItemState.InProgress) : existing.Item.Guide is null ? existing with { Item = item } : existing;
+        if (existing?.Item.Guide is not null) item = existing.Item with { Repeat = item.Repeat };
+        var execution = existing is null ? new RoutineExecution(Guid.NewGuid().ToString("N"), dayId, day.Revision, itemId, day.Day, item, RoutineItemState.InProgress) : existing with { Item = item };
         if (execution.State is RoutineItemState.NotStarted or RoutineItemState.Paused) execution = execution with { State = RoutineItemState.InProgress };
         await using var transaction = (SqliteTransaction)await c.BeginTransactionAsync();
         await WriteRoutineExecutionAsync(c, execution, transaction);
@@ -290,7 +325,7 @@ public sealed partial class PrimaStore
     });
 
     /// <summary>Credit each submission once. Time is cumulative for the execution and cannot move backwards.</summary>
-    public Task<long> RecordRoutineAttemptAsync(string executionId, string submissionId, AttemptRecord attempt, double totalActiveSeconds, int completedPasses = 0) => RunAsync(async c =>
+    public Task<long> RecordRoutineAttemptAsync(string executionId, string submissionId, AttemptRecord attempt, double totalActiveSeconds, int completedPasses = 0, bool? goalReached = null) => RunAsync(async c =>
     {
         if (string.IsNullOrWhiteSpace(submissionId) || !double.IsFinite(totalActiveSeconds) || totalActiveSeconds < 0 || completedPasses < 0) throw new ArgumentException("Invalid routine attempt.");
         var existing = await c.QuerySingleOrDefaultAsync<(string Execution, long Attempt)?>("SELECT Execution,Attempt FROM RoutineAttempt WHERE Submission=@submissionId", new { submissionId });
@@ -308,7 +343,8 @@ public sealed partial class PrimaStore
             """, new { At = Iso(a.At), Day = Iso(a.Day), a.Kind, a.Variant, a.SetId, a.Level, a.Tempo, a.Seed, a.Settings, a.Played, a.Beats, a.Measures, a.Headline, Clean = a.Clean ? 1 : 0, Looked = a.Looked is null ? (int?)null : a.Looked == true ? 1 : 0 }, transaction);
         await c.ExecuteAsync("INSERT INTO RoutineAttempt(Submission,Execution,Attempt) VALUES(@submissionId,@executionId,@id)", new { submissionId, executionId, id }, transaction);
         execution = execution with { ActiveSeconds = Math.Max(execution.ActiveSeconds, totalActiveSeconds), CompletedPasses = checked(execution.CompletedPasses + completedPasses) };
-        if (completedPasses > 0 && execution.ActiveSeconds >= execution.Item.Recipe.Minutes * 60 && execution.State is not (RoutineItemState.Done or RoutineItemState.Skipped))
+        var done = goalReached ?? (execution.ActiveSeconds >= execution.Item.Recipe.Minutes * 60);
+        if (completedPasses > 0 && done && execution.State is not (RoutineItemState.Done or RoutineItemState.Skipped))
             execution = execution with { State = RoutineItemState.Done };
         await WriteRoutineExecutionAsync(c, execution, transaction);
         await transaction.CommitAsync();

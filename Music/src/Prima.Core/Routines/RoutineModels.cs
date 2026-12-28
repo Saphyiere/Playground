@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using Prima.Core.Generation;
 using Prima.Core.Music;
 
@@ -73,8 +74,28 @@ public sealed record RoutineDraft(string Title, string Summary, IReadOnlyList<Ro
 /// <summary>The accepted recipe and validated notation. Catalogue/drill items dispatch to existing players and have empty Mei.</summary>
 public sealed record PreparedRoutineItem(RoutineItem Recipe, string Mei, string? SourceRevision)
 {
+    // A named catalogue variation can share its score/player with another choice. Older records use Recipe.TargetId.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OptionId { get; init; }
+
+    // An editable copy of an accepted recipe still opens in its original key, hands, mode and tempo.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FixedSettings { get; init; }
+
+    // A player's goal for complete performances, independent of repeats written into the score.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExerciseRepeat? Repeat { get; init; }
+
     // Kept outside the model's draft schema. Only locally authored lessons carry these choices.
     public LessonGuide? Guide { get; init; }
+}
+
+public enum RepeatGoal { Continuous, Completed, Perfect, Consecutive }
+public enum AfterRepeat { Stop, NextKey, NextExercise }
+
+public sealed record ExerciseRepeat(RepeatGoal Goal, int Count = 2, bool Timing = false, AfterRepeat After = AfterRepeat.Stop)
+{
+    [JsonIgnore] public bool Timed => Timing && Goal is RepeatGoal.Perfect or RepeatGoal.Consecutive;
 }
 
 public sealed record LessonGuide(string ListenFor, string Easier, string? Variation = null, ScaleKind Form = ScaleKind.Major,
