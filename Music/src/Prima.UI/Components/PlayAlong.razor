@@ -27,8 +27,8 @@
 
 @* While a run plays (its count-in too) the bar says so, and nothing new moves on the screen (prima.css, Motion); and from a slip
    until the run counts in again, that it's been cut there. *@
-<section class="reading-bar play-bar piece-bar @BarClass @(Instead is not null && !(Running || moving) ? "pen-bar" : null)" aria-label="Playing" data-running="@(Running || moving)" data-cut="@(cut is not null ? "" : null)">
-    @if (Instead is not null && !(Running || moving))
+<section class="reading-bar play-bar piece-bar @BarClass @(Instead is not null && !ShowRun ? "pen-bar" : null)" aria-label="Playing" data-running="@ShowRun" data-cut="@(cut is not null ? "" : null)">
+    @if (Instead is not null && !ShowRun)
     {
         @* The screen's own bar in place of what a run needs, while it's on: the pen's tools in pen mode (PenBar). *@
         @Instead
@@ -40,7 +40,7 @@
         <CountIn Session="session" />
     }
     @Readouts
-    @if (Repetition is { } set && !Listening)
+    @if (Repetition is { } set && !Listening && !KeyRun && (Running || moving))
     {
         <div class="mu-readout" data-repeat-progress="@set.Progress" data-repeat-attempts="@set.Attempts">
             <span class="mu-readout-label">@set.Label</span>
@@ -48,10 +48,10 @@
         </div>
     }
     @* The screen's own keys, More, and full screen's key while the head is gone: every bar's start, PlayTools. *@
-    <PlayTools Extra="Tools" ShowMore="ShowMore" Running="Running" Metronome="HasMetronome" Ticking="@(ticking is not null)" OnClickAlone="ToggleMetronome" OnClickChanged="ClickChanged"
+    <PlayTools Extra="Tools" ShowMore="ShowMore" Running="@(Running || KeyRun)" Metronome="HasMetronome" Ticking="@(ticking is not null)" OnClickAlone="ToggleMetronome" OnClickChanged="ClickChanged"
                Marks="@(ShowMarks && !Bare)" Music="MoreMusic" ShowFullScreen="ShowFullScreen" OnFullScreen="OnFullScreen" HeadKeys="HeadKeys">@More</PlayTools>
     <span class="play-bar-gap" aria-hidden="true"></span>
-    @if (Running || moving)
+    @if (ShowRun)
     {
         @if (Mode == PlayMode.InTime || listening || HasMetronome)
         {
@@ -96,7 +96,7 @@
         <span class="play-bar-gap play-bar-gap-portrait" aria-hidden="true"></span>
         @if (OnBack.HasDelegate)
         {
-            <button type="button" class="mu-btn" aria-label="Back a bar" data-explain="bar-back" @onclick="() => OnBack.InvokeAsync(bar)">‹ Bar</button>
+            <button type="button" class="mu-btn" aria-label="Back a bar" data-explain="bar-back" disabled="@(KeyRun && !Running)" @onclick="() => OnBack.InvokeAsync(bar)">‹ Bar</button>
         }
         @* Not the piano's go key: while a run plays, every key is music. *@
         <button type="button" class="mu-btn" data-explain="stop" @onclick="Stop">Stop</button>
@@ -142,6 +142,13 @@
         @if (HasMetronome || Mode == PlayMode.InTime)
         {
             @tempoPick
+        }
+        @if (OnRepeat.HasDelegate)
+        {
+            var goal = Repetition?.Rule;
+            var label = goal is null || goal.Goal == RepeatGoal.Continuous ? "Repeat" : $"Repeat {Repetition!.Progress}/{goal.Count}";
+            <BarSwitch Word="@label" Class="play-repeat" Action="repeat" On="@(goal is not null)" Changed="OnRepeat" OffLabel="Repeat exercise"
+                       OnLabel="@(goal is null ? "" : $"Repeat exercise, {RepeatChoice.Description(goal, false)}")" />
         }
         @if (Loop is { } kept)
         {
@@ -277,6 +284,10 @@
     /// </summary>
     [Parameter] public bool Again { get; set; }
     [Parameter] public ExerciseSet? Repetition { get; set; }
+    [Parameter] public EventCallback<bool> OnRepeat { get; set; }
+    [Parameter] public bool KeyRun { get; set; }
+    [Parameter] public EventCallback OnKeyProgress { get; set; }
+    [Parameter] public EventCallback OnKeyCancel { get; set; }
     [Parameter] public EventCallback OnGoal { get; set; }
 
     private ExerciseSet? repeating;
@@ -387,6 +398,7 @@
     public PlayMode Mode { get; private set; }
 
     public bool Running => session?.Phase is Phase.CountIn or Phase.Playing || wait is not null;
+    private bool ShowRun => Running || moving || KeyRun;
 
     /// <summary>Whether the run going is Listen's.</summary>
     public bool Listening => listening && Running;
@@ -656,6 +668,7 @@
         if (Looping && !listen && !RhythmOnly && music.LoopBars is null) music = music.Looped(music.TimesRound(Tempo));
         repeating = listen || moving || music.LoopBars is not null ? null : Repetition;
         techniqueCycle = null;
+        if (listen && Repetition is { JoinTonic: true } preview) music = new TechniqueCycle(music, preview).Schedule(Tempo, listen: true);
         if (repeating is { } set)
         {
             if (!again)
@@ -762,7 +775,11 @@
                 catch (Exception error) { completion.TrySetException(error); throw; }
                 if (!disposed && run == session && version == generation) await Round(music);
             }
-            else StateHasChanged();
+            else
+            {
+                if (KeyRun && run.Phase == Phase.Playing && run == session && version == generation) await OnKeyProgress.InvokeAsync();
+                StateHasChanged();
+            }
         });
         // The click's beats are the music's own: each bar's by its metre, each as long as the score's tempo there says, the tempo
         // set being the one it mostly goes at. The count-in has the first bar's metre and tempo.
@@ -770,7 +787,9 @@
         var opening = music.Score.WithSignatures().ElementAt(bars.First(b => b.Start >= music.FromTick).Index).Meter;
         var countInNs = beats[0].Ns / (beats[0].Beats * music.BeatTicks) * opening.BeatTicks;
         var stage = listen ? ClickStage.CountInOnly : RhythmStage ?? ClickStage.Throughout;
-        var plan = new ClickPlan(60e9 / countInNs, opening.Beats, RhythmStage is null ? Math.Max(1, Settings.CountInBars) : 1, stage) { Music = beats };
+        // A repeat sign between two notes must not insert a click on the fractional beat at either end.
+        var clickBeats = techniqueCycle is null ? beats : null;
+        var plan = new ClickPlan(60e9 / countInNs, opening.Beats, RhythmStage is null ? Math.Max(1, Settings.CountInBars) : 1, stage) { Music = clickBeats };
         otherTempo = beats.Any(b => Math.Abs(b.Ns / b.Beats - 60e9 / Tempo) > 1e3);
         seconds = 0;
         var end = timed.Max(e => e.Item2 + e.Item3);
@@ -810,17 +829,17 @@
                     if (techniqueCycle is { } scale && run == session && version == generation)
                     {
                         var before = scale.Completed;
+                        var progress = repeating?.Progress;
                         scale.ScoreThrough(run, now, Tempo, Settings.TimingOffsetMs, ending: false);
+                        if (KeyRun && progress != repeating?.Progress) await OnKeyProgress.InvokeAsync();
                         if (repeating?.Reached == true) run.Finish();
                         else if (scale.Completed != before)
                         {
                             StateHasChanged();
-                            if (Settings.LiveMarks && !Bare && Music is { } one && scale.Last?.InTime is { } result)
+                            if (Settings.LiveMarks && !Bare && scale.Last?.InTime is { } result)
                             {
-                                // Leave the shared attack on the opening notes. The rest of the pattern is still to play.
-                                var opening = one.Notes.TakeWhile(n => n.Tick == 0).ToList();
-                                var anchor = MarksOf(music, result).TakeLast(opening.Count).Zip(opening, (mark, n) => mark with { Id = n.WrittenId });
-                                await sheet.ShowMarks(anchor);
+                                // The return belongs at the closing sign. The pickup is played only once.
+                                await sheet.ShowMarks(scale.AtReturn(MarksOf(music, result)));
                             }
                         }
                         return;
@@ -854,7 +873,7 @@
         var introBars = 0;
         var iterations = 1;
         var visibleBars = bars.Count - music.EntryIndex;
-        if (techniqueCycle is { } pattern) (visibleBars, iterations) = (pattern.Bars, pattern.Copies);
+        if (techniqueCycle is { } pattern) (introBars, visibleBars, iterations) = (1, pattern.Bars, pattern.Copies);
         if (music.LoopBars is { } cycle && bars.Count > cycle)
         {
             introBars = music.EntryIndex == 0 ? 0 : cycle - music.EntryIndex;
@@ -868,7 +887,6 @@
             Rest { Hidden: false } r => [(index, r.Id, r.Start / (double)Ticks.Quarter)],
             _ => Array.Empty<(int, string, double)>(),
         }));
-        if (techniqueCycle is not null) printed = printed.Where(p => p.Item3 < cursorBars[p.Item1].Length / (double)Ticks.Quarter);
         var path = new CursorPath([.. cursorBars.Select(b => (b.Index, music.QuarterOf(b.Start), b.Length / (double)Ticks.Quarter))], [.. printed]) { IntroBars = introBars, Iterations = iterations };
         // Where the tempo isn't the one set, the cursor keeps to the beats: each one's quarter, and when it's due after the run's
         // beat 0, and the last one's end.
@@ -901,6 +919,7 @@
         {
             if (moveTask is { } move) await move;
             generation++;
+            if (KeyRun && !Running) await OnKeyCancel.InvokeAsync();
             if (wait is not null)
             {
                 await EndWait(true);
@@ -1221,7 +1240,8 @@
                 var keys = heard.ToArray();
                 var complete = new PlayOutcome(PlayMode.WaitForMe, null, result, keys, false, bar) { Judged = keys };
                 var drawing = Draw(marks);
-                scale.Complete(complete with { Marks = [.. drawn.Values] });
+                var finished = complete with { Marks = [.. drawn.Values] };
+                scale.Complete(finished);
                 if (repeating?.Reached == true)
                 {
                     await drawing;
@@ -1236,15 +1256,15 @@
                 foreach (var key in anchor)
                 {
                     heard.Add(key);
-                    var (opening, _) = next.Play(key.Midi, key.OnNs);
-                    foreach (var m in opening) drawn[m.Id] = MarkOf(pattern, m.Id, m.Kind, m.Played, m.ErrorPercent);
+                    next.Play(key.Midi, key.OnNs);
                 }
                 bar = next.Current[0].Bar;
+                if (KeyRun) await OnKeyProgress.InvokeAsync();
                 StateHasChanged();
                 await drawing;
                 if (wait == next && !next.Done && SheetOf() is { } stand)
                 {
-                    if (Settings.LiveMarks && !Bare) await stand.ShowMarks(drawn.Values.ToList());
+                    if (Settings.LiveMarks && !Bare && drawn.Count == 0) await stand.ShowMarks(scale.AtReturn(finished.Marks));
                     if (wait == next && !next.Done) await stand.CursorAt(PlayMusic.SheetId(next.Current[0].Id));
                 }
                 return;
@@ -1278,6 +1298,7 @@
             }
 
             bar = judge.Current[0].Bar;
+            if (KeyRun && judge.Step == 1) await OnKeyProgress.InvokeAsync();
             StateHasChanged();
             if (SheetOf() is { } sheet) await sheet.CursorAt(PlayMusic.SheetId(judge.Current[0].Id));
         });
@@ -1335,9 +1356,12 @@
         // A key's copies in another voice or hand are marked as it is.
         var shown = marks.SelectMany(m => copies.TryGetValue(m.Id, out var others) ? [m, .. others.Select(o => m with { Id = o })] : new[] { m })
             .DistinctBy(m => m.Id).Select(m => MarkOf(music, m.Id, m.Kind, m.Played, m.ErrorPercent)).ToList();
+        var afterReturn = techniqueCycle is { Completed: > 0 } && drawn.Count == 0;
         foreach (var mark in shown) drawn[mark.Id] = mark;
         // With the marks as you play off, they're kept all the same and shown when the run ends.
-        if (Settings.LiveMarks && !Bare) await sheet.MarkLive(shown);
+        if (!Settings.LiveMarks || Bare) return;
+        if (afterReturn) await sheet.ShowMarks(shown);
+        else await sheet.MarkLive(shown);
     }
 
     // A note's mark on the sheet. A wrong one shows the key played, a red head that many staff positions from the written one,

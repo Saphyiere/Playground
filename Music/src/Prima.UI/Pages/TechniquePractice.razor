@@ -65,9 +65,7 @@ else
             }
         }
     </text>;
-    RenderFragment change = @<ChangePanel OnDone="ToggleChange">
-        <ChildContent>
-            @practice?.RepeatChoices
+    RenderFragment options = @<div class="more-group exercise-options">
             @if (routineSession?.IsRoutine != true && !fromToday)
             {
                 <ExerciseModes Current="@ActiveOption" OnSelect="SelectOption" />
@@ -84,14 +82,9 @@ else
                     </div>
                 </div>
             }
-            <div class="control-row change-key-row">
-                <span class="control-label">Key</span>
-                <KeyPiano Keys="KeysOffered" Value="choice.Key" ValueChanged="k => Choose(choice with { Key = k })" Disabled="playing" />
-                <span class="key-piano-name">@choice.Key.Name</span>
                 @* Through the keys: every key one after another as one piece of music, from the key showing on and round to the one
                    before it. Practice for the notes: it isn't measured for evenness and doesn't move a tempo. *@
                 <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"Through the keys: on. All of them, from {choice.Key.Name}" : "Through the keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>Through the keys</button>
-            </div>
             @if (Key == "scales" && choice.Key.Minor)
             {
                 <div class="control-row">
@@ -120,16 +113,13 @@ else
                     </div>
                 </div>
             }
-        </ChildContent>
-        <Extra>
             @if (routineSession?.Option is not { Step: > 0 } && choice != today with { Hands = choice.Hands })
             {
                 <button type="button" class="mu-btn" disabled="@playing" @onclick="() => Choose(today with { Hands = choice.Hands })">Today's</button>
             }
-        </Extra>
-    </ChangePanel>;
+    </div>;
     RenderFragment card = @<text>
-        <ChoiceCard Key="choice.Key" KeyNote="@FormName()" Open="changing" OnChange="ToggleChange" Disabled="playing">
+        <ChoiceCard Key="choice.Key" KeyNote="@FormName()" Disabled="playing">
             @if (Key == "independence")
             {
                 <span class="choice-fact">@Patterns.First(p => p.Pattern == choice.Pattern).Name</span>
@@ -175,13 +165,13 @@ else
         }
         <RoutineBar Session="routineSession" BeforeLeaving="StopRoutine" />
     </text>;
-    RenderFragment keyOnBar = @<ChoiceCard Key="choice.Key" Compact="true" Open="changing" Disabled="playing" OnChange="ToggleChange" />;
+    RenderFragment keyOnBar = @<ChoiceCard Key="choice.Key" Compact="true" Disabled="playing" />;
     RenderFragment advice = @<ExerciseAdvice Id="@Key" />;
     <div class="exercise exercise-played">
         <Piece @key="(Key, ExecutionId, From)" @ref="practice" Id="@($"drill-{Key}")" GeneratedTitle="@Title" HostMusic="@mei" HostKicker="@item.Name"
-               RepeatSession="routineSession" RepeatId="@Key" ThroughKeys="through" JoinTonic="@(Key is "scales" or "arpeggios")" RepeatKey="k => Choose(choice with { Key = k })"
+               RepeatSession="routineSession" RepeatId="@Key" ThroughKeys="through" JoinTonic="@(Key is "scales" or "arpeggios")" HostKeyChanged="k => Choose(choice with { Key = k })"
                BackName="@(fromToday ? "Today" : "Exercises")" BackRoute="@(fromToday ? "" : "exercises?type=drills")"
-               HostKey="hostKey" FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" Over="@(changing ? change : null)" AboutHost="advice" Note="note" Supplement="details"
+               HostKey="hostKey" FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" ExerciseOptions="options" AboutHost="advice" Note="note" Supplement="details"
                OpensInPractice="true" Sessions="false" SaveGenerated="SaveRun" InRoutine="@(routineSession?.IsRoutine == true)"
                Ask="Asked" AskHands="choice.Hands" AskTempo="Tempo" TempoSet="SetTempo" HandsChanged="HandsChosen" PlayingChanged="Playing" OnRunStarting="PracticeStarting"
                WholeLoop="wholeLoop" Again="@(routineSession?.IsRoutine == true)" />
@@ -271,11 +261,6 @@ else
 
     private static string OctavesName(int octaves) => octaves switch { 0 => "Triad", 1 => "1 octave", _ => $"{octaves} octaves" };
 
-    // Change: what to play, over the music. A run starting closes it.
-    private bool changing;
-
-    private void ToggleChange() => changing = !changing;
-
     protected override async Task OnInitializedAsync()
     {
         level = (await Store.GetTrackAsync<ReadingState>("reading"))?.Level ?? 1;
@@ -288,7 +273,7 @@ else
         if (Key == route && loadedOption == SelectedOption && routineSession?.Execution?.Id == ExecutionId && fromToday == (From == "today")) return;
         loadedOption = SelectedOption;
         await StopRoutine();
-        (Key, item, mei, runs, changing) = (route, null, null, 0, false);
+        (Key, item, mei, runs) = (route, null, null, 0);
         routineSession = new(Routines);
         if (!await routineSession.LoadAsync(ExecutionId, "drill", Key)) return;
         fromToday = From == "today";
@@ -334,7 +319,7 @@ else
         item = choice.Item(Key);
         var written = choice with { Hands = HandUse.Together };
         var keys = KeysOffered;
-        hostKey = new HostKeys(keys, choice.Key, keys[0], k => k.Name, k => Choose(choice with { Key = k }));
+        hostKey = new HostKeys(keys, choice.Key, keys[0], k => k.Name);
         var score = written.Item(Key).Score;
         if (through)
         {
@@ -362,7 +347,7 @@ else
     private void Playing(bool active)
     {
         playing = active;
-        if (active) (result, evenness, comfortable, changing, shortRun) = (null, null, null, false, false);
+        if (active) (result, evenness, comfortable, shortRun) = (null, null, null, false);
     }
 
     private void PracticeStarting() => routineSession?.Start();

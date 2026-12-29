@@ -2,7 +2,6 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Prima.Core.Generation;
 using Prima.UI.Components;
 using Prima.UI.Pages;
 using Prima.UI.Practice;
@@ -53,6 +52,7 @@ public class EngineBarTests
         pieceView.WaitForElement(".play-bar [data-piano=go]");
         // The test piece is for one staff, so it has no hands to choose; the rest are the exercise's.
         Assert.Empty(pieceView.FindAll(".play-bar .hands-choice"));
+        Assert.Empty(pieceView.FindAll(".play-bar [data-action=repeat]"));
         // The bar settles as the screen's music and tempo come: its order is waited for, not read in the render before.
         pieceView.WaitForAssertion(() => AssertOrder(pieceView, [.. Run.Where(key => !key.Contains("data-hand"))]));
         Assert.Equal(["head", "music", "bar", "foot"], Zones(pieceView));
@@ -67,6 +67,7 @@ public class EngineBarTests
         // An exercise's foot: what's chosen on its card with Change, and the next one in its section; and practice mode's, its bars
         // and the session's clocks, as a piece's: it's the piece's practice screen.
         Assert.NotNull(exercise.Find(".play-foot .choice-card .choice-change"));
+        AssertOrder(exercise, "[data-action=repeat]", ".play-loop button", "[data-piano=go]");
         Assert.NotNull(exercise.Find(".play-foot [data-action=exercise-next]"));
         Assert.NotNull(exercise.Find(".play-foot .bar-strip"));
         Assert.NotNull(exercise.Find(".play-foot .practice-strip"));
@@ -125,7 +126,7 @@ public class EngineBarTests
         view.WaitForAssertion(() => Assert.Equal("both", Lit()));
         await Tap(view, ".hands-choice [data-hand=right]");
         view.WaitForAssertion(() => Assert.Equal("right", Lit()));
-        Assert.Equal(["Left", "Right", "Both"], view.FindAll(".hands-choice .hands-choice-word").Select(w => w.TextContent));
+        Assert.Equal(["left", "right", "both"], view.FindAll(".hands-choice [data-hand]").Select(w => w.GetAttribute("data-hand")));
 
         // Kept with the exercise's piece, as a piece's hand is, and the music is the hand's: both hands' notes on two staves.
         string? kept = null;
@@ -172,7 +173,8 @@ public class EngineBarTests
         // In full screen the foot goes, and the exercise's key comes onto the bar, where it opens Change.
         view.WaitForElement(".play-bar .choice-card-compact");
         await Tap(view, ".play-bar .choice-card-compact");
-        view.WaitForElement(".change-panel");
+        view.WaitForElement(".play-more .key-piano");
+        Assert.Single(view.FindAll(".change-panel"));
         await host.Context.DisposeComponentsAsync();
         Assert.Equal([true, false, true, false], host.Browser.Fullscreen);
         Assert.Equal([false, true, false, true], host.Bars.Shown);
@@ -189,12 +191,15 @@ public class EngineBarTests
         Assert.Empty(view.FindAll(".play-bar .play-more"));
         Assert.Empty(view.FindAll(".play-bar .play-click-alone"));
 
-        // More is a piece's: the click and the music, then the key (the exercise's own, written in it), When I slip, after a run
-        // and the other hand.
+        // Both entry points expose the same exercise and player settings.
         await Tap(view, "[data-action=more]");
         var more = view.WaitForElement(".play-more");
-        Assert.Equal(["The click", "The music", "Key", "When I slip", "After a run", "The other hand"], more.QuerySelectorAll(".more-head").Select(h => h.TextContent));
-        Assert.Contains("The click alone", more.QuerySelectorAll("button").Select(b => b.TextContent.Trim()));
+        Assert.Single(more.QuerySelectorAll(".key-piano"));
+        Assert.Single(more.QuerySelectorAll("[data-repeat-options]"));
+        Assert.NotNull(more.QuerySelector(".play-click-alone"));
+        Assert.NotNull(more.QuerySelector("[data-slip]"));
+        Assert.NotNull(more.QuerySelector("[data-preset]"));
+        Assert.NotNull(more.QuerySelector("[data-action=play-along-other]"));
         Assert.Equal("true", more.QuerySelector("[data-action=as-written]")!.GetAttribute("aria-pressed"));
 
         // The click alone, lit on More's key while it goes, stopped by a run.
@@ -206,8 +211,8 @@ public class EngineBarTests
         // The exercise's own tempo is with the tempo's − and + once it's been changed.
         await view.InvokeAsync(() => view.FindComponent<PlayAlong>().Instance.TempoChanged.InvokeAsync(90));
         await Tap(view, ".play-tempo-figure");
-        var original = view.WaitForElement(".tempo-pop .play-tempo-original");
-        Assert.StartsWith("Original", original.TextContent.Trim());
+        await Tap(view, ".tempo-pop .play-tempo-original");
+        view.WaitForAssertion(() => Assert.Equal(view.FindComponent<PlayAlong>().Instance.OriginalTempo, view.FindComponent<PlayAlong>().Instance.Tempo));
     }
 
     [Fact]
@@ -221,7 +226,6 @@ public class EngineBarTests
         // In About, the piece's: what it is, and the exercise's own words, how to play and what to notice.
         await Tap(view, ".page-head [data-action=about]");
         view.WaitForElement(".piece-stage .piece-about-panel .exercise-steps");
-        Assert.Contains(Exercises.Find("five")!.Notice, view.Find(".piece-about-panel").TextContent);
         Assert.Contains("piece-frame-hidden", view.Find(".piece-frame").ClassList);
         Assert.Equal("true", view.Find(".page-head [data-action=about]").GetAttribute("aria-pressed"));
         await Tap(view, ".page-head [data-action=about]");

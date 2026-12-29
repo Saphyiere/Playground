@@ -104,7 +104,7 @@ else
     {
         @* One that's played is practice mode, the piece's practice screen (Piece), with the exercise's own options in it: its music
            written as they say, its card with Change on the foot's left (its key on the bar in full screen, where the foot goes),
-           Change over the music, and on the foot's right the way on (the next in its section, Hanon's course keys, a routine's
+           Change opening the player settings, and on the foot's right the way on (the next in its section, Hanon's course keys, a routine's
            keys). Practice mode shows them and leaves them to this screen; whatever else practice mode has, this has (the owner,
            3 December 2026: "for exercises, we have exercises options on top of practice mode ... it should look blended together"). *@
         RenderFragment card = @<text>
@@ -118,7 +118,7 @@ else
             {
                 @* What's chosen, on a card: the key on a small keyboard, a family's own choices a word each; Change opens them over
                    the music. *@
-                <ChoiceCard Key="key" KeyName="@exercise.KeyName(key)" Open="changing" OnChange="ToggleChange" Disabled="playing">
+                <ChoiceCard Key="key" KeyName="@exercise.KeyName(key)" Disabled="playing">
                     @if (family is not null && variant is not null)
                     {
                         @foreach (var variation in family.For(hands))
@@ -144,9 +144,8 @@ else
                 </ChoiceCard>
             }
         </text>;
-        RenderFragment? keyOnBar = choosing ? @<ChoiceCard Compact="true" Key="key" KeyName="@exercise.KeyName(key)" Open="changing" OnChange="ToggleChange" Disabled="playing" /> : null;
-        RenderFragment change = @<ChangePanel OnDone="ToggleChange">
-            @practice?.RepeatChoices
+        RenderFragment? keyOnBar = choosing ? @<ChoiceCard Compact="true" Key="key" KeyName="@exercise.KeyName(key)" Disabled="playing" /> : null;
+        RenderFragment choices = @<div class="more-group exercise-options">
             @if (CanSwitch)
             {
                 <ExerciseModes Current="@ActiveOption" OnSelect="SelectOption" />
@@ -163,21 +162,16 @@ else
             }
             @if (keys.Count > 1)
             {
-                <div class="control-row change-key-row">
-                    <span class="control-label">Key</span>
-                    <KeyPiano Keys="keys" Value="key" ValueChanged="Choose" Disabled="playing" />
-                    <span class="key-piano-name">@exercise.KeyName(key)</span>
-                    @* Through the keys: all of them one after another as one piece of music, from the key showing on through the list
-                       and round to the one before it, each running into the next. *@
-                    @if (exercise.HanonNumber is null)
-                    {
-                        <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"Through the keys: on. All {keys.Count}, from {exercise.KeyName(key)}" : "Through the keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>Through the keys</button>
-                    }
-                    else if (Place is null && routineSession?.IsRoutine != true)
-                    {
-                        <a class="mu-btn" data-piano="off" href="@($"routines/hanon/keys?study={exercise.HanonNumber}&fifths={key.Fifths}&minor={key.Minor}")">Through the Keys</a>
-                    }
-                </div>
+                @* Through the keys: all of them one after another as one piece of music, from the key showing on through the list
+                   and round to the one before it, each running into the next. *@
+                @if (exercise.HanonNumber is null)
+                {
+                    <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"Through the keys: on. All {keys.Count}, from {exercise.KeyName(key)}" : "Through the keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>Through the keys</button>
+                }
+                else if (Place is null && routineSession?.IsRoutine != true)
+                {
+                    <a class="mu-btn" data-piano="off" href="@($"routines/hanon/keys?study={exercise.HanonNumber}&fifths={key.Fifths}&minor={key.Minor}")">Through the Keys</a>
+                }
             }
             @if (family is not null && variant is not null)
             {
@@ -213,7 +207,7 @@ else
                     </div>
                 }
             }
-        </ChangePanel>;
+        </div>;
         RenderFragment wayOn = @<text>
             @if (Place is { } bookmark && keys.Count > 0)
             {
@@ -246,9 +240,9 @@ else
         }
         <div class="exercise exercise-played">
             <Piece @key="(pieceId, ExecutionId)" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" ExerciseOption="@current" HostKicker="@context" BackName="Exercises" BackRoute="exercises"
-                   RepeatSession="routineSession" RepeatId="@Id" ThroughKeys="through" RepeatKey="Choose"
+                   RepeatSession="routineSession" RepeatId="@Id" ThroughKeys="through" HostKeyChanged="Choose"
                    NextStudy="@(Place is { Number: < 60 } bookmark ? EventCallback.Factory.Create(this, () => SelectStudy(bookmark.Number + 1)) : default)"
-                   FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" Over="@(changing && choosing ? change : null)" AboutHost="words" Note="asks" HostKey="hostKey"
+                   FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" ExerciseOptions="@(choosing ? choices : null)" AboutHost="words" Note="asks" HostKey="hostKey"
                    OpensInPractice="true" Sessions="@(routineSession?.IsRoutine != true && Place is null)" KeepRun="@(routineSession?.Execution is not null ? KeepInRoutine : null)"
                    OnRun="Ran" OnRunStarting="PracticeStarting" PlayingChanged="p => playing = p" Ask="asked" Again="@(routineSession?.IsRoutine == true)"
                    NextMusic="@(Place is { Cycle: true } && !Book ? () => practice?.MusicNow : null)" AskHands="askHands" AskTempo="askTempo"
@@ -364,7 +358,7 @@ else
         exercise = Exercises.Find(Id);
         if (exercise is null) return;
 
-        (playing, adding, routineNote, changing) = (false, false, null, false);
+        (playing, adding, routineNote) = (false, false, null);
         await Recount();
         if (exercise.Kind != ExerciseKind.Played) return;
 
@@ -455,7 +449,7 @@ else
         var score = routineSession?.Rcm?.Music() ?? (through ? Exercises.Through(exercise!, key, HandUse.Together, Written, keys) : Written(key, HandUse.Together));
         var tempo = routineSession?.Rcm?.Activity.Tempo ?? exercise!.Tempo;
         mei = MeiWriter.Write(ExercisePieces.WithTempo(score, tempo), tempo);
-        hostKey = new HostKeys(keys, key, keys[0], exercise!.KeyName, Choose);
+        hostKey = new HostKeys(keys, key, keys[0], exercise!.KeyName);
     }
 
     // What's kept of how it was last played: an activity of one of Claude's routines, played as its recipe says, leaves that as it
@@ -527,11 +521,6 @@ else
         await Navigation.BackAsync("exercises");
     }
 
-    // Change: what to play, over the music.
-    private bool changing;
-
-    private void ToggleChange() => changing = !changing;
-
     // An interval's steps from its lower note to its upper, for its picture.
     private static int IntervalSteps(string option) => option switch { "third" => 2, "fourth" => 3, "fifth" => 4, "sixth" => 5, _ => 7 };
 
@@ -540,7 +529,6 @@ else
 
     private void PracticeStarting()
     {
-        changing = false;
         routineSession?.Start();
     }
 

@@ -6,12 +6,11 @@
 
 @if (mei is not null)
 {
-    RenderFragment card = @<ChoiceCard Key="Signature" Open="changing" OnChange="Toggle" Disabled="playing">
+    RenderFragment card = @<ChoiceCard Key="Signature" Disabled="playing">
         <span class="choice-fact">@Target</span>
         @if (Drill.Key is "intervals" or "geography") { <span class="choice-fact">@DrillMusicChoice.DirectionName(options.Direction)</span> }
     </ChoiceCard>;
-    RenderFragment choices = @<ChangePanel Class="drill-choices" OnDone="Toggle">
-        @practice?.RepeatChoices
+    RenderFragment choices = @<div class="more-group exercise-options drill-choices">
         @if (!Session.IsRoutine)
         {
             <ExerciseModes Current="@PassageOption" OnSelect="_ => OnQuestions.InvokeAsync()" />
@@ -86,11 +85,6 @@
                 </div>
             </div>
         }
-        <div class="control-row change-key-row">
-            <span class="control-label">Key</span>
-            <KeyPiano Keys="Technique.Order" Value="Signature" ValueChanged="ChooseKey" Disabled="playing" />
-            <span class="key-piano-name">@Signature.Name</span>
-        </div>
         @if (Drill.Key != "chords")
         {
             @Row("Rhythm", "rhythm", [("quarter", "Quarter notes", options with { Eighths = false }), ("eighth", "Eighth notes", options with { Eighths = true })])
@@ -104,7 +98,7 @@
                 }
             </div>
         </div>
-    </ChangePanel>;
+    </div>;
     RenderFragment way = @<text>
         @if (Drill.Key != "intervals" && Session.Option?.DrillMode is null)
         {
@@ -119,11 +113,11 @@
     RenderFragment cue = @<text>@(feedback ?? Cue)</text>;
     <div class="exercise exercise-played">
         <Piece @ref="practice" Id="@($"drill-{Drill.Key}")" GeneratedTitle="@ExerciseCatalogue.Name(PassageOption)" HostMusic="@mei" HostKicker="@Target"
-               RepeatSession="Session" RepeatId="@Drill.Key" RepeatKey="ChooseKey"
+               RepeatSession="Session" RepeatId="@Drill.Key" HostKeyChanged="ChooseKey"
                OpensInPractice="true" Sessions="false" InRoutine="Session.IsRoutine" SaveGenerated="SaveRun"
-               Over="@(changing ? choices : null)" Note="cue" FootWhat="card" FootOn="way" AboutHost="help"
+               ExerciseOptions="choices" Note="cue" FootWhat="card" FootOn="way" AboutHost="help"
                BackName="Exercises" BackRoute="@(From == "today" ? "" : "exercises?type=drills")"
-               HostKey="@(new HostKeys(Technique.Order, Signature, new Key(0), k => k.Name, ChooseKey))"
+               HostKey="@(new HostKeys(Technique.Order, Signature, new Key(0), k => k.Name))"
                AskHands="options.Hands" HandsChanged="ChooseHands" AskTempo="tempo" TempoSet="SetTempo"
                Ask="@(Session.Item is not { } recipe ? null : recipe.Mode == "wait" ? PlayMode.WaitForMe : PlayMode.InTime)"
                PlayingChanged="Running" OnRunStarting="Session.Start" />
@@ -143,7 +137,7 @@
     private Key Signature => new(options.Fifths, options.Minor);
     private double tempo;
     private ulong seed;
-    private bool playing, changing;
+    private bool playing;
     private string? mei, feedback;
     private string rightStart = "", leftStart = "";
     private string Start => options.Hands switch { HandUse.Left => leftStart, HandUse.Right => rightStart, _ => $"{leftStart} and {rightStart}" };
@@ -187,11 +181,10 @@
         await Change(options);
     }
 
-    private void Toggle() => changing = !changing;
     private void Running(bool active)
     {
         playing = active;
-        if (active) (changing, feedback) = (false, null);
+        if (active) feedback = null;
     }
 
     private Task ChooseKey(Key key) => Change(options with { Fifths = key.Fifths, Minor = key.Minor });

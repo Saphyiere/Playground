@@ -380,7 +380,7 @@ public class LoopTests
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/geography?option=note-landings");
         var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, "geography"));
         view.WaitForAssertion(() => Assert.NotNull(registry.DrillAnswer));
-        await view.Find(".drill-loop .play-mode-option").ClickAsync(new MouseEventArgs());
+        await view.WaitForElement(".drill-loop .play-mode-option").ClickAsync(new MouseEventArgs());
         view.WaitForAssertion(() => Assert.Equal("true", view.Find(".drill-loop .play-mode-option").GetAttribute("aria-checked")));
         Assert.Equal("on", (await host.Store.GetSettingsAsync())[PlayAlong.LoopKeyOf("drill-geography")]);
 

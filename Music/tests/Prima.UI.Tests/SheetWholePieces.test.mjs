@@ -84,6 +84,30 @@ function harness({ words = false, music = "<mei><measure/><measure/><measure/></
     return { context, element, state, paper, asked, told, errors, frames, workers, waiting, standIn, give };
 }
 
+test("a key change keeps the previous score visible until the next first line is drawn", async () => {
+    const { context, element, state, paper, standIn, give } = harness();
+    standIn();
+    const old = { html: drawing(2) };
+    paper.replaceChildren(old);
+    element.setAttribute("data-drawn", "all");
+    state.options.keepUntilReady = true;
+    const timers = [];
+    context.setTimeout = fn => timers.push(fn);
+    context.drawPiece(element, state);
+    await settle();
+    timers.splice(0).forEach(fn => fn());
+    assert.equal(paper.lastElementChild, old);
+    assert.equal(element.getAttribute("data-drawn"), "all");
+    give({ pages: 1, lines: 1 });
+    await settle();
+    assert.equal(paper.lastElementChild, old);
+    give(drawing(1));
+    await settle();
+    assert.equal(paper.childElementCount, 1);
+    assert.notEqual(paper.lastElementChild, old);
+    assert.equal(element.getAttribute("data-drawn"), "all");
+});
+
 test("a scroll's parts go on the paper as they come, spaced as one page's lines, and .NET hears how far it has got", async () => {
     const { context, element, state, paper, asked, told, frames, standIn, give, waiting } = harness();
     standIn();

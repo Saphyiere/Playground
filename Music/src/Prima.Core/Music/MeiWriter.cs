@@ -85,9 +85,9 @@ public static class MeiWriter
                 xml.WriteAttributeString("id", XmlNs, bar.Id);
                 if (length < meter.BarTicks) xml.WriteAttributeString("metcon", "false");
                 // Its bar lines: a repeat's signs where it has them, as MeiReader reads them back; the closing line on the last bar.
-                if (bar.RepeatStart && score.ShowMeter) xml.WriteAttributeString("left", "rptstart");
-                if (!score.ShowMeter) xml.WriteAttributeString("right", "invis");
-                else if (bar.RepeatEnd) xml.WriteAttributeString("right", "rptend");
+                if (bar.RepeatStart) xml.WriteAttributeString("left", "rptstart");
+                if (bar.RepeatEnd) xml.WriteAttributeString("right", "rptend");
+                else if (!score.ShowMeter) xml.WriteAttributeString("right", "invis");
                 else if (i == signatures.Count - 1) xml.WriteAttributeString("right", "end");
                 foreach (var staff in bar.Voices.Select(v => v.Staff).Distinct().Order())
                 {

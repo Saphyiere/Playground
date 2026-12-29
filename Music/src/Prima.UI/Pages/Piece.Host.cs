@@ -9,10 +9,10 @@ namespace Prima.UI.Pages;
 
 /// <summary>
 /// The key a host writes its music in (an exercise's screen): the keys it can be written in, the one on the stand, the one it's
-/// written in first (As written), what each is called there, and what to do when one is chosen. More's Key offers these in place
+/// written in first (As written), and what each is called there. More's Key offers these in place
 /// of moving the music, so it's the same key as the host's own.
 /// </summary>
-public sealed record HostKeys(IReadOnlyList<Key> Offered, Key Now, Key Own, Func<Key, string> Name, Func<Key, Task> Choose);
+public sealed record HostKeys(IReadOnlyList<Key> Offered, Key Now, Key Own, Func<Key, string> Name);
 
 /// <summary>
 /// The piece's practice screen is practice mode for every screen that plays music from a score: a piece's own page uses all of it,
@@ -20,7 +20,7 @@ public sealed record HostKeys(IReadOnlyList<Key> Offered, Key Now, Key Own, Func
 /// and leaves to the host: what they do isn't practice mode's to know (the owner, 3 December 2026: "just showing buttons that
 /// delegate options that the exercise delegates to"). So whatever practice mode has, a host's screen has too, now and later.
 /// A host can give: the music (written from its own choices, given again as they change), the words over the title, its own in
-/// the foot and over the music, a key of its own on the bar in full screen, More's Key, About's words, a line over the stand,
+/// the foot and in the player settings, a key of its own on the bar in full screen, More's Key, About's words, a line over the stand,
 /// how its runs are kept (a routine keeps its own), and what a run is asked to be (a routine's mode, hands and tempo). Unset, the
 /// piece is the Library's, as it always was.
 /// </summary>
@@ -41,22 +41,54 @@ public partial class Piece
     [Parameter] public string? RepeatId { get; set; }
     [Parameter] public bool ThroughKeys { get; set; }
     [Parameter] public bool JoinTonic { get; set; }
-    [Parameter] public EventCallback<Key> RepeatKey { get; set; }
     [Parameter] public EventCallback NextStudy { get; set; }
     [Parameter] public RenderFragment? Supplement { get; set; }
 
     private ExerciseSet? Repeats => RepeatSession?.Repeats;
-    private bool CanRotate => !ThroughKeys && RepeatSession?.Rcm is null && HostKey?.Offered.Count > 1 && RepeatKey.HasDelegate;
+    private bool CanRotate => !ThroughKeys && RepeatSession?.Rcm is null && HostKey?.Offered.Count > 1 && HostKeyChanged.HasDelegate;
     private Exercise? Following => RepeatId is null || RepeatSession?.IsRoutine == true ? null : ExerciseSet.Next(RepeatId);
     private ExerciseSet? ActiveSet => stage == Stage.Practice && loopTo is null && FromFirstBar ? Repeats : null;
     private bool autoStart;
     private PlayMode? carryMode;
     private Key? firstKey;
     private Key? pendingKey;
+    private Key? completedKey;
+    private bool betweenRuns;
+
+    private bool Rotating => CanRotate && ActiveSet?.Rule is { After: AfterRepeat.NextKey, Count: > 0 };
+    private bool RunActive => playing || betweenRuns;
+    private bool ShowKeyProgress => Rotating && RunActive && play?.Listening != true;
+
+    // The cue and the actual change must use the same order, including the last key before the starting key.
+    private Key? FollowingKey
+    {
+        get
+        {
+            if (!Rotating || HostKey is not { } keys) return null;
+            var index = keys.Offered.ToList().IndexOf(keys.Now);
+            if (index < 0) return null;
+            var next = keys.Offered[(index + 1) % keys.Offered.Count];
+            return next == firstKey ? null : next;
+        }
+    }
+
+    private async Task CancelKeyChange()
+    {
+        (autoStart, betweenRuns, playing, pendingKey, completedKey) = (false, false, false, null, null);
+        await PlayingChanged.InvokeAsync(false);
+    }
+
+    private async Task ToggleRepeat(bool on)
+    {
+        if (RunActive) return;
+        if (on && loopTo is not null) await LoopOnBar(false);
+        if (on && !FromFirstBar) StartAt(FirstBar);
+        if (!on || Repeats is null) await SetRepeat(on ? new ExerciseRepeat(RepeatGoal.Continuous) : null);
+    }
 
     private async Task SetRepeat(ExerciseRepeat? rule)
     {
-        if (RepeatSession is null || playing) return;
+        if (RepeatSession is null || RunActive) return;
         RepeatSession.Repeats = rule is null ? null : new ExerciseSet(rule, JoinTonic && !ThroughKeys);
         (firstKey, pendingKey, carryMode) = (null, null, null);
         if (!RepeatSession.IsRoutine) await Store.SaveTrackAsync($"repeat:{Id}", rule);
@@ -66,21 +98,20 @@ public partial class Piece
     private async Task GoalReached()
     {
         if (gone || ActiveSet is not { Reached: true } set || Keyboard.Name is null) return;
-        if (set.Rule.After == AfterRepeat.NextKey && CanRotate && HostKey is { } keys)
+        if (Rotating && HostKey is { } keys)
         {
             firstKey ??= keys.Now;
-            var index = keys.Offered.ToList().IndexOf(keys.Now);
-            if (index < 0) return;
-            var next = keys.Offered[(index + 1) % keys.Offered.Count];
-            if (next == firstKey)
+            if (FollowingKey is not { } next)
             {
                 firstKey = null;
                 if (RepeatSession?.IsRoutine == true) await RepeatSession.CompleteAsync(false);
                 return;
             }
             carryMode = set.Mode;
+            completedKey = keys.Now;
             pendingKey = next;
-            await RepeatKey.InvokeAsync(next);
+            betweenRuns = true;
+            await HostKeyChanged.InvokeAsync(next);
         }
         else if (set.Rule.After == AfterRepeat.NextExercise)
         {
@@ -120,8 +151,8 @@ public partial class Piece
     /// <summary>The host's own on the bar while full screen takes the foot away: an exercise's key.</summary>
     [Parameter] public RenderFragment? BarKeys { get; set; }
 
-    /// <summary>The host's own over the music while it's open, in the music's place as About is: an exercise's Change.</summary>
-    [Parameter] public RenderFragment? Over { get; set; }
+    /// <summary>Exercise-specific choices alongside the key and repeat controls in the player settings.</summary>
+    [Parameter] public RenderFragment? ExerciseOptions { get; set; }
 
     /// <summary>The host's own words in About: an exercise's how and what to notice.</summary>
     [Parameter] public RenderFragment? AboutHost { get; set; }
@@ -131,6 +162,8 @@ public partial class Piece
 
     /// <summary>The key, where the host writes the music in it: More's Key is then the host's.</summary>
     [Parameter] public HostKeys? HostKey { get; set; }
+
+    [Parameter] public EventCallback<Key> HostKeyChanged { get; set; }
 
     /// <summary>Opens straight into Practice, as it is (not full screen), with no front: an exercise's screen.</summary>
     [Parameter] public bool OpensInPractice { get; set; }
@@ -177,9 +210,6 @@ public partial class Piece
     /// <summary>Told when a tempo is set on the bar: so the host keeps it with its own.</summary>
     [Parameter] public EventCallback<double> TempoSet { get; set; }
 
-    // Whether the host's panel was over the music when it was last given: one newly given closes About, as About closes it.
-    private bool overGiven;
-
     /// <summary>Where the way back goes when the piece wasn't opened from a list: the host's own (the Exercises), by name and address.</summary>
     [Parameter] public string? BackName { get; set; }
 
@@ -215,14 +245,6 @@ public partial class Piece
 
     // The words over the title: the host's, or the composer and the work.
     private string OwnKicker => HostKicker ?? string.Join(" · ", new[] { piece!.Composer, piece.Work }.Where(s => !string.IsNullOrEmpty(s)));
-
-    // The host's panel and About share the music's place: the host's, newly given, closes About (About opening hides it).
-    private void TakeOver()
-    {
-        var given = Over is not null;
-        if (given && !overGiven) about = false;
-        overGiven = given;
-    }
 
     // The host's music, given again (another key, a variation, through the keys): read, and put in place of what's on the stand,
     // as another key is (Piece.Key.cs). Where the bars it was at are still there, it stays at them.

@@ -1,11 +1,9 @@
 @*
-    A panel of choices over the music, which stays drawn underneath: Change (what to play: a row each, the key on the piano and
-    the screen's own choices) and the play bar's More (the rest). Done closes it, and so does a run starting.
+    The player settings panel opens over the music. Done closes it, and so does starting a run.
 *@
 <section class="change-panel @Class" aria-label="@Label">
     @ChildContent
     <div class="change-panel-end">
-        @Extra
         <button type="button" class="mu-btn mu-primary change-done" @onclick="() => OnDone.InvokeAsync()">Done</button>
     </div>
 </section>
@@ -13,9 +11,6 @@
 @code {
     /// <summary>Its rows: a <c>control-row</c> each, a <c>control-label</c> first.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
-
-    /// <summary>Keys beside Done (Today's, to go back to the day's).</summary>
-    [Parameter] public RenderFragment? Extra { get; set; }
 
     [Parameter] public EventCallback OnDone { get; set; }
 

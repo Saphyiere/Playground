@@ -197,7 +197,7 @@ public sealed record Score(Key Key, Meter Meter, IReadOnlyList<Bar> Bars)
     /// <summary>Every end sign returns to the most recent explicit start, even if another end used it already.</summary>
     public bool SharedRepeatStart { get; init; }
 
-    /// <summary>Whether the time signature is printed. Without one (drill items, the notes on You) there are no barlines or bar numbers either.</summary>
+    /// <summary>Print the time signature, regular barlines and bar numbers. Explicit repeat signs are always printed.</summary>
     public bool ShowMeter { get; init; } = true;
 
     /// <summary>A single-line rhythm staff instead of the grand staff.</summary>

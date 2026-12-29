@@ -639,8 +639,8 @@ async function drawWhole(element, state, run) {
         shown(element, null);
     };
     let old = 0;
-    if (music.childElementCount > 0) old = setTimeout(() => live() && wait(), 300);
-    else wait();
+    if (music.childElementCount === 0) wait();
+    else if (!options.keepUntilReady) old = setTimeout(() => live() && wait(), 300);
     const begun = () => {
         clearTimeout(old);
         wait();

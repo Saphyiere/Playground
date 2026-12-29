@@ -26,6 +26,86 @@ public class ExerciseRepeatTests
     }
 
     [Fact]
+    public async Task ChangeAndMoreShareOnePanelAndRepeatIsAvailableOnTheBar()
+    {
+        await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true));
+        await host.Store.SaveTrackAsync("technique-choice:scales", new TechniqueChoice(new Key(2), ScaleKind.Major, 1, HandUse.Together, 1));
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/scales");
+        var view = host.Context.Render<TechniquePractice>();
+        view.WaitForElement(".play-start:enabled");
+        var original = view.FindComponent<Sheet>().Instance.Mei;
+        await view.Find(".choice-change").ClickAsync(new MouseEventArgs());
+        Assert.Single(view.FindAll(".play-more .key-piano"));
+        Assert.Single(view.FindAll(".change-panel"));
+        Assert.NotNull(view.Find(".play-more .play-click-alone"));
+        Assert.NotNull(view.Find(".play-more [data-repeat=goal]"));
+        Assert.NotEmpty(view.FindAll(".play-more .choice-pad"));
+        await view.Find("[data-action=more]").ClickAsync(new MouseEventArgs());
+        Assert.Empty(view.FindAll(".change-panel"));
+        await view.Find(".play-bar [data-action=repeat]").ClickAsync(new MouseEventArgs());
+        var player = view.FindComponent<PlayAlong>().Instance;
+        Assert.Equal(RepeatGoal.Continuous, player.Repetition?.Rule.Goal);
+        Assert.Equal("true", view.Find("[data-action=repeat]").GetAttribute("aria-checked"));
+        Assert.False(player.Loop);
+        Assert.False(player.Running);
+        Assert.NotEqual(original, view.FindComponent<Sheet>().Instance.Mei);
+        await view.Find("[data-action=more]").ClickAsync(new MouseEventArgs());
+        Assert.Single(view.FindAll(".key-piano"));
+        Assert.Equal("true", view.Find(".choice-change").GetAttribute("aria-expanded"));
+        Assert.Equal("true", view.Find(".play-more [data-repeat=continuous]").GetAttribute("aria-pressed"));
+        await view.Find(".change-done").ClickAsync(new MouseEventArgs());
+        await view.Find(".play-bar [data-action=repeat]").ClickAsync(new MouseEventArgs());
+        Assert.Null(player.Repetition);
+        Assert.Equal(original, view.FindComponent<Sheet>().Instance.Mei);
+        await view.Find("[data-action=more]").ClickAsync(new MouseEventArgs());
+        await view.Find(".key-mode button:last-child").ClickAsync(new MouseEventArgs());
+        var minor = new Key(-1, true);
+        view.WaitForAssertion(() => Assert.Equal(minor, player.Music!.Score.Key));
+        Assert.Equal(minor, view.FindComponent<KeyPiano>().Instance.Value);
+        Assert.Equal(minor, Prima.Core.Music.MeiReader.Read(view.FindComponent<Sheet>().Instance.Mei).Key);
+        await view.Find("[data-action=as-written]").ClickAsync(new MouseEventArgs());
+        view.WaitForAssertion(() => Assert.Equal(new Key(0), player.Music!.Score.Key));
+    }
+
+    [Fact]
+    public async Task FivePerfectRunsPreviewTheNextKeyAndKeepTheCompletedCountUntilTheFirstNewNote()
+    {
+        var (piano, clock) = (new TestPiano(plugged: true), new SetClock());
+        await using var host = new ComponentHost(keyboard: piano, clock: clock);
+        var choice = new TechniqueChoice(Technique.Order[0], ScaleKind.Major, 1, HandUse.Right, 1);
+        await host.Store.SaveTrackAsync("technique-choice:scales", choice);
+        await host.Store.SaveTrackAsync("repeat:drill-scales", new ExerciseRepeat(RepeatGoal.Consecutive, 5, After: AfterRepeat.NextKey));
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("drills/scales");
+        var view = host.Context.Render<TechniquePractice>();
+        await view.WaitForElement(".play-start:enabled").ClickAsync(new MouseEventArgs());
+        var player = view.FindComponent<PlayAlong>().Instance;
+        var notes = choice.Item("scales").Right.Select(n => n.Midi).ToArray();
+        var next = Technique.Order[1];
+        await Play(view, piano, clock, notes.Take(1).Concat(Enumerable.Repeat(notes.Skip(1), 4).SelectMany(n => n)));
+        var guide = view.Find(".key-progress");
+        Assert.Equal("4", guide.QuerySelector("[role=progressbar]")!.GetAttribute("aria-valuenow"));
+        Assert.Equal(next.Fifths.ToString(), guide.GetAttribute("data-next-fifths"));
+        Assert.Equal(next.Minor, guide.HasAttribute("data-next-minor"));
+        host.Browser.DrawsPieces = false;
+        await Play(view, piano, clock, notes.Skip(1));
+        view.WaitForAssertion(() => Assert.Equal(next, player.Music?.Score.Key));
+        Assert.False(player.Running);
+        Assert.Empty(view.FindAll(".play-start,.piece-wait,.summary"));
+        Assert.Single(view.FindAll(".play-bar [data-explain=stop]"));
+        Assert.Equal("5", view.Find(".key-progress [role=progressbar]").GetAttribute("aria-valuenow"));
+        var sheet = view.FindComponent<Sheet>().Instance;
+        await view.InvokeAsync(() => sheet.Progress(1, 1, "done"));
+        view.WaitForAssertion(() => Assert.True(player.Running));
+        Assert.Equal("5", view.Find(".key-progress [role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.Equal(0, player.Repetition!.Progress);
+        await Play(view, piano, clock, [player.Music!.Notes[0].Midi]);
+        Assert.Equal("0", view.Find(".key-progress [role=progressbar]").GetAttribute("aria-valuenow"));
+        Assert.Equal(Technique.Order[2].Fifths.ToString(), view.Find(".key-progress").GetAttribute("data-next-fifths"));
+        await view.InvokeAsync(player.StopAndSaveAsync);
+        Assert.Single(view.FindAll(".play-start:enabled"));
+    }
+
+    [Fact]
     public async Task TwoPerfectScalesShareOneTonicAndContinueWithTheNextKey()
     {
         var (piano, clock) = (new TestPiano(plugged: true), new SetClock());
@@ -41,10 +121,13 @@ public class ExerciseRepeatTests
         var player = view.FindComponent<PlayAlong>().Instance;
         var notes = choice.Item("scales").Right.Select(n => n.Midi).ToList();
         await view.Find(".play-start").ClickAsync(new MouseEventArgs());
-        await Play(view, piano, clock, notes);
+        await Play(view, piano, clock, notes.SkipLast(1));
+        Assert.Equal(0, player.Repetition!.Progress);
+        var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
+        Assert.Equal(notes[^1], registry.DrillAnswer!(true)[0][0]);
+        await Play(view, piano, clock, notes.TakeLast(1));
         var set = player.Repetition!;
         Assert.Equal(1, set.Progress);
-        var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
         Assert.Equal(notes[1], registry.DrillAnswer!(true)[0][0]);
         await Play(view, piano, clock, notes.Skip(1));
         view.WaitForAssertion(() => Assert.True(player.Running && player.Music?.Score.Key == Technique.Order[1]));
@@ -77,6 +160,21 @@ public class ExerciseRepeatTests
         var single = player.Music!.Notes;
         var one = single.Where(n => n.Staff == single[0].Staff).Select(n => n.Midi).ToList();
         var expected = session.Expected.GroupBy(n => n.Beat).Take(one.Count * 2 - 1).ToArray();
+        var printed = Prima.Core.Music.MeiReader.Read(view.FindComponent<Sheet>().Instance.Mei);
+        Assert.True(printed.Bars[1].RepeatStart);
+        Assert.True(printed.Bars[^1].RepeatEnd);
+        var written = printed.Performed(printed.PlayOrder()).Where(n => n.Staff == single[0].Staff).ToList();
+        Assert.Equal(expected.Select(g => g.First().Midi), written.Select(n => n.Midi));
+        Assert.Equal(expected.Select(g => g.Key), written.Select(n => (n.Tick - written[0].Tick) / (double)printed.Meter.BeatTicks));
+        Assert.Equal(expected.Select(g => g.First().Beats), written.Select(n => n.Length / (double)printed.Meter.BeatTicks));
+        var path = host.Browser.CursorPaths[^1];
+        Assert.Equal(1, path.GetProperty("introBars").GetInt32());
+        var events = path.GetProperty("events").EnumerateArray().ToList();
+        var closing = Assert.Single(events, e => e[1].GetString() == single[^1].WrittenId);
+        Assert.Equal(printed.Bars.Count - 1, closing[0].GetInt32());
+        var lastBar = path.GetProperty("bars")[closing[0].GetInt32()];
+        Assert.Equal(lastBar[2].GetDouble(), closing[2].GetDouble() + expected[0].First().Beats);
+        Assert.DoesNotContain(printed.Bars[^1].Voices.SelectMany(v => v.Events), e => e is Prima.Core.Music.Rest);
         Assert.Equal(one.Concat(one.Skip(1)), expected.Select(g => g.First().Midi));
         Assert.Single(expected.Zip(expected.Skip(1), (a, b) => b.Key - a.Key).Distinct());
         foreach (var chord in expected)
@@ -101,8 +199,10 @@ public class ExerciseRepeatTests
         Assert.Single(await host.Store.GetAttemptsAsync(DateOnly.MinValue, drill == "scales" ? "scale" : "arpeggio"));
     }
 
-    [Fact]
-    public async Task ANewTimedKeyStartsAfterItsOwnSheetIsReady()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ANewTimedKeyStartsAfterItsOwnSheetIsReadyUnlessStopped(bool stopDuringChange)
     {
         var clock = new SetClock();
         await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true), clock: clock);
@@ -123,10 +223,21 @@ public class ExerciseRepeatTests
         await view.InvokeAsync(() => run.Perform(notes));
         view.WaitForAssertion(() => Assert.Equal(Technique.Order[1], player.Music?.Score.Key));
         Assert.False(player.Running);
+        Assert.Empty(view.FindAll(".play-start,.piece-wait,.summary"));
+        if (stopDuringChange) await view.Find(".play-bar [data-explain=stop]").ClickAsync(new MouseEventArgs());
         await view.InvokeAsync(() => sheet.Progress(1, 1, "done"));
         await view.InvokeAsync(() => sheet.Painted(1));
+        if (stopDuringChange)
+        {
+            view.WaitForElement(".play-start:enabled");
+            Assert.False(player.Running);
+            Assert.Empty(view.FindAll(".key-progress"));
+            Assert.False(sessions.Playing);
+            return;
+        }
         view.WaitForAssertion(() => Assert.True(player.Running));
         Assert.NotSame(run, sessions.Current);
+        Assert.Equal("1", view.Find(".key-progress [role=progressbar]").GetAttribute("aria-valuenow"));
         Assert.Equal(Technique.Order[1].TonicPitchClass, sessions.Current!.Expected[0].Midi % 12);
         await view.InvokeAsync(player.StopAndSaveAsync);
     }
@@ -139,14 +250,14 @@ public class ExerciseRepeatTests
         var session = new RoutineSession(host.Context.Services.GetRequiredService<RoutineService>());
         var first = new Key(0);
         var second = new Key(1);
-        var keys = new HostKeys([first, second], first, first, k => k.Name, _ => Task.CompletedTask);
+        var keys = new HostKeys([first, second], first, first, k => k.Name);
         Key? requested = null;
         var rule = new ExerciseRepeat(RepeatGoal.Completed, 1, After: AfterRepeat.NextKey);
         await host.Store.SaveTrackAsync("repeat:drill-scales", rule);
         string Music(Key key) => Prima.Core.Music.MeiWriter.Write(Technique.Scale(key, ScaleKind.Major, 1, HandUse.Right).Score);
         var view = host.Context.Render<Piece>(p => p.Add(c => c.Id, "drill-scales").Add(c => c.HostMusic, Music(first))
             .Add(c => c.HostKey, keys).Add(c => c.GeneratedTitle, "Scales").Add(c => c.OpensInPractice, true)
-            .Add(c => c.Sessions, false).Add(c => c.RepeatSession, session).Add(c => c.RepeatKey, key => { requested = key; }));
+            .Add(c => c.Sessions, false).Add(c => c.RepeatSession, session).Add(c => c.HostKeyChanged, key => { requested = key; }));
         view.WaitForElement(".play-start");
         var player = view.FindComponent<PlayAlong>().Instance;
         var sheet = view.FindComponent<Sheet>().Instance;
@@ -254,8 +365,10 @@ public class ExerciseRepeatTests
         view.WaitForElement(".play-start:enabled");
         var player = view.FindComponent<PlayAlong>().Instance;
         var first = player.Music!.Score.Key;
+        var repeatSheet = view.FindComponent<Sheet>().Instance.Mei;
         await view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs());
         Assert.Null(player.Repetition);
+        Assert.NotEqual(repeatSheet, view.FindComponent<Sheet>().Instance.Mei);
         Assert.Equal(1, player.Music!.LoopBars);
         await view.Find(".play-start").ClickAsync(new MouseEventArgs());
         await Play(view, piano, clock, player.Music.Notes.Take(18).Select(n => n.Midi));
@@ -263,6 +376,7 @@ public class ExerciseRepeatTests
         Assert.True(view.FindComponent<PlaySummary>().Instance.Outcome!.Passes.Count > 0);
         await view.Find(".play-loop .play-mode-option").ClickAsync(new MouseEventArgs());
         Assert.Equal(0, player.Repetition!.Progress);
+        Assert.Equal(repeatSheet, view.FindComponent<Sheet>().Instance.Mei);
         await view.Find(".play-start").ClickAsync(new MouseEventArgs());
         await Play(view, piano, clock, player.Music.Notes.Take(2).Select(n => n.Midi));
         await view.InvokeAsync(player.StopAndSaveAsync);

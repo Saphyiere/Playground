@@ -1,6 +1,7 @@
 using Prima.Core.Music;
 using Prima.Core.Routines;
 using Prima.Core.Scoring;
+using Prima.UI.Components;
 
 namespace Prima.UI.Practice;
 
@@ -14,41 +15,52 @@ public sealed class TechniqueCycle(PlayMusic original, ExerciseSet set)
     private int evaluated;
     private readonly long length = original.Notes[^1].Tick;
     private readonly int step = original.Notes[0].Length;
+    private readonly HashSet<string> finalNotes = original.Notes.Where(n => n.Tick == original.Notes[^1].Tick).Select(n => n.WrittenId).ToHashSet();
     private IReadOnlyList<ExpectedNote> joined = [];
 
-    // Only the playback timeline is shortened. Keep the original note IDs for engraving, review and evenness.
-    public PlayMusic Schedule(double tempo)
+    public IEnumerable<SheetMark> AtReturn(IEnumerable<SheetMark> marks) => marks.Where(m => finalNotes.Contains(m.Id));
+
+    // The first tonic is a pickup outside the signs. The repeat begins on the following
+    // note and ends after the returning tonic, at the same pulse as the other notes.
+    public static Score Notation(Score source)
     {
-        var score = original.Score;
-        var bars = score.BarStarts().Where(b => b.Start < length).ToList();
-        Bars = bars.Count;
-        var last = bars[^1];
-        var shortened = last.Bar with { Length = (int)(length - last.Start) };
-        score = score with { Bars = [.. score.Bars.Take(Bars - 1), shortened] };
-        Copies = original.TimesRound(tempo);
-        if (set.Rule.Goal == RepeatGoal.Completed) Copies = Math.Min(Copies, set.Rule.Count - set.Progress);
-        joined = [.. original.Notes.Select(n => n.Tick == length ? n with { Length = step } : n)];
-        var notes = new List<ExpectedNote>();
-        var part = original.PianoPart;
-        List<(int Midi, double Beat, double Beats)>? piano = part is null ? null : [];
-        for (var i = 0; i < Copies; i++)
+        var first = source.Bars[0];
+        var step = first.Voices[0].Events[0].Length;
+        var pickup = new Bar(0, [.. first.Voices.Select(v => v with { Events = [v.Events[0]] })]) { Length = step };
+        var bars = new List<Bar> { pickup };
+        foreach (var bar in source.Bars)
         {
-            var offset = i * length;
-            foreach (var note in i == Copies - 1 ? original.Notes : joined)
+            var offset = bar == first ? step : 0;
+            var voices = new List<Voice>();
+            foreach (var voice in bar.Voices)
             {
-                if (i > 0 && note.Tick == 0) continue;
-                var id = i == 0 ? note.Id : $"{note.Id}~{i + 1}";
-                notes.Add(note with { Id = id, Tick = offset + note.Tick });
+                var notes = voice.Events.OfType<Notes>().Where(n => n.Start >= offset);
+                voices.Add(voice with { Events = [.. notes.Select(n => n with { Start = n.Start - offset, Length = step })] });
             }
-            if (part is null) continue;
-            foreach (var (midi, beat, beats) in part)
-            {
-                if (i > 0 && beat == 0) continue;
-                var shared = i < Copies - 1 && Math.Round(beat * original.BeatTicks) == length;
-                piano!.Add((midi, beat + offset / (double)original.BeatTicks, shared ? step / (double)original.BeatTicks : beats));
-            }
+            var duration = voices.SelectMany(v => v.Events).Max(n => n.Start + n.Length);
+            bars.Add(bar with { Voices = voices, Length = duration, RepeatStart = bar == first, RepeatEnd = bar == source.Bars[^1] });
         }
-        return new PlayMusic(score, notes) { PianoPart = piano, Order = [.. Enumerable.Repeat(Enumerable.Range(0, Bars), Copies).SelectMany(b => b)] };
+        // A seamless pass need not fill a whole number of 4/4 bars. Print the note values and repeat signs without a metre.
+        return source with { Bars = bars, ShowMeter = false };
+    }
+
+    public PlayMusic Schedule(double tempo, bool listen = false)
+    {
+        var score = Notation(original.Score);
+        Bars = score.Bars.Count;
+        Copies = listen ? 1 : original.TimesRound(tempo);
+        if (!listen && set.Rule.Goal == RepeatGoal.Completed) Copies = Math.Min(Copies, set.Rule.Count - set.Progress);
+        var body = Enumerable.Range(1, Bars - 1);
+        int[] order = [0, .. Enumerable.Repeat(body, Copies).SelectMany(b => b)];
+        var hands = original.Notes.Select(n => n.Staff).ToHashSet();
+        var played = score.Performed(order);
+        var from = score.BarStarts().First().Start;
+        var ticks = (double)original.BeatTicks;
+        var notes = played.Where(n => hands.Contains(n.Staff)).ToArray();
+        var accompaniment = original.PianoPart is null ? null : played.Where(n => !hands.Contains(n.Staff));
+        var other = accompaniment?.Select(n => (n.Midi, (n.Tick - from) / ticks, n.Sounds / ticks)).ToList();
+        joined = [.. original.Notes.Select(n => n.Tick == length ? n with { Length = step } : n)];
+        return new PlayMusic(score, notes, from) { PianoPart = other, Order = order };
     }
 
     // Score each pass once, including its returning tonic. Both passes see that attack, never their neighbours' other notes.
@@ -76,8 +88,7 @@ public sealed class TechniqueCycle(PlayMusic original, ExerciseSet set)
                 set.MissedPass();
                 continue;
             }
-            var expected = evaluated == Copies ? original.Notes : joined;
-            var score = PassageScorer.Score(expected, b => run.TimeAt(start + b), original.BeatTicks, beatNs,
+            var score = PassageScorer.Score(joined, b => run.TimeAt(start + b), original.BeatTicks, beatNs,
                 beatNs * original.Score.Meter.Beats, keys, offsetMs);
             var outcome = new PlayOutcome(PlayMode.InTime, score, null, keys, false, original.Notes[^1].Bar) { Judged = keys };
             Complete(outcome);

@@ -3,13 +3,13 @@
 
 @*
     What's chosen, at a glance, above the play bar: the key lit on a small keyboard and named, the hands drawn, then the rest (the
-    form, the octaves, a family's own choices) as a word each with its picture, and Change, which opens them over the music.
-    While a run plays nothing can be changed. Compact, it's the key alone, as one key that opens Change: on the bar in full screen,
+    form, the octaves, a family's own choices) as a word each with its picture. Change opens the player settings.
+    While a run plays nothing can be changed. Compact, it's the key alone, opening the same settings on the bar in full screen,
     where the foot isn't.
 *@
 @if (Compact && Key is { } compactKey)
 {
-    <button type="button" class="mu-btn choice-card-compact" data-piano="off" aria-expanded="@(Open ? "true" : "false")" aria-label="@($"{KeyName ?? compactKey.Name}: change it")" disabled="@Disabled" @onclick="() => OnChange.InvokeAsync()">
+    <button type="button" class="mu-btn choice-card-compact" data-piano="off" aria-expanded="@(Panel.Open ? "true" : "false")" aria-label="@($"{KeyName ?? compactKey.Name}: change it")" disabled="@Disabled" @onclick="Panel.Toggle">
         <span class="mini-keys" aria-hidden="true">
             @foreach (var pc in WhitePcs)
             {
@@ -68,7 +68,7 @@ else
     {
         <span class="choice-card-facts">@ChildContent</span>
     }
-    <button type="button" class="mu-btn choice-change" aria-expanded="@(Open ? "true" : "false")" disabled="@Disabled" @onclick="() => OnChange.InvokeAsync()">
+    <button type="button" class="mu-btn choice-change" aria-expanded="@(Panel.Open ? "true" : "false")" disabled="@Disabled" @onclick="Panel.Toggle">
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 16.2l.9-3.8 8.6-8.6a1.5 1.5 0 0 1 2.1 0l.8.8a1.5 1.5 0 0 1 0 2.1l-8.6 8.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M11.8 5.6l2.6 2.6" stroke="currentColor" stroke-width="1.8" /></svg>
         <span>Change</span>
     </button>
@@ -91,10 +91,7 @@ else
     /// <summary>The rest of what's chosen, a <c>choice-fact</c> each.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Whether Change is open.</summary>
-    [Parameter] public bool Open { get; set; }
-
-    [Parameter] public EventCallback OnChange { get; set; }
+    [CascadingParameter] public PlayMore.Controls Panel { get; set; } = default!;
 
     [Parameter] public bool Disabled { get; set; }
 

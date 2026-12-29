@@ -8152,7 +8152,7 @@ button.up-artist {
     white-space: nowrap;
 }
 
-/* Change, over the music (which stays drawn underneath), as the options cover it. */
+/* The player settings open above the play bar. */
 .change-panel {
     position: absolute;
     inset: 0;
@@ -8169,11 +8169,6 @@ button.up-artist {
     background: var(--surface);
     color: var(--on-surface);
     box-shadow: 0 0 0 1px var(--seam), 0 18px 40px rgba(0, 0, 0, 0.18);
-}
-
-/* The music under Change is hidden, as under the options: drawn still, so it needn't be again, but none of its frame showing. */
-.piece-stage:has(> .change-panel) > :is(.piece-frame, .sheet-frame) {
-    visibility: hidden;
 }
 
 /* Its rows share a line where they fit, the key's alone on its own; Done at the end of the last. */
@@ -8211,22 +8206,18 @@ button.up-artist {
 
 /* Eight distances share a row in portrait, with the same keys as other exercise families. */
 @media (max-width: 900px) {
-    .change-panel.drill-choices [data-variation="interval"] .choice-set {
+    .play-more .drill-choices [data-variation="interval"] .choice-set {
         width: 100%;
     }
 
-    .change-panel.drill-choices [data-variation="interval"] .mu-toggle.choice-icon {
+    .play-more .drill-choices [data-variation="interval"] .mu-toggle.choice-icon {
         flex: 1 0 64px;
         min-width: 0;
         padding-inline: 2px;
     }
-
-    .change-panel.drill-choices .change-key-row .control-label {
-        min-width: 0;
-    }
 }
 
-/* A choice: a keycap with its lamp, held down when it's chosen; in Change, on a screen whose choices are the screen, and in a
+/* A choice: a keycap with its lamp, held down when it's chosen; in settings, on a screen whose choices are the screen, and in a
    piece's Options. */
 :is(.change-panel, .choice-panel, .piece-options) .mu-toggle {
     position: relative;
@@ -10049,6 +10040,59 @@ html[data-theme^="porcelain"] .pause-title {
     min-height: 0;
 }
 
+/* Keep the keys and the count in the same places as the player finishes a set and reads the next score. */
+.key-progress {
+    display: grid;
+    grid-template-columns: 1fr minmax(230px, 1.1fr) 1fr;
+    align-items: center;
+    gap: 18px;
+    padding-inline: 12px;
+}
+
+.key-progress .mu-readout-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+.key-progress .mu-readout {
+    min-width: 0;
+}
+
+.key-goal {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.key-goal > div {
+    flex: 1;
+}
+
+.key-progress .meter-slim > span.on {
+    background: var(--accent);
+}
+
+.key-destination {
+    text-align: right;
+}
+
+.key-progress[data-ending] .key-destination .mu-readout-value {
+    color: var(--accent);
+}
+
+@media (max-width: 740px) {
+    .key-progress {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .key-goal {
+        grid-area: 2 / 1 / 3 / -1;
+    }
+}
+
 /* The bar: one row in landscape, the screen's own keys and More at its start, the run's at its end, near each other. In
    portrait, More and the hands, then the run's other controls with Listen and Play at the row's end. */
 .play-bar.piece-bar {
@@ -10079,6 +10123,22 @@ html[data-theme^="porcelain"] .pause-title {
 
 .play-bar-gap-portrait {
     display: none;
+}
+
+/* Leave the last key on the same row as Repeat when the navigation rail is visible. */
+@media (orientation: landscape) and (max-width: 1400px) {
+    .play-bar.piece-bar:has(> .play-repeat) {
+        gap: 6px;
+    }
+
+    .play-bar.piece-bar:has(> .play-repeat) > .play-mode > .play-mode-option {
+        padding-inline: 8px;
+    }
+
+    .play-bar.piece-bar:has(> .play-repeat) > .play-start {
+        flex-basis: 116px;
+        min-width: 116px;
+    }
 }
 
 @media (orientation: portrait) {
@@ -10148,6 +10208,30 @@ html[data-theme^="porcelain"] .pause-title {
 
 .play-more .more-head {
     margin: 0;
+}
+
+/* Leave room for the exercise foot when its bar selector takes a second row. */
+.play-more:has(.exercise-options, .repeat-options) {
+    max-height: min(62vh, 620px);
+}
+
+/* Keep a goal together. Give exercise choices the space beside the piano or the full row on a narrow screen. */
+.play-more .repeat-options,
+.play-more .exercise-options {
+    grid-column: 1 / -1;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 10px 22px;
+}
+
+@media (min-width: 1000px) {
+    .play-more .more-key + .exercise-options {
+        grid-column: 2 / -1;
+    }
+}
+
+.play-more .exercise-options .control-row .mu-toggle.choice-pad {
+    min-width: 48px;
 }
 
 /* Done stays in sight at the panel's foot while its groups scroll above it: on a strip of the panel's own ground, across the
