@@ -58,7 +58,7 @@ public class CopyTests
         var database = copy.Manifest.Files.Single(f => f.Path == "prima.db");
         Assert.Equal(new[] { "blobs/" + pdf.Sha256, "blobs/" + database.Sha256, SyncPaths.Copy(copy.Made) }.Order(StringComparer.Ordinal), store.Writes.Order(StringComparer.Ordinal));
         Assert.Equal(41, copy.Manifest.Rows("prima.db", "Attempt"));
-        Assert.Equal($"Copied: 2 changed files, {SyncText.Size(pdf.Size + database.Size)} written.", syncer.Status.Message);
+        Assert.Equal($"Backed up: 2 changed files, {SyncText.Size(pdf.Size + database.Size)} written.", syncer.Status.Message);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class CopyTests
         Assert.Equal([SyncPaths.Copy(second.Made)], store.Writes);
         Assert.Empty(store.Deletes);
         Assert.Equal([first.Made, second.Made], (await syncer.FindCopiesAsync(store, Ct)).Select(c => c.Made).Order());
-        Assert.Equal("Copied: nothing had changed since the copy before.", syncer.Status.Message);
+        Assert.Equal("Backed up: nothing had changed since the last backup.", syncer.Status.Message);
     }
 
     // Once no copy kept needs a file's content, it goes: here the first copy's, once a newer copy is a week older than the last.

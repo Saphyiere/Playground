@@ -142,7 +142,7 @@ public partial class Library
         "near" => "Near your level",
         "pdf" => "PDFs",
         "mine" => "Uploaded pieces",
-        "all" => pieces.Count > 0 ? "Everything" : null,
+        "all" => pieces.Count > 0 ? "All" : null,
         _ => null,
     };
 

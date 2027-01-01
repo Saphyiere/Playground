@@ -69,8 +69,8 @@ else
             <input class="text-field" type="text" aria-label="The routine's name" maxlength="60" value="@typed" @oninput="e => typed = e.Value?.ToString()" @onkeydown="NameKey" @onblur="Rename" />
             @if (dropping)
             {
-                <button type="button" class="mu-btn mu-primary" data-piano="off" data-action="routine-remove-confirm" disabled="@busy" @onclick="Remove">Remove it</button>
-                <button type="button" class="mu-btn" data-piano="off" @onclick="() => dropping = false">Keep it</button>
+                <button type="button" class="mu-btn mu-primary" data-piano="off" data-action="routine-remove-confirm" disabled="@busy" @onclick="Remove">Remove</button>
+                <button type="button" class="mu-btn" data-piano="off" @onclick="() => dropping = false">Cancel</button>
             }
             else
             {

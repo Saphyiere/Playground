@@ -46,7 +46,7 @@ else if (note is not null)
     else
     {
         <div class="settings-tabs" role="tablist" aria-label="Collections">
-            <button type="button" role="tab" class="settings-tab" aria-selected="@(shown is null ? "true" : "false")" @onclick="() => Show(null)">Everything<span class="tab-dot">·</span><span class="tab-n">@Kept(null).Count()</span></button>
+            <button type="button" role="tab" class="settings-tab" aria-selected="@(shown is null ? "true" : "false")" @onclick="() => Show(null)">All<span class="tab-dot">·</span><span class="tab-n">@Kept(null).Count()</span></button>
             @foreach (var collection in Book.Current.Collections)
             {
                 <button type="button" role="tab" class="settings-tab" aria-selected="@(shown?.Id == collection.Id ? "true" : "false")" @onclick="() => Show(collection.Id)">@collection.Name<span class="tab-dot">·</span><span class="tab-n">@Kept(collection).Count()</span></button>
@@ -64,7 +64,7 @@ else if (note is not null)
                     @if (dropping)
                     {
                         <button type="button" class="mu-btn mu-primary lb-small" @onclick="Drop">Remove the collection</button>
-                        <button type="button" class="mu-btn lb-small" @onclick="() => dropping = false">Keep it</button>
+                        <button type="button" class="mu-btn lb-small" @onclick="() => dropping = false">Cancel</button>
                     }
                     else
                     {

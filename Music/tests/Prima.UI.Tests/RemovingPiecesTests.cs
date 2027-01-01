@@ -80,7 +80,7 @@ public class RemovingPiecesTests
         Assert.Equal("This piece is from your collection. It stays out if you import the collection again, until you restore it from the Library. Your runs on it still count.",
             page.Find(".piece-about [role=status]").TextContent);
 
-        await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove it").ClickAsync(new MouseEventArgs()));
+        await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove").ClickAsync(new MouseEventArgs()));
 
         // A step back to the list, as the way back takes it, which comes back with its search.
         Assert.Equal([-1], host.Browser.WentBack);

@@ -380,7 +380,7 @@ a PDF plays out; this is what came of it.
     easiest there are), are lists of pieces under their composers by surname, which can be cut to the pieces to play along
     with or the PDFs; a long list starts with a key for each composer, or, past twelve, for each letter their surnames start
     with, and the pieces without a composer are a group of their own there, not counted as a composer. PDFs aren't near your
-    level: a PDF's level is only about where its collection sits, or what its MIDI reads at. Everything, the PDFs and a
+    level: a PDF's level is only about where its collection sits, or what its MIDI reads at. **All**, the PDFs and a
     period's pieces (Baroque, Classical, Romantic, 1890–1930, Ragtime, Teaching pieces and Other, by composer, a few by their
     own names where a namesake's would mislead) are such lists too, by their addresses (`library?by=all`, `by=pdf`,
     `by=period&of=Baroque`); the catalogue has no rows for them.
@@ -774,7 +774,7 @@ to other patterns; for now they're built-in five-finger figures.
 
 The pieces kept to come back to, by themselves: nothing of them is in the Library but their stars. A star on a piece in the
 Library keeps it here, and it can be put in **collections** under names of your own ("Learning pieces 5"), from its star or
-here with **New collection**. The collections are tabs after **Everything**, each with how many pieces it holds; the one shown
+here with **New collection**. The collections are tabs after **All**, each with how many pieces it holds; the one shown
 can be renamed, or removed, which leaves its pieces kept.
 
 Each repertoire card shows the piece, its composer and its most recent recorded practice. The bar meter shows which bars were played in time. **Practice history** opens that piece’s past sessions, and **Practice** opens its score. Cards can be sorted by last practice, number of bars in time as a share of the piece, or title. The star manages its collections.
@@ -786,7 +786,7 @@ keeps its star, and shows again when it's put back.
 ### Routines
 
 Keep separate routines for a piece, technique and warming up. **New routine** creates a personal routine. Add activities
-on its page or from Exercises. The tabs show Everything, Built-in, Yours and From Claude. Filter the built-in lessons by
+on its page or from Exercises. The tabs show All, Built-in, Yours and From Claude. Filter the built-in lessons by
 collection and playing level.
 
 - **Starred**, on top as cards, three at most (a fourth star waits for one to come off): whose it is, how many exercises and its

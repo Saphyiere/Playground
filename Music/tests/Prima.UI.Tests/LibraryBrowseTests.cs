@@ -418,7 +418,7 @@ public class LibraryBrowseTests
         await view.InvokeAsync(() => view.Find(".lb-more").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
         Assert.Equal(["Hallelujah", "Leonard Cohen", "Jennifer Eklund"], view.FindAll(".lb-sheet .lb-field input").Select(f => f.GetAttribute("value")));
         await view.InvokeAsync(() => view.FindAll(".lb-sheet .sheet-keys button").Single(b => b.TextContent == "Remove from the Library…").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
-        await view.InvokeAsync(() => view.FindAll(".lb-sheet .sheet-keys button").Single(b => b.TextContent == "Remove it").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        await view.InvokeAsync(() => view.FindAll(".lb-sheet .sheet-keys button").Single(b => b.TextContent == "Remove").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
 
         view.WaitForAssertion(() => Assert.Equal("Removed “Hallelujah” from the Library.", view.Find(".library-removed .control-note").TextContent));
         Assert.Null(await host.Store.GetPieceAsync("import-hallelujah"));

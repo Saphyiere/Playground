@@ -659,8 +659,8 @@
 
     private async Task ListenNeeds()
     {
-        listenNeeds = Keyboard.Name is null ? "Listen plays it on your piano: plug in your keyboard."
-            : !Keyboard.CanSend ? "Listen plays it on the piano, and this one doesn't take notes from the tablet."
+        listenNeeds = Keyboard.Name is null ? "Plug in your keyboard to hear this."
+            : !Keyboard.CanSend ? "This piano can't play notes sent from the tablet."
             : "To hear this, turn on “Play demo notes on the piano” in Settings.";
         StateHasChanged();
         await Task.Delay(4000);

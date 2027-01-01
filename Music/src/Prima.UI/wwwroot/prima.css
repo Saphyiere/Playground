@@ -454,7 +454,7 @@ body {
     margin-bottom: var(--space-4);
 }
 
-/* A request in Routines' Asked for: the request, then Dismiss… beside it (or, asking, Dismiss it and Keep it). */
+/* A request in Routines' Asked for: the request, then Dismiss… beside it (or, asking, Dismiss it and Cancel). */
 .routine-request {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

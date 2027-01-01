@@ -38,7 +38,7 @@ public class OwnPiecesTests
         await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove from the Library…").ClickAsync(new MouseEventArgs()));
         Assert.Equal("This is one of Prima's own pieces. You can restore Prima's pieces from the Library. Your runs on it still count.",
             page.Find(".piece-about [role=status]").TextContent);
-        await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove it").ClickAsync(new MouseEventArgs()));
+        await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove").ClickAsync(new MouseEventArgs()));
 
         Assert.Equal(["own-minuet"], await Ids(host));
         Assert.DoesNotContain(await host.Store.GetExcerptsAsync(4, 1, Today), e => e.Piece == "own-musette");

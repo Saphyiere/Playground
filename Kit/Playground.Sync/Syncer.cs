@@ -151,8 +151,8 @@ public sealed class Syncer
         }
 
         progress?.Report(1);
-        var said = files == 0 ? "Copied: nothing had changed since the copy before."
-            : $"Copied: {files} changed {(files == 1 ? "file" : "files")}, {SyncText.Size(bytes)} written.";
+        var said = files == 0 ? "Backed up: nothing had changed since the last backup."
+            : $"Backed up: {files} changed {(files == 1 ? "file" : "files")}, {SyncText.Size(bytes)} written.";
         await ShowOwnAsync(copy, say ? said : null, ct);
         return copy!;
     }

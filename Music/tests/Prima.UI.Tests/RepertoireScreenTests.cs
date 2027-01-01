@@ -105,7 +105,7 @@ public class RepertoireScreenTests
         var made = Assert.Single(book.Current.Collections);
         view.WaitForAssertion(() => Assert.EndsWith($"repertoire?in={made.Id}", nav.Uri, StringComparison.Ordinal));
         view.WaitForAssertion(() => Assert.Equal(["false", "true"], view.FindAll(".settings-tab").Select(t => t.GetAttribute("aria-selected"))));
-        Assert.Equal(["Everything·2", "Learning pieces 5·0"], view.FindAll(".settings-tab").Select(t => t.TextContent));
+        Assert.Equal(["All·2", "Learning pieces 5·0"], view.FindAll(".settings-tab").Select(t => t.TextContent));
         Assert.Equal("“Learning pieces 5” is empty. Tap a piece’s star to add it.", view.Find(".page-note").TextContent);
 
         // A piece put in it (from its star's menu) is its card.
@@ -117,13 +117,13 @@ public class RepertoireScreenTests
         await view.InvokeAsync(() => view.Find(".rep-name input").InputAsync(new ChangeEventArgs { Value = "Recital" }));
         await view.InvokeAsync(() => view.Find(".rep-name .mu-btn").ClickAsync(new MouseEventArgs()));
 
-        view.WaitForAssertion(() => Assert.Equal(["Everything·2", "Recital·1"], view.FindAll(".settings-tab").Select(t => t.TextContent)));
+        view.WaitForAssertion(() => Assert.Equal(["All·2", "Recital·1"], view.FindAll(".settings-tab").Select(t => t.TextContent)));
 
         await view.InvokeAsync(() => view.FindAll(".rep-own button").Single(b => b.TextContent == "Remove this collection…").ClickAsync(new MouseEventArgs()));
         Assert.Equal("“Recital” goes; its pieces stay in your repertoire.", view.Find(".section-note").TextContent);
         await view.InvokeAsync(() => view.FindAll(".rep-own button").Single(b => b.TextContent == "Remove the collection").ClickAsync(new MouseEventArgs()));
 
-        view.WaitForAssertion(() => Assert.Equal(["Everything·2"], view.FindAll(".settings-tab").Select(t => t.TextContent)));
+        view.WaitForAssertion(() => Assert.Equal(["All·2"], view.FindAll(".settings-tab").Select(t => t.TextContent)));
         Assert.Equal("“Recital” is gone; its pieces are still in your repertoire.", view.Find(".control-note").TextContent);
         Assert.Empty(book.Current.Collections);
         Assert.True(book.Current.Has("sweden"));
