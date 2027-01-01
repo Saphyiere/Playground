@@ -62,25 +62,27 @@ else if (index < items.Count)
             <div class="mu-readout @(lastShare < 0.8 ? "miss" : "")"><span class="mu-readout-label">Last set</span><span class="mu-readout-value">@($"{lastShare * 100:0}%")</span></div>
         }
         <PlayTools ShowMore="@(info.Top > 1 || routineSession?.IsRoutine != true)">
-            <div class="more-group exercise-options">
-                @if (routineSession?.IsRoutine != true)
-                {
-                    <ExerciseModes Current="@QuestionOption" OnSelect="_ => Passage()" />
-                }
-                @if (info.Top > 1)
-                {
-                    <div class="control-row">
-                        <span class="control-label">Step</span>
-                        <div class="choice-set">
-                            @for (var s = 1; s <= info.Top; s++)
-                            {
-                                var step = s;
-                                <button type="button" class="mu-toggle choice-pad" aria-pressed="@(track.Step == step ? "true" : "false")" aria-label="@($"Step {step}")" @onclick="() => SetStep(step)"><span class="mu-led"></span>@step</button>
-                            }
+            <PanelSection Id="own" Name="Drill" Order="0" Class="panel-own">
+                <div class="more-group exercise-options">
+                    @if (routineSession?.IsRoutine != true)
+                    {
+                        <ExerciseModes Current="@QuestionOption" OnSelect="_ => Passage()" />
+                    }
+                    @if (info.Top > 1)
+                    {
+                        <div class="control-row">
+                            <span class="control-label">Step</span>
+                            <div class="choice-set">
+                                @for (var s = 1; s <= info.Top; s++)
+                                {
+                                    var step = s;
+                                    <button type="button" class="mu-toggle choice-pad" aria-pressed="@(track.Step == step ? "true" : "false")" aria-label="@($"Step {step}")" @onclick="() => SetStep(step)"><span class="mu-led"></span>@step</button>
+                                }
+                            </div>
                         </div>
-                    </div>
-                }
-            </div>
+                    }
+                </div>
+            </PanelSection>
         </PlayTools>
         <span class="play-bar-break" aria-hidden="true"></span>
         <p class="drill-prompt">@items[index].Item.Prompt</p>

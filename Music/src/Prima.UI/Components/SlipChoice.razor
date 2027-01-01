@@ -3,28 +3,33 @@
 @using Prima.Core.Practice
 
 @*
-    When I slip, in a piece's More: what a wrong or missed note does to a run In time, kept for the piece. Keep going plays on
-    through it, as a run always has; Back a bar stops the click and, a moment later, counts you in from the bar before, inside a
-    loop if one is set; Lock in stops it the same way, then goes round that bar with one either side until it's clean so many
-    times in a row (3, 5 or 7, the same for every piece), and on; Start over stops it and counts you in from where the run
-    started, so a run only ends by being played through without a slip. Timing too, for Lock in, has a note off the beat spoil a
-    time round (never stop one); for Start over it makes a note off the beat a slip, which stops the run. The owner, 28 November
-    2026: "if I make a mistake, stop it, count me in again … you have to play through that loop 7 times in a row until you get it
-    perfect. And then it continues playing"; and 31 December 2026: "if you mess up, it restarts the whole … part until you get it
-    perfect … restart if any error, and timing error".
+    What a mistake does, in the practice settings' Mistakes: what a wrong or missed note does to a run in Timed mode, kept for the
+    piece. Off plays on through it, as a run always has; Back a bar stops the click and, a moment later, counts you in from the
+    bar before, inside a loop if one is set; Fix the bar stops it the same way, then goes round that bar with one either side
+    until it's clean so many times in a row (Times in a row: 3, 5 or 7, the same for every piece), and on; Start over stops it
+    and counts you in from where the run started, so a run only ends by being played through without a mistake. Count timing
+    mistakes, for Fix the bar, has a note off the beat spoil a time round (never stop one); for Start over it makes a note off
+    the beat a mistake, which stops the run. The owner, 28 November 2026: "if I make a mistake, stop it, count me in again … you
+    have to play through that loop 7 times in a row until you get it perfect. And then it continues playing"; and 31 December
+    2026: "if you mess up, it restarts the whole … part until you get it perfect … restart if any error, and timing error".
+
+    The names and the one line under them are the owner's picks of that day, from the page 'Prima wording proposals': of the
+    first ones (When I slip: Keep going, Lock in, In a row, Timing too) they said "Lock in, no idea what that means … things need
+    to be pretty concise so that people aren't struggling to figure out what things do", and they turned down Loop the bar, Drill
+    the bar, Repeat the bar, Don't stop, Keep playing and Ignore before settling on Off and Fix the bar. Loop, Repeat and Drill
+    name other things in Prima. The code keeps the first names (SlipWay.KeepGoing, SlipWay.LockIn).
 *@
-<div class="more-group slip-choice" role="group" aria-label="When I slip">
-    <h3 class="more-head">When I slip</h3>
+<div class="slip-choice" role="group" aria-label="On a mistake">
     <div class="control-row slip-ways">
-        @foreach (var (way, name, key) in Ways)
+        @foreach (var (way, key) in Ways)
         {
-            <button type="button" class="mu-toggle" data-piano="off" data-slip="@key" aria-pressed="@On(Way == way)" @onclick="() => WayChanged.InvokeAsync(way)"><span class="mu-led"></span>@name</button>
+            <button type="button" class="mu-toggle" data-piano="off" data-slip="@key" aria-pressed="@On(Way == way)" @onclick="() => WayChanged.InvokeAsync(way)"><span class="mu-led"></span>@Name(way)</button>
         }
     </div>
     @if (Way == SlipWay.LockIn)
     {
         <div class="control-row">
-            <span class="control-label">In a row</span>
+            <span class="control-label">Times in a row</span>
             <div class="choice-set">
                 @foreach (var times in Slips.InARow)
                 {
@@ -35,33 +40,50 @@
     }
     @if (Way is SlipWay.LockIn or SlipWay.StartOver)
     {
-        <SettingSwitch Label="Timing too" Value="Settings.SlipTiming" Changed="on => Save(() => Settings.SlipTiming = on)" />
+        <SettingSwitch Label="Count timing mistakes" Value="Settings.SlipTiming" Changed="on => Save(() => Settings.SlipTiming = on)" />
     }
     <p class="section-note">@Note</p>
 </div>
 
 @code {
-    /// <summary>The piece's way with a slip.</summary>
+    /// <summary>The piece's way with a mistake.</summary>
     [Parameter] public SlipWay Way { get; set; }
 
     [Parameter] public EventCallback<SlipWay> WayChanged { get; set; }
 
-    private static readonly (SlipWay Way, string Name, string Key)[] Ways = [(SlipWay.KeepGoing, "Keep going", "keep"), (SlipWay.BackABar, "Back a bar", "back"), (SlipWay.LockIn, "Lock in", "lock"), (SlipWay.StartOver, "Start over", "start")];
+    /// <summary>One of its settings for every piece changed (how many clean, timing): the screen's line for it says so.</summary>
+    [Parameter] public EventCallback Kept { get; set; }
+
+    private static readonly (SlipWay Way, string Key)[] Ways = [(SlipWay.KeepGoing, "keep"), (SlipWay.BackABar, "back"), (SlipWay.LockIn, "lock"), (SlipWay.StartOver, "start")];
+
+    /// <summary>A way's name, wherever it's said.</summary>
+    public static string Name(SlipWay way) => way switch { SlipWay.BackABar => "Back a bar", SlipWay.LockIn => "Fix the bar", SlipWay.StartOver => "Start over", _ => "Off" };
+
+    /// <summary>How it's set, for its line in the settings' list, short enough to fit it: "Fix the bar · 5 in a row · timing counts".</summary>
+    public static string Now(SlipWay way, PrimaSettings settings) => string.Join(" · ", new[]
+    {
+        Name(way),
+        way == SlipWay.LockIn ? $"{settings.LockClean} in a row" : null,
+        way is SlipWay.LockIn or SlipWay.StartOver && settings.SlipTiming ? "timing counts" : null,
+    }.Where(said => said is not null));
 
     private static string On(bool on) => on ? "true" : "false";
 
+    // One line for the way chosen, as approved. The three that stop a run only do in Timed mode (Wait for notes has no click to
+    // stop), said once after the line.
     private string Note => Way switch
     {
-        SlipWay.BackABar => "Timed, a wrong or missed note stops the click, and a moment later it counts you in from the bar before: inside your loop, if one's set.",
-        SlipWay.LockIn => $"Timed, a wrong or missed note stops the click, and that bar with one either side goes round until it's clean {Settings.LockClean} times in a row; then on. Two slips in a row go a notch slower; after ten it's let go. Your own loop stays your loop, and ends at {Settings.LockClean} clean in a row.{(Settings.SlipTiming ? " A note off the beat spoils a time round too." : "")}",
-        SlipWay.StartOver => $"Timed, a wrong or missed note{(Settings.SlipTiming ? ", or one more than a tenth of a beat off the click," : "")} stops the click, and a moment later it counts you in from where the run started. It ends only when it's played through clean, or you stop it.",
-        _ => "Timed, a wrong or missed note is played through.",
+        SlipWay.BackABar => "Stops and counts you in from one bar earlier. Timed only.",
+        SlipWay.LockIn => $"Loops that bar and its neighbors until they're clean {Settings.LockClean} times in a row, then carries on. Timed only.",
+        SlipWay.StartOver => "Starts again from the beginning until you get through without a mistake. Timed only.",
+        _ => "The music doesn't stop for mistakes.",
     };
 
     // Kept for every piece.
-    private Task Save(Action change)
+    private async Task Save(Action change)
     {
         change();
-        return Store.SaveAsync(Settings);
+        await Store.SaveAsync(Settings);
+        await Kept.InvokeAsync();
     }
 }

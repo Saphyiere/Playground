@@ -121,8 +121,8 @@ page "Prima in Motion", https://claude.ai/artifact/HDkvVecovjYqnYaj3tLjJi):
 - **Claude at work.** A routine being made shows notes written onto a staff one after another, and how long it's been asked; a
   PDF being read marks the batch Claude is reading now, lights each batch saved and fills a meter by the count.
 - **The play bar and the music.** Pop-ups come out of their key, lamps warm up, the keys a run turns off dim, what comes into the
-  bar as a run starts or ends fades in where it goes (the count-in comes at once), More, Change and About fade in over the
-  music, and full screen slides the bar and the music to their places as the rail, the head and the foot fade. On a piece's or an exercise's stage the
+  bar as a run starts or ends fades in where it goes (the count-in comes at once), the practice settings, Change and About
+  fade in over the music, and full screen slides the bar and the music to their places as the rail, the head and the foot fade. On a piece's or an exercise's stage the
   music fades onto its paper as it's drawn; never while a run plays, and never on the drills that time how soon you answer.
 - **Remove animations** (Android's setting) keeps the fades, quicker, and stills the rest: nothing travels, turns or sweeps.
 
@@ -157,8 +157,8 @@ and tempo already adjusted.
 
 Its card at the foot says the level (and the variant, real music, or One spot) with **Change**, and the panel that opens puts
 sight-reading's choices first: the level with − and + and a line on what it reads, the variant, the look, and **Find my
-level**. Under them are practice mode's own, the same as on every screen: the click, the music, When I slip, After a run, the
-other hand. The bar has the hands, Timed or Wait for notes, the tempo, Loop and Listen.
+level**. They're the panel's first section, **Sight-reading**; under it in the list are practice mode's own, the same as on
+every screen: Mistakes, Play along, Metronome, Display and Feedback. The bar has the hands, Timed or Wait for notes, the tempo, Loop and Listen.
 
 Variants, one a day in the plan and any time here:
 
@@ -179,9 +179,9 @@ moves nothing. So is a run from a later bar, round a loop, with one hand of two,
 note for the right keys and counts the notes right first time. A passage stopped early is kept, but doesn't move the level
 either, and a run to its end with no key played at all (the look ran out with nobody at the piano) leaves the passage unread.
 
-**When I slip** makes reading stricter, as it does everywhere ([Playing to a tempo](#playing-to-a-tempo)): with **Start
-over**, a wrong or missed note stops the click and counts you in from the first bar again, so a passage only ends played
-through; **Timing too** has a note off the beat do the same. The passage then counts for the level by its first try: the
+**Mistakes**, in the practice settings, makes reading stricter, as it does everywhere
+([Playing to a tempo](#playing-to-a-tempo)): with **Start over**, a wrong or missed note stops the click and counts you in from
+the first bar again, so a passage only ends played through; **Count timing mistakes** has a note off the beat do the same. The passage then counts for the level by its first try: the
 share right and in time of the notes that try reached. A first try stopped inside its first four notes says too little, and
 moves nothing.
 
@@ -212,13 +212,26 @@ the music's place,
 **full screen**'s key and the piano's lamp); the **music**, taking the rest of the screen; a run's **review** under it; the
 **play bar**, near the hands; and the **foot**. The owner, 28 November 2026: "we have practices and exercises, and the issue is
 that they do the exact same thing", and of the wireframes' C, the bar under the music, "the one practice screen for all of
-it". The bar's keys are in the same places everywhere: first a screen's own (a piece's page turns), then **More**, then what
-every run needs, the **hands** (**Left**, **Right** or **Both**, one tap for the one wanted, where there's a choice), the
-mode, the **tempo**, **Loop**, **Listen** and **Play** (the piano's C♯4) at the row's end. **More** opens one panel upward
-from the bar, over the music, with what a run doesn't need every time, in groups: **The click** (**The click alone**, a click
-at the tempo with nothing judged, below; where it's heard, its sound, how loud), **The music** (a piece's view, lyrics and print,
-and the cursor and the marks while you play), then the screen's own (a piece's feedback after a run and its
-play along). Its key's lamp is lit while the click goes by itself; **Done** closes it, and so does a run starting. The
+it". The bar's keys are in the same places everywhere: first a screen's own (a piece's page turns), then the **practice
+settings**' key, then what every run needs, the **hands** (**Left**, **Right** or **Both**, one tap for the one wanted, where
+there's a choice), the mode, the **tempo**, **Loop**, **Listen** and **Play** (the piano's C♯4) at the row's end.
+
+The **practice settings** open one panel upward from the bar, over the music, with what a run doesn't need every time. Its
+sections are listed down the left, each with a line saying how it's set now ("Tablet · Wood · 80%"), and the one chosen is open
+beside them, so the list and **Done** stay where they are: the owner's pick of three ways drawn on the real screen
+(31 December 2026), in plain names ("can we get rid of this weird language? like 'when I slip' and 'the other hand'? ... just
+concise language"). The screen's own section is first, and the one open to start with: **Exercise** (**Repeat exercise**, Off,
+**Forever** or a goal; its key; its variations), **Sight-reading**, **Drill**, or a piece's **Key**. Then **Mistakes** (what a
+wrong or missed note does to a run, below), **Play along** (the piano plays the other hand), **Metronome** (**Metronome only**,
+a click at the tempo with nothing judged, below; where it's heard, its sound, how loud), **Display** (a piece's view, lyrics
+and print, and the cursor and the marks while you play) and **Feedback** (how much a run tells you after). The panel is as
+tall as its longest section, never taller than the music, and all of the music's height once it's within a sliver of it; it
+keeps that height while it's open, so a section that grows under a tap (a goal's rows) scrolls and nothing moves from under
+the finger. A panel with one section (a note drill's own, Listen and play back's metronome) has no list, and the section's
+name heads it. The key's lamp is lit while the metronome plays by itself; **Done** closes the panel, and so does a run
+starting.
+
+The
 **foot** has on its left what this one is (an exercise's key and variation on its card, with **Change**; a piece's bars; a
 drill's target and its runs; Sight-read's level) and on its right the way on (the next exercise in its section, a session's
 clocks and Finish practice, a routine's time, Skip and Next, Another set, the next passage). Sight-read, a Library piece and
@@ -458,10 +471,10 @@ a PDF plays out; this is what came of it.
   head (the way back, the composer and the title, **What's this**, **About**, full screen's key, the piano's lamp), the music, a run's review
   under it, the play bar, and the foot, with **the strip** of its bars on its left and the session's clocks and **Finish
   practice** on its right. **About** shows About this piece in place of the music, until it's pressed again (without Remove
-  from the Library, which is the front's). **More**, first on the bar, has the rest: the click (below); the view, a song's
-  lyrics, the print of a PDF whose notes are read, the cursor and the marks; **Key**, the key it's
-  played in (below); When I slip; how much Practice tells you after a run and whether a loop waits after each pass; and play
-  along. **Full screen** leaves only the music, the review
+  from the Library, which is the front's). The **practice settings**, first on the bar, have the rest, a section each: **Key**, the key
+  it's played in (below); **Mistakes** (below); **Play along**; **Metronome** (below); **Display**, the view, a song's lyrics,
+  the print of a PDF whose notes are read, the cursor and the marks; and **Feedback**, how much Practice tells you after a run
+  and whether a loop waits after each pass. **Full screen** leaves only the music, the review
   and the bar, the tablet's own bars hidden too, in either orientation; the key, on the bar then, or leaving the piece, brings
   everything back. A piece fits the screen, only its music scrolling, and after a run (practicing the Standard way) the run's
   summary is under it, over the bar; while a run plays the music has that space too. About this piece
@@ -484,14 +497,18 @@ a PDF plays out; this is what came of it.
   removes the selected start or loop and its highlight, returning the next run to the beginning without changing the visible
   page or scroll position. On the bar its keys, switches and figures are one height: one row in landscape where they fit (a long Play's words take two
   lines first; where the row is shorter still, Play takes the next row, at its end),
-  and in portrait More and the hands, then the run's controls with Listen and Play at the row's end. More's **The click
-  alone** starts **the metronome**: a click at the tempo, each bar's first beat accented by the metre where the music starts,
-  with nothing judged, to play to however you like; while it goes More's key has its lamp lit, and a new tempo carries it on at
-  that. So the tempo shows in either mode. A run, or Listen, has the click to itself, so starting one stops the metronome;
-  leaving the piece or putting Prima away stops it too. Its settings are beside it in More: where it's heard (Tablet or
-  Piano), its sound (Wood or Beep) and how loud, which are Settings' click's. A piece opens at its own tempo where it marks one (the one it goes at
-  most, or a MIDI file's) and at 72 where it marks none, until a tempo is set for it, which is then kept for that piece. Once
-  it's been set to another, **Original**, with the tempo's − and +, goes back to the piece's own. A
+  and in portrait the practice settings' key and the hands, then the run's controls with Listen and Play at the row's end.
+  **Metronome only**, in the practice settings' Metronome, starts **the metronome**: a click at the tempo, each bar's first
+  beat accented by the metre where the music starts, with nothing judged, to play to however you like; while it goes the
+  settings' key has its lamp lit, and a new tempo carries it on at that. So the tempo shows in either mode. A run, or Listen,
+  has the click to itself, so starting one stops the metronome; leaving the piece or putting Prima away stops it too. Its
+  settings are under it: where it's heard (Tablet or Piano), its sound (Wood or Beep) and how loud, which are Settings'
+  click's. A piece opens at its own tempo where it marks one (the one it goes at most, or a MIDI file's) and at 72 where it
+  marks none, until a tempo is set for it, which is then kept for that piece. A tap on the tempo opens its panel: **−** and
+  **+** (a metronome's marks) either side of a field to type it in (the tablet's number pad, whose own key sets what's
+  typed), then **Original** with the piece's own tempo, which goes back to it, and **Done**. Every key is there as it opens,
+  Original off while the tempo is the piece's own, so none moves when the tempo changes (the owner, 31 December 2026: "you
+  open it, you click up, and then if you tap in the same spot, it clicks original"). A
   piece on two staves can be played a hand at a time: the bar's hands, **Left**, **Right** or **Both**, one tap each and kept
   for each piece, have the run listen for the lower staff's notes or the upper's alone, and dim the other's. A run follows the music's repeats:
   each repeated part twice, the second time by its second ending (D.C. and D.S. aren't followed yet), and the cursor goes back
@@ -515,26 +532,27 @@ a PDF plays out; this is what came of it.
   run plays, tapping a bar, on the music or the strip, starts it again from there, and **‹ Bar** goes back a bar (in a loop, to
   its start): it's the same go, moved, so what was played before it isn't judged or kept as a run of its own, and its time
   carries on. The bar stays as it plays all the while, never showing Start for a moment between: Wait for me waits at the bar
-  tapped at once, and In time counts in to it. More can't be opened while a run plays, and looks off then. **When I slip**, in
-  More and kept for the piece, says what a wrong or missed note does to a run In time: **Keep going** plays on through it, as a
-  run always has; **Back a bar** stops the click at the slip (a moment after a wrong key, so the rest of its chord is kept),
+  tapped at once, and In time counts in to it. The practice settings can't be opened while a run plays, and their key looks
+  off then. **Mistakes**, in the practice settings and kept for the piece, says what a wrong or missed note does to a run In
+  time (they were When I slip's Keep going and Lock in until 31 December 2026; the owner: "Lock in, no idea what that
+  means", and the names are their picks from the page 'Prima wording proposals'): **Off** plays on through it, as a run always has; **Back a bar** stops the click at the slip (a moment after a wrong key, so the rest of its chord is kept),
   leaves its mark on the music whatever the marks are set to, and a second later counts in from the bar before, inside the
   loop if one is set. It's the same go: what was played up to each slip is kept with the rest as one run from where it
   started, each note showing the worst it was played, so the review and the look back see the slip where it was, and the
-  piece's own start bar doesn't move. Stop in the second after a slip ends the go there. **Lock in** stops it the same way, then
+  piece's own start bar doesn't move. Stop in the second after a slip ends the go there. **Fix the bar** stops it the same way, then
   counts in on the slip's bar with one either side (never outside your loop), which goes round until it's played clean so many
-  times in a row (**In a row**: 3, 5 or 7, the same for every piece; 7 to start with), a dot each on the bar lit as they come and
+  times in a row (**Times in a row**: 3, 5 or 7, the same for every piece; 7 to start with), a dot each on the bar lit as they come and
   all put out by a slip, which counts in on the spot's first bar again. Two spoiled times round in a row take it a notch slower;
   after ten spoiled it's let go (a line over the bar's end says so each time), and the run goes on from the bar after it. At the
   number, it counts in from the spot's first bar and plays on at your own tempo. The spot is kept as a loop of its own, every
   time round in it (those a slip cut short too) and how it ended; the go round it is one run as with Back a bar. Your own loop,
   no bigger than a spot, is the spot; a bigger one has its spots inside it and goes on round itself after each, and it's
   counted too: at the number clean in a row it ends, its review saying **Locked in: 7 clean in a row at ♩ 76**, with **A notch
-  faster** (the loop again, a notch up) and **Play on** (the loop off, from its first bar). With **Timing too** a note off the
-  beat spoils a time round (it never stops one). **Start over** is the strictest: the click stops at the slip as with Back a
+  faster** (the loop again, a notch up) and **Play on** (the loop off, from its first bar). With **Count timing mistakes** a note
+  off the beat spoils a time round (it never stops one). **Start over** is the strictest: the click stops at the slip as with Back a
   bar, and a second later counts in from where the run started (the first bar, the bar chosen, or the loop's first), so a go
   only ends played through without a slip. It's one run, as Back a bar's is, and its review says how many times it started
-  again. With **Timing too** there, a right key more than a tenth of a beat off the click is a slip as well. A tap on a bar or
+  again. With **Count timing mistakes** there, a right key more than a tenth of a beat off the click is a slip as well. A tap on a bar or
   ‹ Bar leaves a spot as it was. Wait for me has no click to
   stop, and plays through. **Play along**, with one hand chosen, has the piano play the other In time. **Listen**, beside Play, has
   the piano play the piece, to hear how it goes: from the start bar (or round the loop) at the tempo, after a bar of count-in
@@ -547,7 +565,7 @@ a PDF plays out; this is what came of it.
   headline (**right in time**: the share of the notes played right and not off the beat; or right first time), so how it went
   is on the screen with it, as in full screen: its few lines fit, and its details scroll in the review's own share of the
   screen. It doesn't move your level.
-- **In another key**: More's **Key** is an octave of the piano, each key named as the key it picks is written, the piece's own
+- **In another key**: the practice settings' **Key** is an octave of the piano, each key named as the key it picks is written, the piece's own
   lit, with its name beside it and **As written**; one tap plays the piece in that key, kept for the piece until it's changed
   (a minor piece offers minor keys: its key is KeyFinder's, from its file's mode, its title or how it sounds). The music is
   moved there before anything is read from it (`MeiTranspose`, every id kept), so the sheet, the notes a run listens for,
@@ -562,7 +580,7 @@ a PDF plays out; this is what came of it.
   (the fingers were the written key's), and it has a level of its own, graded as an import is: the front's bar shows the key
   and that level, and About says where it's written. One piece, one history: each run keeps its key ("Played through the
   piece in D major at 72 BPM"), the marks on a bar come from runs in the key on the stand, and Practice history shows a bar
-  in the key the run that marked it was played in. A PDF whose notes aren't read has its Key off in More: "Convert to
+  in the key the run that marked it was played in. A PDF whose notes aren't read has its Key off in its settings: "Convert to
   notation first".
 - **Writing on the music** (pen mode): a notation piece's **Pen** key, in its head beside What's this (on the bar in full
   screen), turns the play bar into the pen's: **Pen**, **Highlight** and **Erase**, the chosen one's few choices beside them (the
@@ -597,7 +615,7 @@ a PDF plays out; this is what came of it.
   no foot, so no clocks, upright too: it's for the music. It has its own **Finish practice** instead, first on the bar, before
   More and away from Play and the run's keys, there only in full screen: it does what the foot's does, as if you'd left full
   screen to press it. Only a tap presses it; no piano key does. A PDF read into
-  notes, with **The print** (in More) showing its print, keeps the session's clocks and both Finish practice keys, and finishing brings
+  notes, with **The print** (in the practice settings' Display) showing its print, keeps the session's clocks and both Finish practice keys, and finishing brings
   the notation back for the look back. After 15 minutes with nothing played the session pauses: the
   page is covered by **Still practicing?**, with **Keep practicing** and **Finish practice**, and the clocks stop until you
   carry on. Leaving the piece, or the tablet sleeping or Prima put away, pauses it the same way, and coming back shows the
@@ -1109,7 +1127,7 @@ legend alone and the chart").
   piece with each bar's count of one kind (**Notes** or **Timing**), or **Over time**, each run and each time round a loop in
   order, as high as it went correct and on time. **Next** loops the first place a notch under the tempo you ended at, with
   **Practice it**, which counts the loop to two clean times round in a row (two dots on the bar) and ends it there, saying
-  "Done: 2 clean in a row", with A notch faster and Play on. A line for each spot Lock in went round says how it ended ("Bars
+  "Done: 2 clean in a row", with A notch faster and Play on. A line for each spot Fix the bar went round says how it ended ("Bars
   8–10: 7 clean in a row at ♩ 72, after 3 that went wrong").
 
 The rules (`QuickReview` in Prima.Core, tested sentence by sentence) and the research behind them are in
@@ -1249,11 +1267,11 @@ the piece's practice screen, with the exercise's own options in it (the owner, 3
 exercises options on top of practice mode, but it should look blended together ... You should just be able to inject options";
 the page 'Prima Exercise Options' mocked it up, and they picked A). Its screen hosts practice mode (`Piece`, its host slots in
 `Piece.Host.cs`) and gives it the music its options write; practice mode plays that as any piece's, with all it has: a bar tapped
-to loop, the strip of bars, the pen, What's this, When I slip, the review, its history, the session's clocks, and whatever it
+to loop, the strip of bars, the pen, What's this, Mistakes, the review, its history, the session's clocks, and whatever it
 gets later. The exercise's own options are what it injects, as before: its card on the foot's left (the key on a small keyboard,
 a family's choices, Through the keys) with **Change** over the music, its key on the bar in full screen (where the foot goes,
 as the head's keys go onto it), and its way on at the foot's right (the next in its section; a routine's keys; Hanon's course's
-study, Cycle keys and Next study). More's Key on an exercise is its own key, written there with its fingering; its hands and
+study, Cycle keys and Next study). The Key in an exercise's settings is its own key, written there with its fingering; its hands and
 tempo are practice mode's, kept with its piece, starting as it was last played. Each exercise is also a score file in the library
 (`Music/library/exercises`, one for each, with its own manifest), stored as the Library's pieces are, so it has a piece's
 place for its runs, its writing and where it was left; the Library doesn't list them and Remove library leaves them; a piece

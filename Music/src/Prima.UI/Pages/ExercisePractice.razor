@@ -104,7 +104,7 @@ else
     {
         @* One that's played is practice mode, the piece's practice screen (Piece), with the exercise's own options in it: its music
            written as they say, its card with Change on the foot's left (its key on the bar in full screen, where the foot goes),
-           Change opening the player settings, and on the foot's right the way on (the next in its section, Hanon's course keys, a routine's
+           Change opening the practice settings, and on the foot's right the way on (the next in its section, Hanon's course keys, a routine's
            keys). Practice mode shows them and leaves them to this screen; whatever else practice mode has, this has (the owner,
            3 December 2026: "for exercises, we have exercises options on top of practice mode ... it should look blended together"). *@
         RenderFragment card = @<text>
@@ -242,7 +242,7 @@ else
             <Piece @key="(pieceId, ExecutionId)" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" ExerciseOption="@current" HostKicker="@context" BackName="@BackTo.Name" BackRoute="@BackTo.Route"
                    RepeatSession="routineSession" RepeatId="@Id" ThroughKeys="through" HostKeyChanged="Choose"
                    NextStudy="@(Place is { Number: < 60 } bookmark ? EventCallback.Factory.Create(this, () => SelectStudy(bookmark.Number + 1)) : default)"
-                   FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" ExerciseOptions="@(choosing ? choices : null)" AboutHost="words" Note="asks" HostKey="hostKey"
+                   FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" ExerciseOptions="@(choosing ? choices : null)" OptionsNow="@OptionsLine()" AboutHost="words" Note="asks" HostKey="hostKey"
                    OpensInPractice="true" Sessions="@(routineSession?.IsRoutine != true && Place is null)" KeepRun="@(routineSession?.Execution is not null ? KeepInRoutine : null)"
                    OnRun="Ran" OnRunStarting="PracticeStarting" PlayingChanged="p => playing = p" Ask="asked" Again="@(routineSession?.IsRoutine == true)"
                    NextMusic="@(Place is { Cycle: true } && !Book ? () => practice?.MusicNow : null)" AskHands="askHands" AskTempo="askTempo"
@@ -313,6 +313,18 @@ else
     private Key key;
     // All its keys one after another, from the key showing, as one piece of music.
     private bool through;
+
+    // How its own choices are set, for its line in the practice settings' list: which of its section's it is, a family's in
+    // words (those the section's choice doesn't already say), and Through the keys.
+    private string OptionsLine() => string.Join(" · ", new[]
+    {
+        CanSwitch && ExerciseCatalogue.Options(ActiveOption).Count > 1 ? ExerciseCatalogue.Option(ActiveOption)?.Name : null,
+        family is not null && variant is not null
+            ? string.Join(" · ", family.For(hands).Where(v => v.Key is not ("pair" or "rhythm" or "pattern") || !CanSwitch && routineSession?.Option?.Variation is null)
+                .Select(v => ExerciseFamily.Fact(v.Key, v.Options.FirstOrDefault(o => o.Key == variant[v.Key]) ?? v.Options[0])))
+            : null,
+        through ? "Through the keys" : null,
+    }.Where(word => !string.IsNullOrEmpty(word)));
     // Its piece, and its music as its options write it, for practice mode.
     private string? pieceId;
     private Prima.UI.Storage.PieceRecord? hostPiece;
@@ -442,8 +454,8 @@ else
         return Vary(setting[0], setting[1]);
     }
 
-    // The music practice mode is given: the exercise in its key, or through all its keys, at the tempo it starts at; and More's
-    // Key, which is its own key.
+    // The music practice mode is given: the exercise in its key, or through all its keys, at the tempo it starts at; and the
+    // practice settings' Key, which is its own key.
     private void Build()
     {
         var score = routineSession?.Rcm?.Music() ?? (through ? Exercises.Through(exercise!, key, HandUse.Together, Written, keys) : Written(key, HandUse.Together));
@@ -458,7 +470,7 @@ else
     private Task Keep() => routineSession?.Fixed == true || specifiedPart || routineSession?.Option?.Variation is not null ? Task.CompletedTask
         : Store.SaveTrackAsync($"exercise:{Id}", new ExerciseChoice(key.Fifths, key.Minor, hands, practice?.TempoNow ?? defaultTempo ?? exercise!.Tempo) { Variation = variant?.ToString(), Through = through, BassOnly = bassOnly });
 
-    // A key, from the card's Change or More's Key: the music written there.
+    // A key, from the card's Change or the practice settings' Key: the music written there.
     private async Task Choose(Key toKey)
     {
         key = toKey;

@@ -21,9 +21,10 @@ The current feedback controls and practice history are described in [the app con
 
 - **Practice** starts a practice session on the piece, and the page is the practice screen every screen with music is
   ([concept.md](concept.md#playing-to-a-tempo)): the head (the way back, the title, About, full screen), the music, a run's
-  review under it, the play bar near the hands (More, the hands Left · Right · Both, In time and Wait for me, the tempo,
-  Loop, Listen, Play), and the foot, with the strip of bars to start from and loop on its left. More has the rest: the click,
-  the view and lyrics, What's this, the cursor and the marks, the key it's played in, how much Practice tells you, play along.
+  review under it, the play bar near the hands (the practice settings, the hands Left · Right · Both, In time and Wait for
+  me, the tempo, Loop, Listen, Play), and the foot, with the strip of bars to start from and loop on its left. The practice
+  settings have the rest, a section each: the key it's played in, Mistakes, Play along, Metronome, Display (the view and
+  lyrics, the cursor and the marks) and Feedback (how much Practice tells you).
   You start each run as before.
 - **Two clocks** at the foot's right (none in full screen, which is for the music): **Playing**, the time a run or Listen is going
   or you're playing the piano yourself, the music stopped too (going over a bar on your own counts: a key within the last
@@ -41,8 +42,9 @@ The current feedback controls and practice history are described in [the app con
 
 ## How much Practice tells you
 
-In Settings › Practice, and in More on the piece's play bar for a quick change. Three ways, each a set of the four settings
-under it, which Settings lets you change one by one (More has the ways and whether a loop waits):
+In Settings › Practice, and in the practice settings' Feedback on the piece's play bar for a quick change. Three ways, each
+a set of the four settings under it, which Settings lets you change one by one (Feedback has the ways and whether a loop
+waits):
 
 | | Simple | Standard | Hands-on |
 | --- | --- | --- | --- |
@@ -67,17 +69,22 @@ under it, which Settings lets you change one by one (More has the ways and wheth
 - Whatever you choose, every run and every pass is kept, with what went wrong in each bar and the marks it left, so the look
   back and the in-depth review have them all.
 
-## When I slip: Keep going, Back a bar, Lock in
+## Mistakes: Off, Back a bar, Fix the bar
 
 The owner, 28 November: "if I make a mistake, stop it, count me in again … 90% of the time you're going to want to go one bar
 back and redo that … you have to play through that loop 7 times in a row until you get it perfect. And then it continues
-playing … if I'm only focusing on a piece of music in a loop, I only want to focus in that loop". A row in the piece's More,
-**When I slip**, kept for each piece; Keep going until it's changed.
+playing … if I'm only focusing on a piece of music in a loop, I only want to focus in that loop". A section of the piece's
+practice settings, **Mistakes**, kept for each piece; Off until it's changed. Until 31 December 2026 it was When I slip,
+with Keep going and Lock in, and Timing too and In a row under them; the owner: "Lock in, no idea what that means … things
+need to be pretty concise so that people aren't struggling to figure out what things do". The names now are their picks from
+the page 'Prima wording proposals' (Loop the bar, Drill the bar, Repeat the bar, Don't stop, Keep playing and Ignore were
+turned down first). The code keeps the first names (`SlipWay.KeepGoing`, `SlipWay.LockIn`), and the review's "Locked in" and
+the lines said while a spot goes round wait for the wording pass that follows.
 
 - **A slip** is a note heard wrong or missed as it's played: a wrong key at once, a missed note when its window shuts (four
   tenths of a beat, 0.12 to 0.30 s). An extra key away from any note is only heard in the run's review afterwards, so it
   never stops a run. Timing never stops one either. In time only: Wait for me waits at the note anyway.
-- **Keep going** plays on, as a run always has.
+- **Off** plays on, as a run always has.
 - **Back a bar**: the click stops at the slip (a wrong key's run stops 0.15 s later, so the rest of its chord lands), its mark
   stays on the music even with Mark notes as I play off, and the bar keeps its running look; a second later it counts in from
   the bar before the slip, inside the loop if one is set (a slip in the loop's first bar counts in from there). Stop in that
@@ -86,8 +93,9 @@ playing … if I'm only focusing on a piece of music in a loop, I only want to f
   part's notes scored together (a bar played again counts twice), every time round in order round a loop, and on the music
   each note marked the worst it was played, so the slip still shows after the bar was played right. The review and the look
   back see the slip where it was. The piece's own start bar and loop don't move.
-- **Lock in**: stopped as with Back a bar, then the slip's bar with one either side (never outside your loop or the piece) goes
-  round, without a pause between times round, until it's clean so many times in a row: **In a row**, 3, 5 or 7, the same for
+- **Fix the bar**: stopped as with Back a bar, then the slip's bar with one either side (never outside your loop or the
+  piece) goes round, without a pause between times round, until it's clean so many times in a row: **Times in a row**, 3, 5 or
+  7, the same for
   every piece, 7 to start with (the owner's habit; teachers use three to seven, and no study fixes a number: Gebrian 2024 asks
   five at least). A dot each on the bar, lit as they come; a slip puts them all out, and counts in on the spot's first bar
   again. A line over the bar's end says what it's doing for a few seconds: "Bars 8–10 until 7 clean in a row".
@@ -104,7 +112,7 @@ playing … if I'm only focusing on a piece of music in a loop, I only want to f
     saying "Locked in: 7 clean in a row at ♩ 76." with **A notch faster** (the same loop a notch up, counted afresh) and **Play
     on** (the loop off, from its first bar to the end). Where a loop waits after each pass, its count carries on from run to
     run while it's the same loop.
-  - **Timing too** (off to start with) has a note off the beat spoil a time round. It never stops a run.
+  - **Count timing mistakes** (off to start with) has a note off the beat spoil a time round. It never stops a run.
   - A tap on a bar, or ‹ Bar, while a spot goes round leaves it, kept as it was, at your tempo.
 - *(pick)* About a second's pause, the length of a breath, before the count-in; the count-in is the usual one.
 - Evidence (the research, 28 November): Duke, Simmons & Cash 2009, the share of correct tries predicted the next day's playing,
@@ -169,11 +177,11 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
     right and the first and last runs through, with their tempos.
   - **Next**: the first place looped a notch under the tempo you ended at, until two times round in a row are clean, with
     **Practice it** (the loop, the tempo and Timed set, and the session carried on); with nothing to fix, the piece a notch
-    faster. Practice it's loop is counted, whatever When I slip is set to: two dots on the bar, lit as clean times round come
+    faster. Practice it's loop is counted, whatever Mistakes is set to: two dots on the bar, lit as clean times round come
     (a note off the beat spoils one where the place needs its timing), and at two in a row the run ends, its review saying
-    "Done: 2 clean in a row at ♩ 63." with **A notch faster** and **Play on**, as Lock in's own loop does. It's counted while
+    "Done: 2 clean in a row at ♩ 63." with **A notch faster** and **Play on**, as Fix the bar's own loop does. It's counted while
     the loop is still those bars.
-  - **Locked in**: under the words, a line for each spot Lock in went round and each loop counted to its clean times round in
+  - **Locked in**: under the words, a line for each spot Fix the bar went round and each loop counted to its clean times round in
     a row, in the order played: "Bars 8–10: 7 clean in a row at ♩ 72, after 3 that went wrong.", "Bars 20–22 let go after 10
     times round that went wrong at ♩ 63: still to fix.", "Bars 13–16: 2 clean in a row of 7 at ♩ 76 when you stopped." Its
     times round are on the timeline with the other loops', a slip's cut short among them.
@@ -227,7 +235,7 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
   everywhere, and `TempoMarks` has the metronome's marks a tempo moves by, which the tempo control uses too.
 - **The piece's page** has five states: the front, Practice (the page as it was, with the clocks and Finish practice, and the
   pause's cover over it), the look back, the in-depth review, and Play (full screen, with its strip).
-- **When I slip**: the play bar stops a run at a slip when its screen gives it `OnSlip`, scores what was played up to it as a
+- **Mistakes**: the play bar stops a run at a slip when its screen gives it `OnSlip`, scores what was played up to it as a
   run stopped there (round a loop, the time round it cut short as `CutShort`), and counts in again with the music the screen
   gives back, keeping the marks; the screen's own `Cut()` moves a run on the same way, and `OnPass` tells it each time round
   as it's scored. The piece's page keeps the parts and the spots (`Piece.Slips.cs`) and `Go.Join` makes the parts one run with
@@ -242,7 +250,7 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
   looks, landscape and portrait, played by the preview's stand-in, whose `hard`, `hardRight`, `hardLean` and `hardSpread`
   make a run stumble in chosen bars, in its notes or its timing. Back a bar (28 November): the Minuet played wrong from bar 9,
   the stop with the slip marked, the count-in from bar 8 and the go's review after Stop, in Porcelain and Night, landscape and
-  portrait, with motion on. Lock in the same way: the spot on bars 8–10 named over the bar, two slips round it and a notch
+  portrait, with motion on. Fix the bar the same way: the spot on bars 8–10 named over the bar, two slips round it and a notch
   slower (♩ 72), the dots filling, three clean and on from bar 8 at ♩ 76; a loop of bars 9–10 of your own ending at three
   clean in a row with A notch faster and Play on; and the look back's line for the spot, then Practice it's loop counted to
   two clean in a row.
@@ -259,7 +267,7 @@ Only the tablet and the piano can show these:
   pianist's mistakes are tidier than a person's);
 - Again at, Loop bars and Practice it with the piano plugged in: the tempo and the loop as they say, and the go key
   starting them;
-- Back a bar and Lock in with real hands: false stops (a key brushed, a chord a hair apart, a grace note), how the stop, the
+- Back a bar and Fix the bar with real hands: false stops (a key brushed, a chord a hair apart, a grace note), how the stop, the
   second's pause and the count-in feel, and whether seven clean in a row is too many for a spot, or ten spoiled too few to let
   it go.
 

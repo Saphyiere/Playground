@@ -1,0 +1,66 @@
+@*
+    A number to set a step at a time or by typing, the same wherever Prima asks for one (the tempo, a goal's runs): − and + either
+    side of the figure, which is a field. The keys never move, whatever the figure says: what they step is between them. Tapped,
+    the field takes the whole figure, so typing replaces it, and asks for the number pad; the pad's own key, or leaving the field,
+    sets it, held to the least and the most. The owner, 31 December 2026: "it needs to be consistent so that I can open and change
+    it", "we need the numeric keyboard to pop up".
+*@
+<span class="step-field">
+    <button type="button" class="mu-btn step-key" data-piano="off" data-step="down" aria-label="@LessLabel" disabled="@(Disabled || Value <= Min)" @onclick="() => Set(Down?.Invoke(Value) ?? Value - 1)"><span aria-hidden="true">−</span></button>
+    @* The figure as it stands is put back whenever what was typed isn't a number: the field is made again, since its value hasn't changed. *@
+    <input @key="drawn" class="text-field step-entry @Class" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off"
+           maxlength="@Max.ToString(CultureInfo.InvariantCulture).Length" data-piano="off" aria-label="@Label" disabled="@Disabled"
+           value="@Value.ToString(CultureInfo.InvariantCulture)" onfocus="this.select()" onkeydown="if (event.key === 'Enter') this.blur()"
+           @onchange="Typed" @attributes="Field" />
+    <button type="button" class="mu-btn step-key" data-piano="off" data-step="up" aria-label="@MoreLabel" disabled="@(Disabled || Value >= Max)" @onclick="() => Set(Up?.Invoke(Value) ?? Value + 1)"><span aria-hidden="true">+</span></button>
+</span>
+
+@code {
+    [Parameter] public int Value { get; set; }
+
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    [Parameter] public int Min { get; set; } = 1;
+
+    [Parameter] public int Max { get; set; } = 999;
+
+    /// <summary>A step down and up from a figure, where it isn't one at a time: the tempo's, by a metronome's marks.</summary>
+    [Parameter] public Func<int, int>? Down { get; set; }
+
+    [Parameter] public Func<int, int>? Up { get; set; }
+
+    /// <summary>What the field is, said: "Tempo, to type".</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    [Parameter] public string LessLabel { get; set; } = "Fewer";
+
+    [Parameter] public string MoreLabel { get; set; } = "More";
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The field's own class: its width.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The field's own attributes: what a test or a script finds it by.</summary>
+    [Parameter] public IReadOnlyDictionary<string, object>? Field { get; set; }
+
+    private int drawn;
+
+    private Task Set(int value)
+    {
+        value = Math.Clamp(value, Min, Max);
+        return value == Value ? Task.CompletedTask : ValueChanged.InvokeAsync(value);
+    }
+
+    private Task Typed(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var typed) && Math.Clamp((int)Math.Round(typed), Min, Max) is var value && value != Value)
+        {
+            // Held to its range, what's typed may not be what's kept: the field shows what is.
+            drawn++;
+            return ValueChanged.InvokeAsync(value);
+        }
+        drawn++;
+        return Task.CompletedTask;
+    }
+}

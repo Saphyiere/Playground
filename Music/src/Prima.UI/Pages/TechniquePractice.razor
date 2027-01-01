@@ -171,7 +171,7 @@ else
         <Piece @key="(Key, ExecutionId, From)" @ref="practice" Id="@($"drill-{Key}")" GeneratedTitle="@Title" HostMusic="@mei" HostKicker="@item.Name"
                RepeatSession="routineSession" RepeatId="@Key" ThroughKeys="through" JoinTonic="@(Key is "scales" or "arpeggios")" HostKeyChanged="k => Choose(choice with { Key = k })"
                BackName="@BackTo.Name" BackRoute="@BackTo.Route"
-               HostKey="hostKey" FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" ExerciseOptions="options" AboutHost="advice" Note="note" Supplement="details"
+               HostKey="hostKey" FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" ExerciseOptions="options" OptionsNow="@OptionsLine()" AboutHost="advice" Note="note" Supplement="details"
                OpensInPractice="true" Sessions="false" SaveGenerated="SaveRun" InRoutine="@(routineSession?.IsRoutine == true)"
                Ask="Asked" AskHands="choice.Hands" AskTempo="Tempo" TempoSet="SetTempo" HandsChanged="HandsChosen" PlayingChanged="Playing" OnRunStarting="PracticeStarting"
                WholeLoop="wholeLoop" Again="@(routineSession?.IsRoutine == true)" />
@@ -263,6 +263,14 @@ else
         : null;
 
     private static string OctavesName(int octaves) => octaves switch { 0 => "Triad", 1 => "1 octave", _ => $"{octaves} octaves" };
+
+    // How its own choices are set, for its line in the practice settings' list: as its card says them.
+    private string OptionsLine() => string.Join(" · ", new[]
+    {
+        FormName(),
+        Key == "independence" ? Patterns.First(p => p.Pattern == choice.Pattern).Name : OctavesName(choice.Octaves).ToLowerInvariant(),
+        through ? "Through the keys" : null,
+    }.Where(word => !string.IsNullOrEmpty(word)));
 
     protected override async Task OnInitializedAsync()
     {

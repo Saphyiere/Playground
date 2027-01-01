@@ -181,7 +181,7 @@ public class EngineBarTests
     }
 
     [Fact]
-    public async Task More_holds_the_click_and_the_music_and_the_tempo_holds_the_musics_own()
+    public async Task The_practice_settings_hold_the_metronome_and_the_display_and_the_tempo_holds_the_musics_own()
     {
         await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true));
         var view = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
@@ -191,7 +191,7 @@ public class EngineBarTests
         Assert.Empty(view.FindAll(".play-bar .play-more"));
         Assert.Empty(view.FindAll(".play-bar .play-click-alone"));
 
-        // Both entry points expose the same exercise and player settings.
+        // The settings' key opens the exercise's own section and practice mode's, every one of them.
         await Tap(view, "[data-action=more]");
         var more = view.WaitForElement(".play-more");
         Assert.Single(more.QuerySelectorAll(".key-piano"));
@@ -202,7 +202,7 @@ public class EngineBarTests
         Assert.NotNull(more.QuerySelector("[data-action=play-along-other]"));
         Assert.Equal("true", more.QuerySelector("[data-action=as-written]")!.GetAttribute("aria-pressed"));
 
-        // The click alone, lit on More's key while it goes, stopped by a run.
+        // The metronome by itself (Metronome only), lit on the settings' key while it goes, stopped by a run.
         await Tap(view, ".play-click-alone");
         view.WaitForAssertion(() => Assert.NotNull(view.Find(".play-more-key .play-more-lamp")));
         await Tap(view, ".play-more .change-done");

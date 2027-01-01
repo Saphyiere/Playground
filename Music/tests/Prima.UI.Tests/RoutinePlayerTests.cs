@@ -257,7 +257,7 @@ public class RoutinePlayerTests
         await view.Find(".play-tempo-figure").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         await view.Find(".tempo-pop .play-tempo-original").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Assert.Equal(100, asked);
-        // The click alone, in More: a click at the tempo, three a bar as the music's metre, nothing counted in; More's lamp lit.
+        // The metronome by itself, in the practice settings: a click at the tempo, three a bar as the music's metre, nothing counted in; the key's lamp lit.
         await view.Find("[data-action=more]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         await view.Find(".play-click-alone").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
         Assert.True(click.Running);

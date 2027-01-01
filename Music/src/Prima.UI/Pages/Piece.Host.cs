@@ -20,7 +20,7 @@ public sealed record HostKeys(IReadOnlyList<Key> Offered, Key Now, Key Own, Func
 /// and leaves to the host: what they do isn't practice mode's to know (the owner, 3 December 2026: "just showing buttons that
 /// delegate options that the exercise delegates to"). So whatever practice mode has, a host's screen has too, now and later.
 /// A host can give: the music (written from its own choices, given again as they change), the words over the title, its own in
-/// the foot and in the player settings, a key of its own on the bar in full screen, More's Key, About's words, a line over the stand,
+/// the foot and in the practice settings, a key of its own on the bar in full screen, the settings' Key, About's words, a line over the stand,
 /// how its runs are kept (a routine keeps its own), and what a run is asked to be (a routine's mode, hands and tempo). Unset, the
 /// piece is the Library's, as it always was.
 /// </summary>
@@ -151,8 +151,25 @@ public partial class Piece
     /// <summary>The host's own on the bar while full screen takes the foot away: an exercise's key.</summary>
     [Parameter] public RenderFragment? BarKeys { get; set; }
 
-    /// <summary>Exercise-specific choices alongside the key and repeat controls in the player settings.</summary>
+    /// <summary>Exercise-specific choices alongside the key and repeat controls, in the practice settings' first section.</summary>
     [Parameter] public RenderFragment? ExerciseOptions { get; set; }
+
+    /// <summary>What that section is called in the settings' list, in a word: "Exercise", "Sight-reading", "Drill".</summary>
+    [Parameter] public string OptionsName { get; set; } = "Exercise";
+
+    /// <summary>How the host's own choices are set, in a few words, for that section's line in the list: "Legato · Long–short".</summary>
+    [Parameter] public string? OptionsNow { get; set; }
+
+    // That section's line: the key, the host's own choices, the repeat.
+    private string OwnNow() => string.Join(" · ", new[]
+    {
+        HostKey is { } keys ? keys.Name(keys.Now) : null,
+        OptionsNow,
+        RepeatSession is null ? null : Repeats?.Rule is not { } rule ? "Repeat off" : rule.Goal == RepeatGoal.Continuous ? "Repeat forever" : $"Repeat ×{rule.Count}",
+    }.Where(word => !string.IsNullOrEmpty(word)));
+
+    // Feedback's line in the list: the preset the settings make up.
+    private string FeedbackNow => PrimaSettings.WayNames.FirstOrDefault(w => w.Way == Settings.Way).Name ?? "Custom";
 
     /// <summary>The host's own words in About: an exercise's how and what to notice.</summary>
     [Parameter] public RenderFragment? AboutHost { get; set; }
@@ -278,7 +295,7 @@ public partial class Piece
     /// <summary>Whether the music the host gave last is on the stand with a run ready to play from it: read, on the bar, and drawn.</summary>
     public bool Ready => !loading && HostMusic is not null && ReferenceEquals(mei, HostMusic) && play is not null && ReferenceEquals(play.Music, music) && Playable;
 
-    /// <summary>Whether something covers the music (the player settings, About, What's this, the pen): a host timing a look at it waits.</summary>
+    /// <summary>Whether something covers the music (the practice settings, About, What's this, the pen): a host timing a look at it waits.</summary>
     public bool Covered => settingsOpen || about || explain || penOn;
 
     /// <summary>

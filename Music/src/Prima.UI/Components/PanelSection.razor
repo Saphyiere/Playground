@@ -1,0 +1,58 @@
+@implements IDisposable
+
+@*
+    One section of the practice settings (ChangePanel): its name and a line saying how it's set now, for the panel's list, and its
+    rows. The sections are listed by their place, wherever they're written: the screen's own first, then what every screen has.
+    A section that isn't the one showing is still laid out, out of sight and out of reach, so the panel keeps its size. One alone
+    has no list to be named in, so it carries its name itself.
+*@
+<div class="panel-section @Class" role="@(Panel?.Listed == true ? "tabpanel" : "group")" id="@($"panel-{Id}")" aria-label="@Name" data-section="@Id" data-open="@(Showing ? "" : null)" inert="@(!Showing)">
+    @if (Panel is { Listed: false })
+    {
+        <h3 class="panel-head">@Name</h3>
+    }
+    @ChildContent
+</div>
+
+@code {
+    [CascadingParameter] public ChangePanel? Panel { get; set; }
+
+    /// <summary>What a test or a script finds it by: "metronome".</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>Its name in the list: a word or two.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    /// <summary>How it's set now, under its name: "Tablet · Wood · 80%".</summary>
+    [Parameter] public string? Now { get; set; }
+
+    /// <summary>Its place in the list, the least first.</summary>
+    [Parameter] public int Order { get; set; }
+
+    /// <summary>A class of its own: how its rows are laid out.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private (string Name, string? Now, int Order) told;
+
+    private bool Showing => Panel?.Shows(this) ?? true;
+
+    internal void Redraw() => StateHasChanged();
+
+    protected override void OnInitialized()
+    {
+        told = (Name, Now, Order);
+        Panel?.Add(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (told == (Name, Now, Order)) return;
+
+        told = (Name, Now, Order);
+        Panel?.Sorted();
+    }
+
+    public void Dispose() => Panel?.Remove(this);
+}

@@ -10,7 +10,9 @@ public class PieceTempoTests
 {
     // A piece opens at its own tempo, the one its score marks, until a tempo has been set for that piece; then at the one set,
     // with its own beside it to go back to. Only a score that marks none starts at 72. Opening it sets nothing: the tempo kept
-    // is still only what was chosen.
+    // is still only what was chosen. The key that goes back to its own is in the tempo's panel from the start, off while the
+    // tempo is its own: a key that arrived with the first change moved the others from under the finger (the owner,
+    // 31 December 2026: "you click up, and then if you tap in the same spot, it clicks original").
     [Theory]
     [InlineData(96.0, null, 96.0, false)]
     [InlineData(96.0, 60.0, 60.0, true)]
@@ -24,9 +26,11 @@ public class PieceTempoTests
         var view = host.Context.Render<Piece>(p => p.Add(c => c.Id, piece.Id));
 
         view.WaitForAssertion(() => Assert.Equal(opensAt, view.FindComponent<PlayAlong>().Instance.Tempo));
-        // The piece's own, among the tempo's − and + once another's been set for it.
+        // The piece's own, after the tempo's − and +: there whenever the score marks one, a key to tap once another's been set.
         await view.InvokeAsync(() => view.Find(".play-tempo-figure").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
-        Assert.Equal(offersItsOwn ? ["Original 96"] : [], view.FindAll(".tempo-pop .play-tempo-original").Select(v => v.TextContent.Trim()));
+        var own = view.FindAll(".tempo-pop .play-tempo-original");
+        Assert.Equal(marked is null ? [] : ["Original 96"], own.Select(v => v.TextContent.Trim()));
+        Assert.Equal(marked is null ? [] : [!offersItsOwn], own.Select(v => v.HasAttribute("disabled")));
         Assert.Equal(set, (await host.Store.GetPieceAsync(piece.Id))!.Tempo);
     }
 

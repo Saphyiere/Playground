@@ -18,7 +18,7 @@
         ? @<li>@(landed ? "Your first landing was clean." : "Your first landing took another try.")</li> : null;
     <div class="exercise exercise-played">
         <Piece @key="(id, ExecutionId)" @ref="practice" Id="@id" GeneratedTitle="@RoutineWords.American(custom.Title)" HostMusic="@mei" HostKicker="@ActivityLabel"
-               RepeatSession="@(rhythm ? null : session)"
+               RepeatSession="@(rhythm ? null : session)" OptionsName="Activity"
                OpensInPractice="true" Sessions="false" InRoutine="session.IsRoutine" SaveGenerated="SaveRun" OnRunStarting="PracticeStarting"
                Ask="@(custom.Mode == "time" ? PlayMode.InTime : PlayMode.WaitForMe)" RhythmOnly="rhythm" Again="session.IsRoutine"
                OnRun="how => firstLanding = how.FirstLanding(custom.TargetId, practice!.MusicNow!.Notes)" Supplement="landing"

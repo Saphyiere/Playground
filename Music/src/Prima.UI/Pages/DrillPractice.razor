@@ -115,7 +115,7 @@
         <Piece @ref="practice" Id="@($"drill-{Drill.Key}")" GeneratedTitle="@ExerciseCatalogue.Name(PassageOption)" HostMusic="@mei" HostKicker="@Target"
                RepeatSession="Session" RepeatId="@Drill.Key" HostKeyChanged="ChooseKey"
                OpensInPractice="true" Sessions="false" InRoutine="Session.IsRoutine" SaveGenerated="SaveRun"
-               ExerciseOptions="choices" Note="cue" FootWhat="card" FootOn="way" AboutHost="help"
+               ExerciseOptions="choices" OptionsName="Drill" OptionsNow="@Target" Note="cue" FootWhat="card" FootOn="way" AboutHost="help"
                BackName="@BackTo.Name" BackRoute="@BackTo.Route"
                HostKey="@(new HostKeys(Technique.Order, Signature, new Key(0), k => k.Name))"
                AskHands="options.Hands" HandsChanged="ChooseHands" AskTempo="tempo" TempoSet="SetTempo"

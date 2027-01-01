@@ -13,8 +13,8 @@
 @*
     The play bar, the same on every screen that plays music, so they all work and feel alike: the one engine they all use, under
     the music, near the hands, with the screen's foot under it. Its keys are in the same places on every screen: first the
-    screen's own (a piece's page turns), then More, which opens the rest (PlayMore: the click, the music's view and marks, the
-    screen's own), and full screen's key while the head is gone; then what every run needs: the hands (Left, Right or Both), the
+    screen's own (a piece's page turns), then the practice settings' key, which opens the rest (PlayMore: the screen's own section,
+    Mistakes, Play along, Metronome, Display and Feedback), and full screen's key while the head is gone; then what every run needs: the hands (Left, Right or Both), the
     mode, the tempo, Loop, Listen and Play. A screen says which it has; it doesn't draw them. In time: a count-in, the click that
     never waits, the cursor moving with the beat, each note marked as it's played, and the timing summed up after. Wait for me:
     no click; the cursor waits at each note or chord until its keys are played, a chord's together (played a key at a time, it's
@@ -49,7 +49,7 @@
     }
     @* The screen's own keys, More, and full screen's key while the head is gone: every bar's start, PlayTools. *@
     <PlayTools Extra="Tools" ShowMore="ShowMore" Running="@(Running || KeyRun)" Metronome="HasMetronome" Ticking="@(ticking is not null)" OnClickAlone="ToggleMetronome" OnClickChanged="ClickChanged"
-               Marks="@(ShowMarks && !Bare)" Music="MoreMusic" ShowFullScreen="ShowFullScreen" OnFullScreen="OnFullScreen" HeadKeys="HeadKeys">@More</PlayTools>
+               Marks="@(ShowMarks && !Bare)" Music="MoreMusic" MusicNow="@MoreMusicNow" ShowFullScreen="ShowFullScreen" OnFullScreen="OnFullScreen" HeadKeys="HeadKeys">@More</PlayTools>
     <span class="play-bar-gap" aria-hidden="true"></span>
     @if (ShowRun)
     {
@@ -107,22 +107,24 @@
     }
     else
     {
-        @* The tempo as its figure; tapped, its − and +, a field to type it, and the music's own tempo once it's been changed, to
-           go back to. With a metronome it's shown whatever the mode, since the metronome goes at it. *@
+        @* The tempo as its figure; tapped, − and + either side of a field to type it in, the music's own tempo to go back to,
+           and Done. Each is always in its place, the music's own tempo too (off while the tempo is it): nothing moves as the tempo
+           changes, so a second tap lands on the key the first did (the owner, 31 December 2026: "you open it, you click up, and
+           then if you tap in the same spot, it clicks original"). With a metronome it's shown whatever the mode, since the
+           metronome goes at it. *@
         RenderFragment tempoPick = @<div class="play-tempo-pick">
             <button type="button" class="mu-readout play-tempo-figure" data-piano="off" data-explain="tempo" aria-expanded="@On(tempoOpen)" aria-label="@($"Tempo {Tempo:0}: change it")" @onclick="() => tempoOpen = !tempoOpen">
                 <span class="mu-readout-label">Tempo</span><span class="mu-readout-value">@Tempo.ToString("0", CultureInfo.InvariantCulture)</span>
             </button>
             @if (tempoOpen)
             {
-                <div class="tempo-pop" role="dialog" aria-label="Tempo">
-                    <input class="text-field tempo-entry" type="number" min="20" max="240" step="1" inputmode="numeric" aria-label="Tempo, to type" value="@Tempo.ToString("0", CultureInfo.InvariantCulture)" @onchange="TypedTempo" />
-                    <TempoControl Value="Tempo" ValueChanged="TempoChanged" Figure="false" />
-                    @if (OriginalTempo is { } original && Math.Round(original) != Math.Round(Tempo))
+                <div class="tempo-pop tempo-set" role="dialog" aria-label="Tempo">
+                    <TempoControl Value="Tempo" ValueChanged="TempoChanged" />
+                    @if (OriginalTempo is { } original)
                     {
-                        <button type="button" class="mu-btn play-tempo-original" data-piano="off" aria-label="@($"Back to the music's own tempo, {original:0}")" @onclick="() => TempoChanged.InvokeAsync(Math.Round(original))">Original @original.ToString("0", CultureInfo.InvariantCulture)</button>
+                        <button type="button" class="mu-btn play-tempo-original" data-piano="off" disabled="@(Math.Round(original) == Math.Round(Tempo))" aria-label="@($"Back to the music's own tempo, {original:0}")" @onclick="() => TempoChanged.InvokeAsync(Math.Round(original))">Original @original.ToString("0", CultureInfo.InvariantCulture)</button>
                     }
-                    <button type="button" class="mu-btn" @onclick="() => tempoOpen = false">Done</button>
+                    <button type="button" class="mu-btn tempo-done" data-piano="off" @onclick="() => tempoOpen = false">Done</button>
                 </div>
             }
         </div>;
@@ -375,10 +377,13 @@
     /// <summary>The cursor and the marks in More, on a bar whose runs are followed on the music (not a PDF's print).</summary>
     [Parameter] public bool ShowMarks { get; set; } = true;
 
-    /// <summary>The screen's own rows in More's group for the music: a piece's view and lyrics.</summary>
+    /// <summary>The screen's own rows in the settings' Display: a piece's view and lyrics.</summary>
     [Parameter] public RenderFragment? MoreMusic { get; set; }
 
-    /// <summary>The screen's own groups in More, after the click's and the music's: a piece's feedback and its play along.</summary>
+    /// <summary>How those rows are set, for Display's line in the settings' list: "Pages".</summary>
+    [Parameter] public string? MoreMusicNow { get; set; }
+
+    /// <summary>The screen's own sections in the settings, a <see cref="PanelSection"/> each: what a mistake does, play along, feedback.</summary>
     [Parameter] public RenderFragment? More { get; set; }
 
     /// <summary>A screen's own keys, before More (a piece's page turns).</summary>
@@ -502,11 +507,6 @@
     private string? listenNeeds;
     // What a run needs, said under the bar when one is asked for with no piano plugged in.
     private string? startNeeds;
-
-    private async Task TypedTempo(ChangeEventArgs e)
-    {
-        if (double.TryParse(e.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var bpm)) await TempoChanged.InvokeAsync(Math.Clamp(Math.Round(bpm), 20, 240));
-    }
 
     private static string On(bool on) => on ? "true" : "false";
 

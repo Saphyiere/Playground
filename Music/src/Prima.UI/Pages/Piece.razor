@@ -81,7 +81,7 @@ else
         }
 
         @{
-            // The piece's own key in More's group for its music: its print, for a PDF whose notes are read.
+            // The piece's own row in the settings' Display: its print, for a PDF whose notes are read.
             RenderFragment printKey = @<text>
                 @if (piece.IsPdf && mei is not null)
                 {
@@ -459,7 +459,8 @@ else
                bars a line and beats a bar; hearing it on the piano), then the tempo, which the scroll goes at. Nothing it plays is
                followed, so it has no hands, mode or Play: its own keys end the bar where Play would be, Scroll and Convert to
                notation, the one to press orange. *@
-            <PlayAlong Name="library-pdf" Beats="pdfLayout.BeatsPerBar" Tempo="tempo" TempoChanged="SetTempo" ShowMode="false" ShowStart="false" ShowMarks="false" OnFullScreen="ToggleFullScreen">
+            <PlayAlong Name="library-pdf" Beats="pdfLayout.BeatsPerBar" Tempo="tempo" TempoChanged="SetTempo" ShowMode="false" ShowStart="false" ShowMarks="false" OnFullScreen="ToggleFullScreen"
+                       MoreMusicNow="@(view == View.Scroll ? "Scroll" : halfTurns ? "Pages · half-page turns" : "Pages")">
                 <Tools>
                     @pageTurns
                 </Tools>
@@ -503,22 +504,22 @@ else
                     @* A print alone has no notes to move: its key comes once it's notation. *@
                     @if (mei is null)
                     {
-                        <div class="more-group more-key" role="group" aria-label="Key">
-                            <h3 class="more-head">Key</h3>
-                            <div class="control-row change-key-row">
-                                <KeyPiano Keys="[]" Value="new Key(0)" Disabled="true" />
+                        <PanelSection Id="key" Name="Key" Now="Needs notation" Order="45" Class="panel-own">
+                            <div class="more-group more-key" role="group" aria-label="Key">
+                                <div class="control-row change-key-row">
+                                    <KeyPiano Keys="[]" Value="new Key(0)" Disabled="true" />
+                                </div>
+                                <p class="section-note">Convert to notation first, and it can be played in any key.</p>
                             </div>
-                            <p class="section-note">Convert to notation first, and it can be played in any key.</p>
-                        </div>
+                        </PanelSection>
                     }
                     @if (midi is not null && Keyboard.CanSend && Settings.SendToPiano)
                     {
-                        <div class="more-group" role="group" aria-label="Hear it">
-                            <h3 class="more-head">Hear it</h3>
+                        <PanelSection Id="listen" Name="Listen" Now="@(hearing ? "Playing" : null)" Order="60">
                             <div class="control-row">
                                 <button type="button" class="mu-btn" data-piano="off" @onclick="ToggleHear">@(hearing ? "Stop" : "Hear it on the piano")</button>
                             </div>
-                        </div>
+                        </PanelSection>
                     }
                 </More>
                 <RunKeys>
@@ -562,29 +563,35 @@ else
         else if (stage == Stage.Practice)
         {
             @* Practice: the bar every screen with music has, the hands and Loop on it like an exercise's (Loop goes round the bars
-               chosen on the music or the strip), More for the rest (the click; the view and lyrics; What's this, the cursor and the
-               marks; how a run is summed up and play along). Its foot: the strip of bars, and the session's clocks with Finish
-               practice. *@
+               chosen on the music or the strip), and the practice settings for the rest, a section each: the host's own (an
+               exercise's repeat, key and variations) or the piece's key, what a mistake does, play along, the metronome, the
+               display (the view and lyrics, the cursor and the marks) and feedback. Its foot: the strip of bars, and the
+               session's clocks with Finish practice. *@
             RenderFragment choices = @<text>
-                @if (RepeatSession is not null)
+                @if (RepeatSession is not null || HostKey is not null || ExerciseOptions is not null)
                 {
-                    <div class="more-group repeat-options">
-                        @RepeatChoices
-                    </div>
+                    <PanelSection Id="own" Name="@OptionsName" Now="@OwnNow()" Order="0" Class="panel-own">
+                        @if (RepeatSession is not null)
+                        {
+                            <div class="more-group repeat-options">
+                                @RepeatChoices
+                            </div>
+                        }
+                        @if (HostKey is { } host)
+                        {
+                            <div class="more-group more-key" role="group" aria-label="Key">
+                                <h3 class="more-head">Key</h3>
+                                <div class="control-row change-key-row">
+                                    <KeyPiano Keys="host.Offered" Value="host.Now" ValueChanged="HostKeyChanged" Disabled="playing" />
+                                    <span class="key-piano-name">@host.Name(host.Now)</span>
+                                    <button type="button" class="mu-toggle" data-action="as-written" data-piano="off" aria-pressed="@On(host.Now == host.Own)" disabled="@playing" @onclick="() => HostKeyChanged.InvokeAsync(host.Own)"><span class="mu-led"></span>As written</button>
+                                </div>
+                                <p class="section-note">Tap a key to change the music to it.</p>
+                            </div>
+                        }
+                        @ExerciseOptions
+                    </PanelSection>
                 }
-                @if (HostKey is { } host)
-                {
-                    <div class="more-group more-key" role="group" aria-label="Key">
-                        <h3 class="more-head">Key</h3>
-                        <div class="control-row change-key-row">
-                            <KeyPiano Keys="host.Offered" Value="host.Now" ValueChanged="HostKeyChanged" Disabled="playing" />
-                            <span class="key-piano-name">@host.Name(host.Now)</span>
-                            <button type="button" class="mu-toggle" data-action="as-written" data-piano="off" aria-pressed="@On(host.Now == host.Own)" disabled="@playing" @onclick="() => HostKeyChanged.InvokeAsync(host.Own)"><span class="mu-led"></span>As written</button>
-                        </div>
-                        <p class="section-note">Tap a key to have it written there, fingering and all: the music, Listen and the marks follow.</p>
-                    </div>
-                }
-                @ExerciseOptions
             </text>;
             var panel = new PlayMore.Controls(settingsOpen, EventCallback.Factory.Create(this, () => { about = false; settingsOpen = !settingsOpen; }), choices);
             <CascadingValue Value="panel">
@@ -601,7 +608,7 @@ else
                        OnRepeat="@(RepeatSession is null ? default : EventCallback.Factory.Create<bool>(this, ToggleRepeat))"
                        KeyRun="ShowKeyProgress" OnKeyProgress="() => completedKey = null" OnKeyCancel="CancelKeyChange"
                        HeadKeys="@(CanPen || penOn || BarKeys is not null ? headKeys : null)" Instead="@(penOn ? penBar : null)"
-                       StartsIn="PlayIn" StartsInShare="PlayInShare">
+                       StartsIn="PlayIn" StartsInShare="PlayInShare" MoreMusicNow="@(view == View.Pages ? "Pages" : "Scroll")">
                 <Tools>
                     @if (view == View.Pages && !playing)
                     {
@@ -635,43 +642,38 @@ else
                 <More>
                     @if (HostKey is null && keysOffered.Count > 0)
                     {
-                        <div class="more-group more-key" role="group" aria-label="Key">
-                            <h3 class="more-head">Key</h3>
-                            <div class="control-row change-key-row">
-                                <KeyPiano Keys="keysOffered" Value="KeyNow" ValueChanged="ChooseKey" Disabled="playing" />
-                                <span class="key-piano-name">@KeyNow.Name</span>
-                                <button type="button" class="mu-toggle" data-action="as-written" data-piano="off" aria-pressed="@On(!transposed.Moves)" disabled="@playing" @onclick="() => ChooseKey(OwnKey)"><span class="mu-led"></span>As written</button>
+                        <PanelSection Id="key" Name="Key" Now="@KeyNow.Name" Order="0" Class="panel-own">
+                            <div class="more-group more-key" role="group" aria-label="Key">
+                                <div class="control-row change-key-row">
+                                    <KeyPiano Keys="keysOffered" Value="KeyNow" ValueChanged="ChooseKey" Disabled="playing" />
+                                    <span class="key-piano-name">@KeyNow.Name</span>
+                                    <button type="button" class="mu-toggle" data-action="as-written" data-piano="off" aria-pressed="@On(!transposed.Moves)" disabled="@playing" @onclick="() => ChooseKey(OwnKey)"><span class="mu-led"></span>As written</button>
+                                </div>
+                                <p class="section-note">@KeyNote()</p>
                             </div>
-                            <p class="section-note">@KeyNote()</p>
-                        </div>
+                        </PanelSection>
                     }
-                    @* When I slip: what a wrong or missed note does to a run, kept for the piece (Piece.Slips.cs). *@
-                    @if (!RhythmOnly) { <SlipChoice Way="slipWay" WayChanged="SetSlipWay" /> }
-                    <div class="more-group" role="group" aria-label="After a run">
-                        <h3 class="more-head">After a run</h3>
+                    @* What a mistake does to a run, kept for the piece (Piece.Slips.cs). *@
+                    @if (!RhythmOnly)
+                    {
+                        <PanelSection Id="mistakes" Name="Mistakes" Now="@SlipChoice.Now(slipWay, Settings)" Order="10">
+                            <SlipChoice Way="slipWay" WayChanged="SetSlipWay" Kept="StateHasChanged" />
+                        </PanelSection>
+                    }
+                    @if (twoHands)
+                    {
+                        var can = Keyboard.CanSend && Settings.SendToPiano;
+                        <PanelSection Id="play-along" Name="Play along" Now="@(playAlong ? "On" : "Off")" Order="20">
+                            <SettingSwitch Label="Piano plays the other hand" Value="playAlong" Changed="SetPlayAlong" Action="play-along-other" Disabled="@(!playAlong && (handStaff is null || !can))" />
+                            <p class="section-note">@(!can ? "Needs the piano to play notes from the tablet (Settings)." : handStaff is null ? "Choose Left or Right on the bar first." : "In Timed mode, the piano plays the hand you aren't playing.")</p>
+                        </PanelSection>
+                    }
+                    <PanelSection Id="feedback" Name="Feedback" Now="@FeedbackNow" Order="50">
                         <FeedbackPreset Way="@Settings.Way" Chosen="UseWay" Together="true" />
                         <p class="section-note">@Settings.FeedbackDescription</p>
                         <SettingSwitch Label="Pause after each loop" Value="Settings.PassWaits" Changed="SetPassWaits" />
                         <p class="section-note">These apply everywhere you practice.</p>
-                    </div>
-                    @if (twoHands)
-                    {
-                        <div class="more-group" role="group" aria-label="The other hand">
-                            <h3 class="more-head">The other hand</h3>
-                            <div class="control-row">
-                                <span class="control-label">Play along</span>
-                                <div class="choice-set">
-                                    <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(!playAlong)" @onclick="() => SetPlayAlong(false)"><span class="mu-led"></span>Off</button>
-                                    <button type="button" class="mu-toggle" data-action="play-along-other" data-piano="off" aria-pressed="@On(playAlong)" disabled="@(handStaff is null || !Keyboard.CanSend || !Settings.SendToPiano)" @onclick="() => SetPlayAlong(true)"><span class="mu-led"></span>The other hand</button>
-                                </div>
-                            </div>
-                            <p class="section-note">@(!Keyboard.CanSend || !Settings.SendToPiano ? "Needs the piano to play notes from the tablet (Settings)." : handStaff is null ? "Choose one hand to hear the other part during timed practice." : "The piano plays the other part during timed practice.")</p>
-                        </div>
-                    }
-                    @if (!RhythmOnly)
-                    {
-                        <details class="routine-history more-help"><summary>Playing and looping</summary><p class="section-note">Tap a bar to start there, and Loop to go round it. Tap another bar or drag a handle to loop more of them. Timed follows the set tempo. Wait for notes pauses until you play the correct notes or chord.</p></details>
-                    }
+                    </PanelSection>
                 </More>
             </PlayAlong>
             <PlayFoot>

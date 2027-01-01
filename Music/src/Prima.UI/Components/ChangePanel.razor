@@ -1,22 +1,153 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
 @*
-    The player settings panel opens over the music. Done closes it, and so does starting a run.
+    The practice settings, opened over the music from the play bar: its sections in a list down the left, each with a line saying
+    how it's set now, and the one chosen open on the right (the owner's pick of three ways drawn on the real screen, 31 December
+    2026). The list and Done never move: only the right side changes, and it scrolls by itself where a section is longer than the
+    room. Every section is laid out whether it shows or not, so the panel is as tall as its longest and keeps its size from one to
+    the next; it's never taller than the music, and within a sliver of the music's height it takes all of it
+    (ChangePanel.razor.js). With one section there's no list, and the section carries its name. It opens on the first, the
+    screen's own. Done closes it, and so does starting a run.
 *@
-<section class="change-panel @Class" aria-label="@Label">
-    @ChildContent
-    <div class="change-panel-end">
-        <button type="button" class="mu-btn mu-primary change-done" @onclick="() => OnDone.InvokeAsync()">Done</button>
-    </div>
-</section>
+<CascadingValue Value="this" IsFixed="true">
+    <section @ref="panel" class="change-panel @Class @(Listed ? "panel-listed" : null)" aria-label="@Label">
+        @if (Listed)
+        {
+            <nav class="panel-list" role="tablist" aria-label="Sections" aria-orientation="vertical">
+                @foreach (var section in sections)
+                {
+                    var tab = section;
+                    <button type="button" role="tab" class="panel-tab" id="@($"panel-tab-{tab.Id}")" data-section="@tab.Id" aria-selected="@(tab == Chosen ? "true" : "false")" aria-controls="@($"panel-{tab.Id}")" @onclick="() => Choose(tab)">
+                        <b>@tab.Name</b>
+                        @if (tab.Now is { Length: > 0 } now)
+                        {
+                            <span>@now</span>
+                        }
+                    </button>
+                }
+            </nav>
+        }
+        <div class="panel-pane">
+            <div class="panel-stack">
+                @ChildContent
+            </div>
+            <div class="change-panel-end">
+                <button type="button" class="mu-btn mu-primary change-done" @onclick="() => OnDone.InvokeAsync()">Done</button>
+            </div>
+        </div>
+    </section>
+</CascadingValue>
 
 @code {
-    /// <summary>Its rows: a <c>control-row</c> each, a <c>control-label</c> first.</summary>
+    /// <summary>Its sections: a <see cref="PanelSection"/> each.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter] public EventCallback OnDone { get; set; }
 
-    /// <summary>What it's called to a screen reader: what to play, or More.</summary>
-    [Parameter] public string Label { get; set; } = "What to play";
+    /// <summary>What it's called to a screen reader.</summary>
+    [Parameter] public string Label { get; set; } = "Practice settings";
 
     /// <summary>A class of its own: play-more, for the bar's.</summary>
     [Parameter] public string? Class { get; set; }
+
+    private readonly List<PanelSection> sections = [];
+    private ElementReference panel;
+    private IJSObjectReference? module;
+    private string? chosen;
+    private PanelSection? showing;
+    private bool listed;
+    private bool gone;
+
+    /// <summary>More than one section: they're listed, and each is a tab's panel.</summary>
+    internal bool Listed => sections.Count > 1;
+
+    // The section showing: the one tapped while it's still here, else the first.
+    private PanelSection? Chosen => sections.FirstOrDefault(s => s.Id == chosen) ?? sections.FirstOrDefault();
+
+    internal bool Shows(PanelSection section) => ReferenceEquals(Chosen, section);
+
+    // A section arrives as it's first drawn, wherever it's written: the list is in the sections' own order.
+    internal void Add(PanelSection section)
+    {
+        sections.Add(section);
+        Sorted();
+    }
+
+    internal void Remove(PanelSection section)
+    {
+        if (!sections.Remove(section) || gone) return;
+
+        if (ReferenceEquals(showing, section)) showing = null;
+        Settle();
+        StateHasChanged();
+    }
+
+    /// <summary>A section's name, line or place changed: the list is drawn again.</summary>
+    internal void Sorted()
+    {
+        var ordered = sections.OrderBy(s => s.Order).ToList();
+        sections.Clear();
+        sections.AddRange(ordered);
+        if (gone) return;
+
+        Settle();
+        StateHasChanged();
+    }
+
+    private void Choose(PanelSection section)
+    {
+        chosen = section.Id;
+        Settle();
+    }
+
+    // The section showing is another: it and the one that was are drawn again. Drawing the panel doesn't do it, since a section
+    // is only drawn again with the panel when what it's given has changed. Listed or not is every section's to show (one alone
+    // carries its name, one of several is a tab's panel): when that changes, they're all drawn again.
+    private void Settle()
+    {
+        var now = Chosen;
+        if (listed != Listed)
+        {
+            (listed, showing) = (Listed, now);
+            foreach (var section in sections) section.Redraw();
+            return;
+        }
+        if (ReferenceEquals(now, showing)) return;
+
+        var was = showing;
+        showing = now;
+        was?.Redraw();
+        now?.Redraw();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/ChangePanel.razor.js");
+            if (!gone) await module.InvokeVoidAsync("fit", panel);
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        gone = true;
+        try
+        {
+            if (module is not null)
+            {
+                await module.InvokeVoidAsync("stop", panel);
+                await module.DisposeAsync();
+            }
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+        }
+    }
 }

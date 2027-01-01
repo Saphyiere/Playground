@@ -207,7 +207,7 @@ public class SlipTests
         await using var host = new ComponentHost(keyboard: piano, clock: clock);
         var (view, bar, piece) = await Practicing(host);
         var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
-        // Lock in, three clean in a row: kept for every piece.
+        // Fix the bar (SlipWay.LockIn), three clean in a row: kept for every piece.
         await view.InvokeAsync(() => view.Find("[data-slip=lock]").ClickAsync(new MouseEventArgs()));
         await view.InvokeAsync(() => view.Find("[data-clean='3']").ClickAsync(new MouseEventArgs()));
         view.WaitForAssertion(() => Assert.Equal("true", view.Find("[data-clean='3']").GetAttribute("aria-pressed")));
@@ -265,7 +265,7 @@ public class SlipTests
         var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
         await view.InvokeAsync(() => view.Find("[data-slip=start]").ClickAsync(new MouseEventArgs()));
         view.WaitForAssertion(() => Assert.Equal("true", view.Find("[data-slip=start]").GetAttribute("aria-pressed")));
-        // Timing too is its to choose, as Lock in's is.
+        // Count timing mistakes is its to choose, as Fix the bar's is.
         Assert.NotNull(view.Find(".slip-choice [role=switch]"));
         Assert.Equal("start", (await host.Store.GetSettingsAsync())["Library.Slip.test"]);
 
@@ -287,7 +287,7 @@ public class SlipTests
         view.WaitForAssertion(() => Assert.Contains("1 restart", view.Find(".summary").TextContent));
     }
 
-    // Start over's Timing too: a right key more than a tenth of a beat off the click is a slip, and stops the run; without it the
+    // Start over's Count timing mistakes: a right key more than a tenth of a beat off the click is a slip, and stops the run; without it the
     // same key is played through, as a run always was.
     [Theory]
     [InlineData(true)]
@@ -426,7 +426,7 @@ public class SlipTests
         var (view, bar, piece) = await Practicing(host);
         var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
 
-        // A run through, bar 3's first note wrong, played on through it (Keep going).
+        // A run through, bar 3's first note wrong, played on through it (Mistakes: Off).
         await view.InvokeAsync(() => bar.Instance.Start());
         var run = registry.Current!;
         await Play(bar, piano, clock, run, 16, wrong: 8);

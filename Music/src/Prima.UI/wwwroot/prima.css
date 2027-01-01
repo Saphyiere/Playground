@@ -4102,22 +4102,17 @@ html[data-full] .bar-strip {
     cursor: default;
 }
 
-/* The piece's own tempo beside the one set, once that's been changed: a quieter figure, a tap going back to it. */
-.play-tempo-original {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    height: 44px;
-    box-sizing: border-box;
-    padding: 4px 10px;
-    border: 0;
-    border-radius: var(--mu-r-control);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    opacity: 0.7;
+/* The tempo's panel: − and + either side of its field, then the music's own tempo, a key that goes back to it, and Done. All
+   are there from the start, the music's own tempo off while the tempo is it, so nothing moves as the tempo changes; a wider gap
+   after + keeps a finger stepping the tempo clear of the next key. */
+.tempo-pop.tempo-set > .step-field {
+    margin-right: 10px;
+}
+
+.tempo-pop.tempo-set > .mu-btn {
+    flex: none;
+    min-height: 48px;
+    font-variant-numeric: tabular-nums;
 }
 
 /* The metronome's settings under its key, from the key's left edge: each choice a row, its name, its keys, the two as wide. */
@@ -8134,18 +8129,20 @@ button.up-artist {
     white-space: nowrap;
 }
 
-/* The player settings open above the play bar. */
+/* The practice settings open above the play bar, over the music: its sections in a list down the left, the one chosen beside
+   it. The panel is as tall as its longest section (they're all laid out, one over another, the rest out of sight), so it keeps
+   its size from one to the next; each side scrolls by itself where it must, so the list and Done stay put. With one section
+   there's no list. */
 .change-panel {
     position: absolute;
-    inset: 0;
+    inset: auto 0 calc(100% + 10px) 0;
     z-index: 4;
-    overflow-y: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    align-items: center;
-    gap: 16px 40px;
-    padding: 20px 24px;
+    max-height: min(68vh, 620px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    padding: 20px 24px 0;
     box-sizing: border-box;
     border-radius: var(--mu-r-panel);
     background: var(--surface);
@@ -8153,7 +8150,156 @@ button.up-artist {
     box-shadow: 0 0 0 1px var(--seam), 0 18px 40px rgba(0, 0, 0, 0.18);
 }
 
-/* Its rows share a line where they fit, the key's alone on its own; Done at the end of the last. */
+.change-panel.panel-listed {
+    grid-template-columns: 276px minmax(0, 1fr);
+    column-gap: 28px;
+}
+
+/* The list: a section a row, its name over a line saying how it's set, the one open marked. */
+.panel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-self: start;
+    max-height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 20px;
+    box-sizing: border-box;
+}
+
+.panel-tab {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 10px 16px 11px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.panel-tab > b {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+}
+
+.panel-tab > span {
+    overflow: hidden;
+    font-size: 13.5px;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--ink-muted);
+}
+
+.panel-tab[aria-selected="true"] {
+    background: var(--on-surface);
+    color: var(--surface);
+}
+
+.panel-tab[aria-selected="true"] > span {
+    color: inherit;
+    opacity: 0.72;
+}
+
+/* The side that changes: the sections one over another in a stack as tall as the longest, Done under them. It reaches a
+   little into the panel's edge room, so a key at the end of a full row keeps its edge and shadow (what scrolls is cut at
+   its box). */
+.panel-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    margin-inline: -8px;
+    padding: 2px 8px 0;
+    background: inherit;
+}
+
+.panel-listed > .panel-pane {
+    margin-left: 0;
+    padding-left: 32px;
+    border-left: 1px solid var(--seam);
+}
+
+.panel-stack {
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+/* A section: its rows one under another, no wider than a line of words reads well. The screen's own (an exercise's repeat, key
+   and variations) is groups side by side where they fit: the repeat across the top, the key beside the variations. */
+.panel-section {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    max-width: 520px;
+}
+
+.panel-section:not([data-open]) {
+    visibility: hidden;
+}
+
+.panel-section.panel-own {
+    max-width: none;
+    flex-flow: row wrap;
+    align-items: flex-start;
+    gap: 18px 36px;
+}
+
+/* One section alone has no list to be named in: its name heads it. */
+.panel-head {
+    flex: 1 0 100%;
+    margin: 0 0 4px;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+}
+
+.panel-section .more-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.panel-section .more-head {
+    margin: 0;
+}
+
+.panel-own > .more-key {
+    flex: 0 1 390px;
+}
+
+/* Keep a goal together, and give an exercise's choices the room beside the key, or the full row where there's none. */
+.panel-own > .repeat-options,
+.panel-own > .exercise-options {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 10px 22px;
+}
+
+.panel-own > .repeat-options {
+    flex: 1 0 100%;
+}
+
+.panel-own > .exercise-options {
+    flex: 1 1 300px;
+}
+
+/* Its rows share a line where they fit, the key's alone on its own. */
 .change-panel .control-row {
     flex: none;
     max-width: 100%;
@@ -8172,12 +8318,60 @@ button.up-artist {
     min-width: 0;
 }
 
+/* Done stays in sight at the foot of the side that scrolls: on a strip of the panel's own ground, down to its edge (the
+   panel's foot room is the strip's). What scrolls under the strip fades out above it while there's more below (data-more,
+   ChangePanel.razor.js): a row cut there reads as more below, not as a broken one. */
 .change-panel-end {
-    margin-left: auto;
-    align-self: flex-end;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
     justify-content: flex-end;
     gap: 12px;
+    margin-top: auto;
+    padding: 10px 0 20px;
+    background: inherit;
+}
+
+.change-panel-end::before {
+    content: "";
+    position: absolute;
+    inset: -28px 0 100% 0;
+    background: inherit;
+    -webkit-mask-image: linear-gradient(to top, #000, transparent);
+    mask-image: linear-gradient(to top, #000, transparent);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.panel-pane[data-more] > .change-panel-end::before {
+    opacity: 1;
+}
+
+/* A short screen: the list's rows closer. A narrow one: the list narrower. */
+@media (max-height: 850px) {
+    .panel-list {
+        gap: 2px;
+    }
+
+    .panel-tab {
+        padding-block: 6px 7px;
+    }
+}
+
+@media (max-width: 900px) {
+    .change-panel.panel-listed {
+        grid-template-columns: 206px minmax(0, 1fr);
+        column-gap: 16px;
+    }
+
+    .panel-listed > .panel-pane {
+        padding-left: 20px;
+    }
+
+    .panel-tab {
+        padding-inline: 12px;
+    }
 }
 
 .choice-set {
@@ -8199,14 +8393,15 @@ button.up-artist {
     max-width: 192px;
 }
 
-/* Eight distances share a row in portrait, with the same keys as other exercise families. */
+/* Eight distances are two rows of four in portrait, alike in width, as they are across a wider screen: beside the settings'
+   list there's no room for the eight in a row. */
 @media (max-width: 900px) {
     .play-more .drill-choices [data-variation="interval"] .choice-set {
         width: 100%;
     }
 
     .play-more .drill-choices [data-variation="interval"] .mu-toggle.choice-icon {
-        flex: 1 0 64px;
+        flex: 0 0 calc((100% - 36px) / 4);
         min-width: 0;
         padding-inline: 2px;
     }
@@ -8299,6 +8494,40 @@ button.up-artist {
 :is(.change-panel, .choice-panel, .piece-options) .mu-btn:not(.mu-primary) {
     min-height: 44px;
     padding: 0 14px;
+}
+
+/* A number set a step at a time or typed (the tempo, a goal's runs; StepField): − and + either side of its field, the three one
+   height and each its own width whatever the figure says, so a key is where it was after every tap. */
+.step-field {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+}
+
+.step-field .mu-btn.step-key {
+    flex: none;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    font-size: 26px;
+    line-height: 1;
+    font-weight: 500;
+}
+
+.step-field .text-field.step-entry {
+    flex: none;
+    width: 76px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
 }
 
 /* A drill's music, which its Change covers. */
@@ -9796,16 +10025,58 @@ html[data-theme^="porcelain"] .opening-porcelain {
     }
 }
 
-/* The practice screen's own parts (one screen since 28 November 2026): More's groups headed as Settings' sections are, Loop a key
-   that stays on as the toggles are, the next one's two lines, the page turns, and what opens over the music on the look's lift. */
-html[data-theme^="porcelain"] .play-more .more-head {
+/* The practice screen's own parts (one screen since 28 November 2026): the practice settings' list, the section open marked as
+   what's chosen is (black; in Night, tinted in the accent) and the one small head inside a section (an exercise's Key) in the
+   look's italic; Loop a key that stays on as the toggles are, the next one's two lines, the page turns, and what opens over the
+   music on the look's lift. */
+html[data-theme^="porcelain"] .panel-tab {
+    font-family: var(--font-pc-sans);
+    color: var(--on-screen);
+}
+
+html[data-theme^="porcelain"] .panel-tab > span {
+    color: var(--on-screen-muted);
+}
+
+html[data-theme^="porcelain"] .panel-tab[aria-selected="true"] {
+    background: var(--pc-sel-bg);
+    box-shadow: inset 0 0 0 1px var(--pc-sel-edge);
+    color: var(--pc-sel-fg);
+}
+
+html[data-theme^="porcelain"] .panel-tab[aria-selected="true"] > span {
+    color: color-mix(in srgb, var(--pc-sel-fg) 72%, transparent);
+    opacity: 1;
+}
+
+html[data-theme^="porcelain"] .panel-listed > .panel-pane {
+    border-left-color: var(--pc-hair);
+}
+
+html[data-theme^="porcelain"] .panel-head {
     font-family: var(--font-pc-serif);
     font-size: 24px;
     line-height: 28px;
     font-weight: 400;
     letter-spacing: -0.005em;
-    text-transform: none;
     color: var(--on-screen);
+}
+
+html[data-theme^="porcelain"] .play-more .more-head {
+    font-family: var(--font-pc-serif);
+    font-size: 17px;
+    line-height: 22px;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--on-screen-muted);
+}
+
+html[data-theme^="porcelain"] .step-field .step-entry {
+    font-family: var(--font-pc-serif);
+    font-size: 26px;
+    font-weight: 400;
 }
 
 /* A bar's switch (Loop, the pen's Stylus): a white chip, black once it's on (in Night, tinted in the accent), as the toggles
@@ -10178,8 +10449,7 @@ html[data-theme^="porcelain"] .pause-title {
     }
 }
 
-/* More: the key, its lamp lit while the click goes by itself; its panel over the music, upward from the bar, its groups side by
-   side where they fit, Done under them. */
+/* The practice settings' key, its lamp lit while the metronome plays by itself. */
 .play-more-key {
     position: relative;
 }
@@ -10190,77 +10460,19 @@ html[data-theme^="porcelain"] .pause-title {
     right: 5px;
 }
 
-.change-panel.play-more {
-    inset: auto 0 calc(100% + 10px) 0;
-    max-height: min(68vh, 620px);
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    align-content: start;
-    align-items: start;
-    gap: 18px 36px;
-    padding-bottom: 0;
-}
-
-.play-more .more-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-}
-
-.play-more .more-head {
-    margin: 0;
-}
-
 /* Leave room for the exercise foot when its bar selector takes a second row. */
 .play-more:has(.exercise-options, .repeat-options) {
     max-height: min(62vh, 620px);
-}
-
-/* Keep a goal together. Give exercise choices the space beside the piano or the full row on a narrow screen. */
-.play-more .repeat-options,
-.play-more .exercise-options {
-    grid-column: 1 / -1;
-    flex-flow: row wrap;
-    align-items: center;
-    gap: 10px 22px;
-}
-
-@media (min-width: 1000px) {
-    .play-more .more-key + .exercise-options {
-        grid-column: 2 / -1;
-    }
 }
 
 .play-more .exercise-options .control-row .mu-toggle.choice-pad {
     min-width: 48px;
 }
 
-/* Done stays in sight at the panel's foot while its groups scroll above it: on a strip of the panel's own ground, across the
-   whole panel, its side room too, and down to its edge (the panel's foot room is the strip's), so nothing scrolls by beside
-   Done or under it. What scrolls under the strip fades out above it: a row cut there reads as more below, not as a broken
-   one. */
-.play-more .change-panel-end {
-    grid-column: 1 / -1;
-    position: sticky;
-    bottom: 0;
-    margin: 0 -24px;
-    padding: 10px 24px 20px;
-    background: inherit;
-}
-
-.play-more .change-panel-end::before {
-    content: "";
-    position: absolute;
-    inset: -28px 0 100% 0;
-    background: inherit;
-    -webkit-mask-image: linear-gradient(to top, #000, transparent);
-    mask-image: linear-gradient(to top, #000, transparent);
-    pointer-events: none;
-}
-
-/* The panel opens over the music and stops at the music's top: it never lies half across the page's head, the title's top
-   showing over its edge. Where the browser can't hold it to the stage (an older WebView), the height above stands. */
+/* The panel opens over the music from the music's foot, and is never taller than the music: it doesn't lie across the page's
+   head. Once it would come within a sliver of the music's height it takes all of it (data-fill, ChangePanel.razor.js), so no
+   strip of the page shows over its top. Where the browser can't hold it to the stage (an older WebView), the height above
+   stands. */
 @supports (top: anchor(--piece-stage top)) {
     .piece-fit .piece-stage {
         anchor-name: --piece-stage;
@@ -10268,8 +10480,12 @@ html[data-theme^="porcelain"] .pause-title {
 
     .piece-fit .change-panel.play-more {
         position: fixed;
-        inset: anchor(--piece-stage top) anchor(--piece-stage right) anchor(--piece-stage bottom) anchor(--piece-stage left);
-        max-height: none;
+        inset: auto anchor(--piece-stage right) anchor(--piece-stage bottom) anchor(--piece-stage left);
+        max-height: anchor-size(--piece-stage height);
+    }
+
+    .piece-fit .change-panel.play-more[data-fill] {
+        top: anchor(--piece-stage top);
     }
 }
 
@@ -10277,10 +10493,16 @@ html[data-theme^="porcelain"] .pause-title {
     flex-wrap: wrap;
 }
 
-/* When I slip's four ways: in one line where the group is wide enough for all four, else two and two, alike in width: never
-   three with the fourth alone under them. */
+/* What a mistake does: its four ways in one line where the section is wide enough for all four, else two and two, alike in
+   width: never three with the fourth alone under them. */
+.slip-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
 .play-more .slip-choice .slip-ways > .mu-toggle {
-    flex: 0 0 clamp((100% - 36px) / 4, (470px - 100%) * 999, (100% - 12px) / 2);
+    flex: 0 0 clamp((100% - 36px) / 4, (520px - 100%) * 999, (100% - 12px) / 2);
     justify-content: center;
 }
 

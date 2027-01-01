@@ -1,15 +1,16 @@
 @*
-    The feedback presets, a row: in Settings its keys share the row's width; in a piece's More they're kept together (Together),
-    moving under the label as one where More's column has no room for them beside it.
+    The feedback presets, a row: in Settings its keys share the row's width under their label; in the practice settings'
+    Feedback they're kept together (Together) with no label of their own, since the section's name says what they are (the
+    owner, 31 December 2026, of a name repeated under itself: "Why is it titled the other hand?").
 *@
 <div class="control-row" role="group" aria-label="Feedback preset">
-    <span class="control-label">Feedback preset</span>
     @if (Together)
     {
         <div class="choice-set">@Keys</div>
     }
     else
     {
+        <span class="control-label">Feedback preset</span>
         @Keys
     }
 </div>
@@ -18,7 +19,7 @@
     [Parameter] public string? Way { get; set; }
     [Parameter] public EventCallback<string> Chosen { get; set; }
 
-    /// <summary>Its keys kept together, under the label as one where they don't fit beside it (More's columns).</summary>
+    /// <summary>Its keys kept together with no label, in a section named for them (the practice settings' Feedback).</summary>
     [Parameter] public bool Together { get; set; }
 
     private RenderFragment Keys => @<text>

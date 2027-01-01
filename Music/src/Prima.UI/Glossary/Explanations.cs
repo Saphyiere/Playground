@@ -32,7 +32,7 @@ public static class Explanations
         ["pen-stylus"] = ("Stylus", ["On, only the stylus writes, and a finger scrolls the music. While the stylus is on the music or just over it, a touch there is your hand resting, and does nothing. It comes on by itself once Prima sees a stylus. Off, a finger writes too, and two fingers scroll."]),
 
         // The play bar.
-        ["more"] = ("More", ["The rest of what a run can do, opened over the music: the click, the music's view, and what to do after a run. Its lamp is lit while the click goes on its own."]),
+        ["more"] = ("Practice settings", ["What a run doesn't need every time, opened over the music: what a mistake does, play along, the metronome, the display and feedback.", "Its lamp is lit while the metronome plays by itself."]),
         ["pages"] = ("Pages", ["Turn the music's pages: these, a swipe, or the soft and middle pedals."]),
         ["hands"] = ("Hands", ["Which hand you play: the left, the right, or both. The other hand's notes aren't judged."]),
         ["mode"] = ("Timed or Wait for notes", ["Timed plays to the click and marks each note on time or not.", "Wait for notes has no click: the cursor waits at each note until you play it."]),

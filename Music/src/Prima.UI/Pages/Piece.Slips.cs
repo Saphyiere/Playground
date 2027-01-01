@@ -4,8 +4,12 @@ using Prima.UI.Storage;
 
 namespace Prima.UI.Pages;
 
-// When I slip, on a piece's Practice: the way a run takes a slip, chosen for the piece under its bar's More (Keep going, Back a
-// bar, Lock in, Start over), and what a slip does to a run then. A go is a run from Play to its end. A slip cuts it, and it counts
+// Mistakes, on a piece's Practice: the way a run takes a slip, chosen for the piece in its practice settings, and what a slip
+// does to a run then. The screen says Off, Back a bar, Fix the bar and Start over, with Times in a row and Count timing
+// mistakes (the owner's picks, 31 December 2026: "Lock in, no idea what that means"); the code and the comments here keep the
+// names they were built under: Keep going, Back a bar, Lock in and Start over, In a row and Timing too.
+//
+// A go is a run from Play to its end. A slip cuts it, and it counts
 // in again where the way says (the bar before; or with Start over where the run started, and then, with Timing too, a note off the
 // beat is a slip as well); what it played up to each slip is a part of the go, kept with its end as one run once the go is over.
 // Lock in's spots go round in between, each kept as a loop of its own. A loop of yours with Lock in, or the look back's Practice

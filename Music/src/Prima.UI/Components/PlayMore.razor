@@ -2,15 +2,16 @@
 @inject PrimaStore Store
 
 @*
-    More: the one key at the play bar's start for what a run doesn't need every time, the same on every bar that has it. It opens
-    a panel upward from the bar, over the music, with the rest in groups: the click (the click alone, where it's heard, its sound,
-    how loud), the music (the screen's own, a piece's view and lyrics; the cursor and the marks while you play), then
-    the screen's own groups (a piece's feedback and its play along). Done closes it, and so does a run starting; while one plays
-    the key is off. With the click going by itself, the key's lamp is lit. The owner, 28 November 2026: "go for simple first, and
-    then have the ability to do the advanced stuff in like a very clean, sleek way, rather than just throwing all these options
-    all at once".
+    The practice settings: the one key at the play bar's start for what a run doesn't need every time, the same on every bar that
+    has it. It opens a panel upward from the bar, over the music (ChangePanel): its sections listed down the left, the one chosen
+    open beside them. The screen's own come first (an exercise's repeat, key and variations; a piece's key, what a mistake does,
+    play along), then the metronome (playing it by itself, where it's heard, its sound, how loud), the display (the screen's own,
+    a piece's view and lyrics; the cursor and the marks while you play), then the screen's feedback. Done closes it, and so does a
+    run starting; while one plays the key is off. With the metronome playing by itself, the key's lamp is lit. The owner,
+    28 November 2026: "go for simple first, and then have the ability to do the advanced stuff in like a very clean, sleek way,
+    rather than just throwing all these options all at once"; and of its words, 31 December 2026: "just concise language".
 *@
-<button type="button" class="mu-btn piece-tool play-more-key" data-action="more" data-piano="off" data-explain="more" aria-label="More" aria-expanded="@On(Open)" disabled="@Running" @onclick="Toggle">
+<button type="button" class="mu-btn piece-tool play-more-key" data-action="more" data-piano="off" data-explain="more" aria-label="Practice settings" aria-expanded="@On(Open)" disabled="@Running" @onclick="Toggle">
     <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="7" cy="5" r="2.3" fill="currentColor" /><circle cx="13" cy="10" r="2.3" fill="currentColor" /><circle cx="9" cy="15" r="2.3" fill="currentColor" /></svg>
     @if (Ticking)
     {
@@ -19,16 +20,16 @@
 </button>
 @if (Open && !Running)
 {
-    <ChangePanel Label="More" Class="play-more" OnDone="Toggle">
+    <ChangePanel Class="play-more" OnDone="Toggle">
         @Panel?.Choices
         @if (Metronome)
         {
-            <div class="more-group" role="group" aria-label="The click">
-                <h3 class="more-head">The click</h3>
+            <PanelSection Id="metronome" Name="Metronome" Now="@MetronomeNow" Order="30">
                 @if (OnClickAlone.HasDelegate)
                 {
                     <div class="control-row">
-                        <button type="button" class="mu-toggle play-click-alone" data-piano="off" aria-pressed="@On(Ticking)" @onclick="() => OnClickAlone.InvokeAsync()"><span class="mu-led"></span>The click alone</button>
+                        <button type="button" class="mu-toggle play-click-alone" data-piano="off" aria-pressed="@On(Ticking)" @onclick="() => OnClickAlone.InvokeAsync()"><span class="mu-led"></span>Metronome only</button>
+                        <span class="control-note">Plays the metronome at the tempo. Nothing is scored.</span>
                     </div>
                 }
                 <div class="control-row">
@@ -47,22 +48,21 @@
                 </div>
                 <div class="control-row">
                     <span class="control-label">Volume</span>
-                    <input type="range" class="control-range" min="10" max="100" step="5" value="@Settings.ClickVolume" aria-label="Click volume" @onchange="e => SaveClick(() => Settings.ClickVolume = int.Parse((string)e.Value!, CultureInfo.InvariantCulture))" />
+                    <input type="range" class="control-range" min="10" max="100" step="5" value="@Settings.ClickVolume" aria-label="Metronome volume" @onchange="e => SaveClick(() => Settings.ClickVolume = int.Parse((string)e.Value!, CultureInfo.InvariantCulture))" />
                     <span class="metronome-value">@Settings.ClickVolume%</span>
                 </div>
-            </div>
+            </PanelSection>
         }
         @if (Music is not null || Marks)
         {
-            <div class="more-group" role="group" aria-label="The music">
-                <h3 class="more-head">The music</h3>
+            <PanelSection Id="display" Name="Display" Now="@DisplayNow" Order="40">
                 @Music
                 @if (Marks)
                 {
                     <SettingSwitch Label="Show cursor" Value="Settings.Cursor" Changed="on => Save(() => Settings.Cursor = on)" />
                     <SettingSwitch Label="Mark notes as I play" Value="Settings.LiveMarks" Changed="on => Save(() => Settings.LiveMarks = on)" />
                 }
-            </div>
+            </PanelSection>
         }
         @ChildContent
     </ChangePanel>
@@ -72,25 +72,28 @@
     /// <summary>A run playing: the key is off, and the panel shut.</summary>
     [Parameter] public bool Running { get; set; }
 
-    /// <summary>The click's group, where the bar has a metronome.</summary>
+    /// <summary>The metronome's section, where the bar has a metronome.</summary>
     [Parameter] public bool Metronome { get; set; }
 
-    /// <summary>The click going by itself, at the tempo, with nothing judged.</summary>
+    /// <summary>The metronome playing by itself, at the tempo, with nothing judged.</summary>
     [Parameter] public bool Ticking { get; set; }
 
-    /// <summary>The click alone started or stopped: the engine's metronome; a drill's bar, whose click is its runs', has none.</summary>
+    /// <summary>The metronome by itself started or stopped: the engine's; a drill's bar, whose click is its runs', has none.</summary>
     [Parameter] public EventCallback OnClickAlone { get; set; }
 
-    /// <summary>When the click's settings change, for a click going to start again with them.</summary>
+    /// <summary>When the metronome's settings change, for one playing to start again with them.</summary>
     [Parameter] public EventCallback OnClickChanged { get; set; }
 
     /// <summary>The cursor and the marks while you play: kept in Settings, for every screen that plays to a tempo.</summary>
     [Parameter] public bool Marks { get; set; } = true;
 
-    /// <summary>The screen's own rows for its music: a piece's view and lyrics, a PDF's bars a line.</summary>
+    /// <summary>The screen's own rows in Display: a piece's view and lyrics, a PDF's bars a line.</summary>
     [Parameter] public RenderFragment? Music { get; set; }
 
-    /// <summary>The screen's own groups after those: a <c>more-group</c> each, with its <c>more-head</c>.</summary>
+    /// <summary>How the screen's own rows in Display are set, for the section's line in the list: "Pages".</summary>
+    [Parameter] public string? MusicNow { get; set; }
+
+    /// <summary>The screen's own sections: a <see cref="PanelSection"/> each.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     // Change in the foot, the compact key in full screen and the sliders all control the same panel.
@@ -100,6 +103,12 @@
 
     private bool localOpen;
     private bool Open => Panel?.Open ?? localOpen;
+
+    private string MetronomeNow => string.Join(" · ", new[] { Ticking ? "Playing" : null, Settings.ClickOnPiano ? "Piano" : "Tablet", Settings.ClickSound == ClickSoundKind.Wood ? "Wood" : "Beep", $"{Settings.ClickVolume}%" }.Where(w => w is not null));
+
+    private string DisplayNow => string.Join(" · ", new[] { MusicNow, Marks ? Settings.Cursor ? "cursor on" : "cursor off" : null, Marks ? Settings.LiveMarks ? "marks on" : "marks off" : null }.Where(w => w is not null)) is { Length: > 0 } line
+        ? char.ToUpperInvariant(line[0]) + line[1..]
+        : "";
 
     private static string On(bool on) => on ? "true" : "false";
 
@@ -121,7 +130,7 @@
         return Store.SaveAsync(Settings);
     }
 
-    // The click's settings changed: kept, and a click going starts again with them.
+    // The metronome's settings changed: kept, and one playing starts again with them.
     private async Task SaveClick(Action change)
     {
         await Save(change);
