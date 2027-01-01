@@ -3,206 +3,141 @@
 @inject PrimaStore Store
 @inject PrimaSettings Settings
 @inject IKeyboard Keyboard
-@inject IClock Clock
-@inject Click Click
-@inject SessionRegistry Registry
-@inject NavigationManager Nav
+@inject AppNavigation Navigation
+@using System.Text.Json
 @using Prima.Core.Generation
 @using Prima.Core.Practice
 @using Prima.Core.Scoring
-@using Prima.UI.Practice
 
-<PageTitle>Sight-read · Prima</PageTitle>
+@*
+    Sight-read: new music at your level, a look at it, then in time (plan, The reading track). Its passages are played on practice
+    mode's screen, as an exercise's are (Piece, hosting): the bar, the player settings, When I slip, the review and the foot are
+    that screen's, and this one gives it the music and what is its own: the level, the variants, the look before the count-in,
+    and what a passage counts for. The owner, 31 December 2026: "we updated everything to one engine, but we never really took a
+    look at how the sight reading would look".
+*@
 
-<div class="reading @(stage == Stage.Choose ? "" : "reading-on practice-page")">
-    <PageHead Title="@(passage?.Description ?? (Spot == 1 ? "One spot" : "Sight-read"))" Kicker="@Kicker()" Class="full-hide" FullScreen="@(stage != Stage.Choose && passage is not null)" Lamp="true" />
+@if (passage is null)
+{
+    <PageTitle>@(Spot == 1 ? "One spot" : "Sight-read") · Prima</PageTitle>
 
-    @if (!initialized)
-    {
-        <p class="page-note busy-line" role="status"><Busy />Opening today's reading</p>
-    }
-    else if (stage == Stage.Choose && Spot == 1)
-    {
-        <section class="mu-screen reading-start" aria-label="One spot">
-            <div class="mu-screen-head"><span>Bar practice</span><span>@(spotFrom is null ? "" : $"Bar {spotBar}")</span></div>
-            <p class="page-panel-line">@(spotFrom is null
-                ? "No bar to revisit from today’s passages."
-                : $"Bar {spotBar} of the passage you read at {spotFrom.At.ToLocalTime():HH:mm} had the most recorded errors. This exercise starts 20% slower.")</p>
-        </section>
-        <div class="control-row control-row-play">
-            @if (spotFrom is null)
-            {
-                <button type="button" class="mu-btn mu-primary" data-piano="go" @onclick="async () => { Spot = null; await NewPassage(); }">Read one more</button>
-                <a class="mu-btn" href="library">Library</a>
-            }
-            else
-            {
-                <button type="button" class="mu-play" aria-label="Play the bar" data-piano="go" @onclick="() => StartSpot(1)"><svg viewBox="0 0 20 20" width="28" height="28" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"></path></svg></button>
-            }
-            <button type="button" class="mu-btn" @onclick="Done">Back</button>
-        </div>
-    }
-    else if (stage == Stage.Choose)
-    {
-        @* The same screen from the first time on: a new Prima reads at level 1 until the level is set here, found, or moved by the
-           passages read. *@
-        <section class="mu-screen reading-start" aria-label="Before starting">
-            <div class="mu-screen-head"><span>@($"Level {reading.Level}")</span><span>@($"{reading.Tempo:0} bpm")</span></div>
-            <p class="page-panel-line">@($"A new passage at your level: {(Settings.LookSeconds > 0 ? $"{Settings.LookSeconds} seconds to look" : "a look for as long as you like")}, a bar of count-in, then play in time. The click never waits.")</p>
-            <div class="mu-readouts">
-                <div class="mu-readout"><span class="mu-readout-label">Level</span><span class="mu-readout-value">@reading.Level.ToString(CultureInfo.InvariantCulture)</span></div>
-                <div class="mu-readout"><span class="mu-readout-label">Reading score</span><span class="mu-readout-value">@reading.Score.ToString("0.0", CultureInfo.InvariantCulture)</span></div>
-                <div class="mu-readout"><span class="mu-readout-label">Today</span><span class="mu-readout-value">@passagesToday</span></div>
-            </div>
-        </section>
-        @* What to read: the level, stepped, with what it reads; a variant, or none. The same keys Change has elsewhere. *@
-        <section class="choice-panel" aria-label="What to read">
-            <div class="control-row control-row-wide">
-                <span class="control-label">Level</span>
-                <button type="button" class="mu-btn" aria-label="An easier level" disabled="@(reading.Level <= 1)" @onclick="() => SetLevel(reading.Level - 1)">−</button>
-                <span class="control-value">@reading.Level</span>
-                <button type="button" class="mu-btn" aria-label="A harder level" disabled="@(reading.Level >= Ladder.Top)" @onclick="() => SetLevel(reading.Level + 1)">+</button>
-                <p class="control-note">@LevelWords(Ladder.Level(reading.Level))</p>
-            </div>
-            <div class="control-row">
-                <span class="control-label">Variant</span>
-                <div class="choice-set">
-                    @foreach (var v in Variants)
-                    {
-                        var disabled = v is Variant.Duet or Variant.HearFirst && !PianoPlays;
-                        <button type="button" class="mu-toggle" disabled="@disabled" aria-pressed="@(variant == v ? "true" : "false")" @onclick="() => chosen = variant = variant == v ? null : v"><span class="mu-led"></span>@VariantName(v)</button>
-                    }
-                </div>
-            </div>
-        </section>
-        <div class="control-row control-row-play">
-            @* The screen's main key (its primary), ▶ for a new passage; Find my level beside it. *@
-            <button type="button" class="mu-play mu-primary" aria-label="New passage" data-piano="go" @onclick="NewPassage"><svg viewBox="0 0 20 20" width="28" height="28" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"></path></svg></button>
-            <button type="button" class="mu-btn" @onclick="FindLevel">Find my level</button>
-            @if (!PianoPlays)
-            {
-                <p class="control-note">Duet and Hear first need the piano to play notes from the tablet.</p>
-            }
-        </div>
-    }
-    else if (passage is not null)
-    {
-        @* The practice screen every screen with music has: the passage, a run's review under it, the play bar, and the foot with
-           the level and what's next. One spot's single bar is shown larger, at about its printed width, not stretched across the
-           sheet. *@
-        <div class="sheet-frame @(spotPart == 1 ? "spot-frame" : "")">
-            <Sheet @ref="sheet" Mei="@mei" Measures="@measures" Onsets="@onsets" Scale="@(spotPart == 1 ? 1.25 : 1)" OnNoteTapped="Tapped" />
-        </div>
+    <div class="reading">
+        <PageHead Title="@(Spot == 1 ? "One spot" : "Sight-read")" Kicker="@(Spot == 1 ? "Today's hardest bar again" : "New music, in time")"
+                  Back="@(From == "today" ? "Today" : null)" OnBack="@(() => Navigation.HomeAsync())" Lamp="true" />
 
-        @if (stage == Stage.Summary && waited is not null)
+        @if (!initialized)
         {
-            <section class="summary" aria-label="How it went">
-                <PlaySummary Outcome="waited" StoppedAt="@($"bar {waited.Bar}")">
-                    <li>Wait for notes records first-try accuracy. Timed passages count toward your level.</li>
-                </PlaySummary>
-            </section>
+            <p class="page-note busy-line" role="status"><Busy />Opening today's reading</p>
         }
-        else if (stage == Stage.Summary && timed is not null && result is not null)
+        else if (Spot == 1)
         {
-            <section class="summary" aria-label="How it went">
-                <PlaySummary Outcome="timed">
-                    @foreach (var line in Words())
-                    {
-                        <li>@line</li>
-                    }
-                </PlaySummary>
-                @if (tapped is not null)
-                {
-                    <p class="control-note">@tapped</p>
-                }
-                @if (showTimeline)
-                {
-                    <Timeline Result="result" />
-                }
-                <div class="control-row">
-                    <button type="button" class="mu-btn" @onclick="() => showTimeline = !showTimeline">@(showTimeline ? "Hide note by note" : "Note by note")</button>
-                </div>
+            <section class="choice-panel reading-spot" aria-label="One spot">
+                <p class="control-note">@(spotFrom is null
+                    ? "No bar to revisit from today’s passages."
+                    : $"Bar {spotBar} of the passage you read at {spotFrom.At.ToLocalTime():HH:mm} had the most recorded errors. This exercise starts 20% slower.")</p>
             </section>
+            <div class="control-row control-row-play">
+                @if (spotFrom is null)
+                {
+                    <button type="button" class="mu-btn mu-primary" data-action="new-passage" data-piano="go" @onclick="ReadOneMore">Read one more</button>
+                    <a class="mu-btn" href="library">Library</a>
+                }
+                else
+                {
+                    <button type="button" class="mu-btn mu-primary" data-action="spot-bar" data-piano="go" @onclick="() => StartSpot(1)">Play the bar</button>
+                }
+            </div>
         }
-
-        @* The play bar every tempo screen shares. Its Start in the look is the piano's go key too (a deliberate press: trying a bar
-           doesn't count); the look's end starts the run by itself unless Settings says to wait for Start, or there's no piano to
-           play on: then Start stays, and the bar says why. *@
-        <PlayAlong @ref="play" Name="sight-read" SheetOf="() => sheet" Tempo="tempo" TempoChanged="SetTempo" StartLabel="Start" ShowStart="@(stage == Stage.Look)" OnStart="Run" OnStarting="Starting" OnFinished="Finished">
-            <Readouts>
-                @if (stage == Stage.Hear && session is { Phase: Phase.CountIn })
-                {
-                    <CountIn Session="session" />
-                }
-                else if (stage != Stage.Run)
-                {
-                    <div class="mu-readout"><span class="mu-readout-label">@PhaseName()</span><span class="mu-readout-value">@PhaseValue()</span></div>
-                }
-                @if (stage == Stage.Look && LookSeconds is not null)
-                {
-                    <div class="reading-look"><span style="width: @(LookShare().ToString("0.###", CultureInfo.InvariantCulture))%"></span></div>
-                }
-            </Readouts>
-        </PlayAlong>
-
-        <PlayFoot>
-            <What>
-                <div class="mu-readout"><span class="mu-readout-label">Level</span><span class="mu-readout-value">@passage.Spec.Level</span></div>
-            </What>
-            <WayOn>
-                @if (stage == Stage.Summary && waited is not null)
-                {
-                    @if (spotPart == 1)
-                    {
-                        <button type="button" class="mu-btn" data-piano="again" @onclick="() => StartSpot(1)">Repeat this bar</button>
-                        <button type="button" class="mu-btn mu-primary" data-piano="go" @onclick="() => StartSpot(2)">Play the surrounding bars</button>
-                    }
-                    else
-                    {
-                        <button type="button" class="mu-btn" data-piano="again" @onclick="Again">Again</button>
-                        <button type="button" class="mu-play" aria-label="Next passage" data-piano="go" @onclick="NewPassage"><svg viewBox="0 0 20 20" width="28" height="28" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"></path></svg></button>
-                    }
-                    <button type="button" class="mu-btn" @onclick="Done">Done</button>
-                }
-                else if (stage == Stage.Summary && timed is not null && result is not null)
-                {
-                    @if (spotPart == 1)
-                    {
-                        <button type="button" class="mu-btn" data-piano="again" @onclick="() => StartSpot(1)">Repeat this bar</button>
-                        <button type="button" class="mu-btn mu-primary" data-piano="go" @onclick="() => StartSpot(2)">Play the surrounding bars</button>
-                    }
-                    else if (spotPart == 2)
-                    {
-                        <button type="button" class="mu-btn" data-piano="again" @onclick="() => StartSpot(2)">Again</button>
-                    }
-                    else if (finding)
-                    {
-                        <button type="button" class="mu-btn mu-primary" data-piano="go" @onclick="NewPassage">Next</button>
-                    }
-                    else
-                    {
-                        <button type="button" class="mu-btn" @onclick="FindLevel">Find my level</button>
-                        <button type="button" class="mu-btn" @onclick="Slower">Slower</button>
-                        <button type="button" class="mu-btn" data-piano="again" @onclick="Again">Again</button>
-                        <button type="button" class="mu-play" aria-label="Next passage" data-piano="go" @onclick="NewPassage"><svg viewBox="0 0 20 20" width="28" height="28" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"></path></svg></button>
-                    }
-                    <button type="button" class="mu-btn" data-piano="@(spotPart == 2 ? "go" : null)" @onclick="Done">Done</button>
-                }
-            </WayOn>
-        </PlayFoot>
-    }
-</div>
+        else
+        {
+            @* What to read, once, on one panel: the level, stepped, with what it reads; a variant, or none; how long the look is.
+               The same rows are in the player settings once a passage is on the stand. A new Prima reads at level 1 until the
+               level is set here, found, or moved by the passages read. *@
+            <section class="choice-panel reading-choices" aria-label="What to read">
+                @Choices
+            </section>
+            <div class="control-row control-row-play">
+                <button type="button" class="mu-btn mu-primary" data-action="new-passage" data-piano="go" @onclick="NewPassage">New passage</button>
+                <button type="button" class="mu-btn" data-action="find-level" data-piano="off" @onclick="FindLevel">Find my level</button>
+                <p class="control-note reading-today">@TodayWords() A look, a bar of count-in, then in time: the click never waits.</p>
+            </div>
+        }
+    </div>
+}
+else
+{
+    var now = passage;
+    // On the foot's left: what this passage is, with Change for the choices. On its right, the way on.
+    RenderFragment card = @<ChoiceCard Disabled="playing">
+        <span class="choice-fact">@(finding ? $"Finding · level {now.Spec.Level}" : $"Level {now.Spec.Level}")</span>
+        @if (spotPart > 0)
+        {
+            <span class="choice-fact">One spot</span>
+        }
+        else if (ready?.Real == true)
+        {
+            <span class="choice-fact">Real music</span>
+        }
+        else if (variant is { } kind)
+        {
+            <span class="choice-fact">@VariantName(kind)</span>
+        }
+    </ChoiceCard>;
+    RenderFragment choices = @<div class="more-group exercise-options reading-choices" role="group" aria-label="Sight-reading">
+        <h3 class="more-head">Sight-reading</h3>
+        @Choices
+        <div class="control-row" data-choice="find">
+            <span class="control-label">Your level</span>
+            <button type="button" class="mu-btn" data-action="find-level" data-piano="off" disabled="@playing" @onclick="ToggleFinding">@(finding ? "Stop finding" : "Find my level")</button>
+            <p class="control-note">@(finding ? "Back to passages at your own level." : "Two passages at each level tried, from 1 up, until one is too hard.")</p>
+        </div>
+    </div>;
+    // Once the passage has been read its way on is the screen's main key, and the piano's go key: Play, by then, is Again.
+    RenderFragment way = @<text>
+        @if (spotPart == 1)
+        {
+            <button type="button" class="mu-btn @(used ? "mu-primary" : null)" data-action="spot-phrase" data-piano="@(used ? "go" : "off")" disabled="@playing" @onclick="() => StartSpot(2)">Play the surrounding bars</button>
+        }
+        else if (spotPart == 2)
+        {
+            <button type="button" class="mu-btn @(used ? "mu-primary" : null)" data-action="done" data-piano="@(used ? "go" : "off")" disabled="@playing" @onclick="Back">Done</button>
+        }
+        else
+        {
+            <button type="button" class="mu-btn @(used ? "mu-primary" : null)" data-action="next-passage" data-piano="@(used ? "go" : "off")" disabled="@playing" @onclick="NewPassage">Next passage</button>
+        }
+    </text>;
+    RenderFragment help = @<section class="settings-section full-hide">
+        <h2 class="section-title">Sight-reading</h2>
+        <p class="exercise-notice">New music at your level each time: look it over, then play it in time. Keep going whatever happens; the click never waits.</p>
+        <p class="control-note"><b>What counts</b> · A passage counts once: the first time it's played whole, with both hands, Timed. Two of them finish the day's sight-reading, and how they go moves your level and tempo. Playing one again is practice.</p>
+        <p class="control-note"><b>Change</b> · The level, a variant (Read ahead hides the bars behind you, Duet has the piano play along, Hear first plays it to you once) and how long the look is.</p>
+        <p class="control-note"><b>Stricter</b> · When I slip, in the player settings: Start over stops the run at a wrong or missed note and counts you in again from the start, until it's played through clean. Your level then goes by the first try.</p>
+    </section>;
+    RenderFragment said = @<text>@note</text>;
+    var lines = Lines();
+    RenderFragment more = @<text>
+        @foreach (var line in lines)
+        {
+            <li>@line</li>
+        }
+    </text>;
+    <Piece @ref="practice" Id="drill-sight-read" GeneratedTitle="@now.Description" HostMusic="@mei" HostKicker="@Kicker()"
+           OpensInPractice="true" Sessions="false" SaveGenerated="SaveRun" ExerciseGoals="false" RunsAgain="false" TempoAdvice="false"
+           ExerciseOptions="@(spotPart > 0 ? null : choices)" FootWhat="card" FootOn="way" BarKeys="way" AboutHost="help"
+           Note="@(note is null ? null : said)" Supplement="@(lines.Count == 0 ? null : more)"
+           BackName="@(From == "today" ? "Today" : Spot == 1 ? "One spot" : "Sight-read")" OnBack="Back"
+           AskTempo="tempo" TempoSet="SetTempo" AskHands="@(DuetOnTwo ? HandUse.Right : hands)" HandsChanged="HandsChosen"
+           AskPlayAlong="DuetOnTwo" PianoPart="pianoPart" ReadAhead="@(variant == Variant.ReadAhead ? ReadAheadQuarters : null)"
+           PlayWord="@(used ? "Again" : null)" PlayPiano="@(used ? "again" : "go")" PlayIn="LookLeft" PlayInShare="LookShare"
+           PlayingChanged="Running" Drawn="MusicDrawn" />
+}
 
 @code {
-    private enum Stage { Choose, Hear, Look, Run, Summary }
+    // A passage on the stand: waiting to be drawn, heard first, looked at, played, and read (a run on it kept).
+    private enum Stand { Pending, Hear, Look, Run, Read }
 
     private static readonly Variant[] Variants = [Variant.ReadAhead, Variant.Duet, Variant.HearFirst];
-
-    // Thirty seconds to look at a passage; ten at one spot's single bar.
-    // The look: Settings' length, one spot's single bar ten seconds at most; or no limit, waiting for Start.
-    private double? LookSeconds => Settings.LookSeconds <= 0 ? null : spotPart == 1 ? Math.Min(10, Settings.LookSeconds) : Settings.LookSeconds;
-
-    private double LookedSeconds => (DateTime.Now - lookStarted).TotalSeconds;
 
     [SupplyParameterFromQuery(Name = "variant")] public string? VariantQuery { get; set; }
 
@@ -211,276 +146,129 @@
     /// <summary>1 for Today's one-spot step: the bar with the most to fix today, slower, then the bars around it.</summary>
     [SupplyParameterFromQuery(Name = "spot")] public int? Spot { get; set; }
 
-    private Stage stage = Stage.Choose;
     private bool initialized;
     // The reading track: level 1's start on a new Prima, until it's kept.
     private ReadingState reading = ReadingState.Start;
+    private Piece? practice;
+
+    // The passage on the stand, as practice mode is given it: its score as that reads it, its music, and for a stretch of a real
+    // piece where it's from.
     private Passage? passage;
     private string mei = "";
+    private ReadyPassage? ready;
+    private bool twoStaves;
+    // The variant chosen, and the one this passage has: real music, one spot and finding a level are read plainly.
+    private Variant? chosen;
     private Variant? variant;
     private double tempo;
-    // Hear first's listening run; the runs that are played go through the play bar.
-    private PlaySession? session;
-    private PlayAlong? play;
-    // The last In time run, and its result.
-    private PlayOutcome? timed;
+    // The hands on the bar for this passage: both, on each new one.
+    private HandUse hands = HandUse.Together;
+    // Duet at a one-hand level: the piano's part, the same list for as long as the passage is the same.
+    private IReadOnlyList<(int Midi, double Beat, double Beats)>? pianoPart;
 
-    private PassageResult? result => timed?.InTime;
-    // A Wait for me run's outcome: practice for the notes, which doesn't move the level.
-    private PlayOutcome? waited;
-    private Sheet? sheet;
-    private DateTime lookStarted;
-    // Whether this look's time has run out: its end tries to start the run once, and with no piano Start is left for it.
+    private Stand stand;
+    private bool playing;
+    // A run on this passage has been kept: it's been read, and another is practice.
+    private bool used;
+    private bool practising;
+    // The music is on the paper, as practice mode told it (or the passage is the one already there).
+    private bool drawn;
+    private bool heard;
+    // Whether this look's time has run out: its end tries to start the run once, and with no piano Play is left for it.
     private bool lookRanOut;
-    private DateTime runStarted;
+    private DateTime shown;
+    private DateTime lastTick;
+    // How long the passage has been looked at: not while something covers it (the player settings, About).
+    private TimeSpan looked;
+    private bool lookCounted;
     private Timer? ticker;
+    // After a run that counted: what it moved, over the stand.
+    private string? note;
+    private PassageResult? lastTimed;
+
     private bool finding;
     private int findLevel;
-    // The same passage again: a second reading is practice, so it doesn't move the level or count as one of today's passages.
-    private bool repeat;
     private readonly List<double> findResults = [];
     private int passagesToday;
     private int timedToday;
     private Key? lastKey;
     private Key? avoidKey;
-    private string? tapped;
-    private bool showTimeline;
+    // The step of its level the passage on the stand was made at: kept with its runs, to make it again from its seed.
+    private int madeAtStep = 4;
+
     private AttemptRecord? spotFrom;
     private int spotBar;
     private int spotPart;
     private Passage? spotPassage;
     private double spotTempo;
     private int spotStep;
-
-    // Real music on the sheet: the piece's own engraving, only the bars being read (by position), the cursor on its notes.
-    private string? measures;
-    private IReadOnlyList<(string Id, double Quarter)>? onsets;
-    private ReadyPassage? ready;
-    private Variant? chosen;
+    // One spot in a stretch of a real piece: the piece, its whole score, and the stretch.
+    private (PieceRecord Piece, Score Whole, ExcerptRecord Excerpt)? spotReal;
 
     private bool PianoPlays => Keyboard.CanSend && Settings.SendToPiano;
 
-    protected override async Task OnInitializedAsync()
-    {
-        reading = await Store.GetTrackAsync<ReadingState>("reading") ?? ReadingState.Start;
-        var todays = (await Store.GetAttemptsAsync(Today, "passage", "passage-wait")).Where(a => a.Day == Today).ToList();
-        (passagesToday, lastKey) = (todays.Count, DayPassages.KeyOf(todays.LastOrDefault()));
-        timedToday = todays.Count(a => a.Kind == "passage");
-        chosen = variant = Enum.TryParse<Variant>(VariantQuery, true, out var v) ? v : null;
-        if (Spot == 1) await FindSpot(todays);
-        initialized = true;
-    }
-
-    private void Show(ReadyPassage next)
-    {
-        ready = next;
-        passage = next.Passage;
-        (mei, measures, onsets) = (next.Mei, next.Measures, next.Onsets);
-        (timed, waited, tapped, showTimeline) = (null, null, null, false);
-    }
-
-    // Today's passage with the most errors in one bar (the latest, on a tie), made again from its seed, level and step, or from the
-    // piece it was an excerpt of.
-    private ReadyPassage? spotReal;
-
-    private async Task FindSpot(List<AttemptRecord> attempts)
-    {
-        var worst = attempts.Where(a => a.Day == Today && a.Seed is not null && a.Level is not null && a.Tempo is not null).Select(a =>
-        {
-            using var measures = System.Text.Json.JsonDocument.Parse(a.Measures);
-            var bar = measures.RootElement.TryGetProperty("worstBar", out var b) && b.ValueKind == System.Text.Json.JsonValueKind.Number ? b.GetInt32() : (int?)null;
-            var errors = measures.RootElement.TryGetProperty("worstErrors", out var e) && e.ValueKind == System.Text.Json.JsonValueKind.Number ? e.GetInt32() : 1;
-            return (Attempt: a, Bar: bar, Errors: errors);
-        }).Where(w => w.Bar is not null).OrderByDescending(w => w.Errors).ThenByDescending(w => w.Attempt.At).FirstOrDefault();
-        if (worst.Attempt is null) return;
-
-        using var settings = System.Text.Json.JsonDocument.Parse(worst.Attempt.Settings ?? "{}");
-        if (settings.RootElement.TryGetProperty("excerpt", out var ex) && ex.ValueKind == System.Text.Json.JsonValueKind.Number)
-        {
-            if (await Store.GetExcerptAsync(ex.GetInt64()) is not { } excerpt || await Store.GetPieceAsync(excerpt.Piece) is not { } piece || await Store.GetMeiAsync(excerpt.Piece) is not { } pieceMei) return;
-
-            spotReal = DayPassages.Real(piece, pieceMei, await Task.Run(() => MeiReader.Read(pieceMei)), excerpt.FirstBar, excerpt.LastBar, excerpt.Level, excerpt);
-            spotPassage = spotReal.Passage;
-            (spotFrom, spotBar, spotTempo, spotStep) = (worst.Attempt, worst.Bar!.Value, worst.Attempt.Tempo!.Value, 4);
-            return;
-        }
-
-        var step = settings.RootElement.TryGetProperty("step", out var s) ? s.GetInt32() : 4;
-        Key? avoid = settings.RootElement.TryGetProperty("avoid", out var k) && k.ValueKind == System.Text.Json.JsonValueKind.Object ? new Key(k.GetProperty("fifths").GetInt32(), k.GetProperty("minor").GetBoolean()) : null;
-        spotPassage = PassageGenerator.Generate(Ladder.Effective(worst.Attempt.Level!.Value, step), (ulong)worst.Attempt.Seed!.Value, avoid);
-        (spotFrom, spotBar, spotTempo, spotStep) = (worst.Attempt, worst.Bar!.Value, worst.Attempt.Tempo!.Value, step);
-    }
-
-    // Part 1 is the bar 20% slower (a pickup comes with its first full bar); part 2 the four-bar phrase it's in, at the tempo.
-    private async Task StartSpot(int part)
-    {
-        StopRun();
-        var score = spotPassage!.Score;
-        var lastBar = score.Bars[^1].Number;
-        var firstBar = score.Bars[0].Number;
-        var phrase = spotReal is null ? (Math.Max(1, spotBar) - 1) / 4 * 4 + 1 : Math.Max(Math.Max(1, firstBar), spotBar - 1);
-        var (from, to) = part == 1 ? (spotBar, spotBar == 0 ? 1 : spotBar) : (phrase == 1 && firstBar == 0 ? 0 : phrase, Math.Min(lastBar, phrase + 3));
-        var description = part == 1 ? $"Bar {spotBar}, slower" : $"Bars {Math.Max(1, from)} to {to}";
-        (spotPart, variant, finding) = (part, null, false);
-        tempo = part == 1 ? Math.Round(spotTempo * 0.8) : spotTempo;
-        if (spotReal is { Piece: { } piece } real)
-        {
-            // A real excerpt's spot: the piece's own engraving again, just the bar or the bars around it.
-            Show(DayPassages.Real(piece, real.Mei, await Task.Run(() => MeiReader.Read(real.Mei)), from, to, real.Passage.Spec.Level, real.Excerpt, description));
-        }
-        else
-        {
-            passage = spotPassage with { Score = score.Excerpt(from, to), Description = description };
-            (mei, measures, onsets, ready) = (MeiWriter.Write(passage.Score, tempo), null, null, null);
-            (timed, waited, tapped, showTimeline) = (null, null, null, false);
-        }
-        BeginLook();
-    }
-
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
-    private static string VariantName(Variant v) => v switch { Variant.ReadAhead => "Read ahead", Variant.Duet => "Duet", _ => "Hear first" };
+    // The look: Settings' length, one spot's single bar ten seconds at most; or no limit, waiting for Play.
+    private double? LookSeconds => Settings.LookSeconds <= 0 ? null : spotPart == 1 ? Math.Min(10, Settings.LookSeconds) : Settings.LookSeconds;
 
-    private string Kicker() => Spot == 1 && (stage == Stage.Choose || spotPart > 0) ? "One spot" : stage == Stage.Choose ? "New music, in time" : ready?.Real == true ? "Real music" : finding ? $"Finding your level · level {findLevel}" : repeat ? "Again, for practice" : variant is { } v ? VariantName(v) : "Sight-read";
-
-    private Task FindLevel()
-    {
-        (finding, findLevel) = (true, 1);
-        findResults.Clear();
-        return NewPassage();
-    }
-
-    private async Task NewPassage()
-    {
-        StopRun();
-        (spotPart, repeat) = (0, false);
-        var spec = finding ? Ladder.Level(findLevel) : reading.Spec;
-        tempo = finding ? spec.Tempo.Min : reading.Tempo;
-        avoidKey = lastKey;
-        if (finding)
-        {
-            var found = PassageGenerator.Generate(spec, (ulong)DateTime.Now.Ticks, avoidKey);
-            Show(new ReadyPassage(found, MeiWriter.Write(found.Score, tempo), null, null, null, null));
-        }
-        else Show(await DayPassages.NextAsync(Store, reading, Today, passagesToday, avoidKey, tempo));
-        lastKey = passage!.Score.Key;
-        // Real music is read plainly; a variant waits for the next generated passage.
-        variant = ready!.Real ? null : chosen is Variant.Duet or Variant.HearFirst && !PianoPlays ? null : chosen;
-        if (variant == Variant.HearFirst) Hear();
-        else BeginLook();
-    }
-
-    private double BeatTicks => passage!.Score.Meter.BeatTicks;
-
-    private double MsPerQuarter => 60_000 / tempo * Ticks.Quarter / BeatTicks;
+    // Duet where the music has a part for each hand: you play the right hand's, the piano the left's.
+    private bool DuetOnTwo => variant == Variant.Duet && twoStaves && passage?.Spec.Hands == Hands.Together;
 
     // Read ahead's view in quarters: its width in bars, never under 1.5 s at the tempo.
     private double ReadAheadQuarters => reading.ReadAheadBars * passage!.Score.Meter.BarTicks / (double)Ticks.Quarter;
 
-    private void BeginLook()
-    {
-        (stage, lookRanOut) = (Stage.Look, false);
-        lookStarted = DateTime.Now;
-        _ = sheet?.ClearMarks();
-        StartTicker();
-        if (variant == Variant.ReadAhead) _ = ShowOpeningSoon();
-    }
+    // Read ahead's view in words: "bar", "1.5 bars", "2 bars".
+    private static string View(double bars) => bars == 1 ? "bar" : $"{bars.ToString("0.#", CultureInfo.InvariantCulture)} bars";
 
-    private async Task ShowOpeningSoon()
-    {
-        await Task.Delay(400);
-        if (sheet is not null) await sheet.ShowOpening(ReadAheadQuarters);
-    }
+    private static string VariantName(Variant v) => v switch { Variant.ReadAhead => "Read ahead", Variant.Duet => "Duet", _ => "Hear first" };
 
-    // Hear first: the piano plays the passage once with the click, then the look.
-    private void Hear()
-    {
-        stage = Stage.Hear;
-        var all = Beats(passage!.Score.Expected());
-        var meter = passage.Score.Meter;
-        session?.Dispose();
-        var listening = session = new PlaySession(Click, Keyboard, Clock, Registry);
-        listening.Changed += () => _ = InvokeAsync(() =>
-        {
-            if (listening.Phase == Phase.Done && stage == Stage.Hear) BeginLook();
-            StateHasChanged();
-        });
-        listening.Start(new ClickPlan(tempo, meter.Beats, Math.Max(1, Settings.CountInBars)), passage.Score.Bars.Where(b => b.Number > 0).Sum(b => b.Length ?? meter.BarTicks) / BeatTicks, [], all,
-            Settings.TimingOffsetMs);
-    }
+    private string Kicker() => spotPart > 0 ? "One spot" : ready?.Real == true ? "Real music" : finding ? $"Finding your level · level {passage!.Spec.Level}" : practising ? "Again, for practice" : variant is { } v ? VariantName(v) : "Sight-read";
 
-    // The run, on the play bar, In time or Wait for me: Duet's own part for you and the piano's for it, Read ahead's window. The
-    // page runs once the play bar has started: with no piano to play on it doesn't, and says why, and the look and its Start stay.
-    private async Task Run()
-    {
-        if (stage != Stage.Look || play is null || passage is null) return;
-
-        var expected = passage.Score.Expected();
-        var mine = variant == Variant.Duet && expected.Any(e => e.Staff == 2) && passage.Spec.Hands == Hands.Together ? expected.Where(e => e.Staff == 1).ToList() : expected;
-        var others = variant == Variant.Duet ? (mine.Count < expected.Count ? Beats(expected.Where(e => e.Staff == 2).ToList()) : Accompaniment()) : null;
-        if (await play.Start(new PlayMusic(passage.Score, mine) { PianoPart = others, ReadAheadQuarters = variant == Variant.ReadAhead ? ReadAheadQuarters : null }) && stage == Stage.Look)
-        {
-            stage = Stage.Run;
-            runStarted = DateTime.Now;
-        }
-    }
-
-    private Task Starting()
-    {
-        (timed, waited, tapped, showTimeline) = (null, null, null, false);
-        return Task.CompletedTask;
-    }
-
-    private async Task Finished(PlayOutcome how)
-    {
-        if (passage is null) return;
-
-        if (how is { InTime: null, Wait: null or { Notes: 0 } })
-        {
-            // Stop during the count-in: keep the music and wait for a deliberate restart.
-            (stage, lookRanOut, lookStarted) = (Stage.Look, true, DateTime.Now);
-            return;
-        }
-
-        stage = Stage.Summary;
-        if (how.Mode == PlayMode.WaitForMe)
-        {
-            waited = how;
-            // A fresh passage is used up, even at your own pace. Keep it out of the timed track and Find my level.
-            if (!repeat && !finding && spotPart == 0 && !how.Stopped && how.Wait is { Finished: true } done)
+    // The choices that are Sight-read's own, the same rows on its front and in the player settings once a passage is on the stand:
+    // there a new level puts a new passage on it, and a variant starts this one's look again.
+    private RenderFragment Choices => @<text>
+        <div class="control-row control-row-wide" data-choice="level">
+            <span class="control-label">Level</span>
+            <div class="reading-level">
+                <button type="button" class="mu-btn" data-piano="off" aria-label="An easier level" disabled="@(playing || finding || reading.Level <= 1)" @onclick="() => SetLevel(reading.Level - 1)">−</button>
+                <span class="control-value">@(finding ? findLevel : reading.Level)</span>
+                <button type="button" class="mu-btn" data-piano="off" aria-label="A harder level" disabled="@(playing || finding || reading.Level >= Ladder.Top)" @onclick="() => SetLevel(reading.Level + 1)">+</button>
+            </div>
+            <p class="control-note">@(finding ? "Finding your level: the passages come at the level being tried." : LevelWords(Ladder.Level(reading.Level)))</p>
+        </div>
+        <div class="control-row" data-choice="variant">
+            <span class="control-label">Variant</span>
+            <div class="choice-set">
+                @foreach (var v in Variants)
+                {
+                    var needsPiano = v is Variant.Duet or Variant.HearFirst && !PianoPlays;
+                    <button type="button" class="mu-toggle" data-piano="off" data-variant="@v" disabled="@(playing || needsPiano)" aria-pressed="@(chosen == v ? "true" : "false")" @onclick="() => ChooseVariant(v)"><span class="mu-led"></span>@VariantName(v)</button>
+                }
+            </div>
+            @if (VariantNote() is { } why)
             {
-                var key = new { fifths = passage.Score.Key.Fifths, minor = passage.Score.Key.Minor };
-                var settings = System.Text.Json.JsonSerializer.Serialize(new { key, excerpt = ready?.Excerpt?.Id });
-                var measures = System.Text.Json.JsonSerializer.Serialize(new { rightFirstTime = done.RightFirstTime, notes = done.Notes, wrongKeys = done.WrongKeys, apart = done.Apart });
-                await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, Today, "passage-wait", "wait", null, passage.Spec.Level, null,
-                    (long)passage.Seed, settings, "[]", null, measures, done.RightFirstTime / (double)done.Notes, done.WrongKeys == 0 && done.Apart == 0, null));
-                passagesToday++;
-                if (ready?.Excerpt is { } read) await Store.MarkExcerptReadAsync(read.Id, Today);
+                <p class="control-note">@why</p>
             }
-            await Store.AddMinutesAsync(Today, (DateTime.Now - lookStarted).TotalMinutes);
-            return;
-        }
+        </div>
+        <LookChoice Disabled="playing" />
+    </text>;
 
-        timed = how;
-        if (result is not null) await Save(how);
-    }
-
-    // The tempo set by hand, for this passage and the ones after it at this level (not while finding a level or at one spot).
-    private async Task SetTempo(double bpm)
+    protected override async Task OnInitializedAsync()
     {
-        tempo = bpm;
-        if (finding || spotPart > 0) return;
-
-        reading = reading with { Tempo = bpm, Recent = [] };
-        await Store.SaveTrackAsync("reading", reading);
+        Keyboard.Changed += Plugged;
+        reading = await Store.GetTrackAsync<ReadingState>("reading") ?? ReadingState.Start;
+        var todays = (await Store.GetAttemptsAsync(Today, "passage", "passage-wait")).Where(a => a.Day == Today).ToList();
+        (passagesToday, lastKey) = (todays.Count, DayPassages.KeyOf(todays.LastOrDefault()));
+        timedToday = todays.Count(a => a.Kind == "passage");
+        chosen = Enum.TryParse<Variant>(VariantQuery, true, out var v) ? v : null;
+        if (Spot == 1) await FindSpot(todays);
+        initialized = true;
     }
 
-    // The level set by hand: its first kind of difficulty all in, at the bottom of its tempo range, as Find my level sets it.
-    private async Task SetLevel(int level)
-    {
-        reading = reading with { Level = Math.Clamp(level, 1, Ladder.Top), Step = 4, Tempo = Ladder.Level(level).Tempo.Min, Recent = [], TooHardAtFloor = 0 };
-        await Store.SaveTrackAsync("reading", reading);
-    }
+    // ——— What's read ———
+
+    private string TodayWords() => $"{(passagesToday == 0 ? "Nothing read yet today" : $"{BarWords.Count(passagesToday, "passage")} read today")} · reading score {reading.Score.ToString("0.0", CultureInfo.InvariantCulture)}.";
 
     // What a level reads, in a line: its keys, metres and hands.
     private static string LevelWords(LevelSpec spec)
@@ -491,7 +279,320 @@
         return $"{keys}, in {string.Join(", ", spec.Meters)}, {hands}, at {spec.Tempo.Min:0} to {spec.TopTempo:0} a minute.";
     }
 
-    private IReadOnlyList<(int Midi, double Beat, double Beats)> Beats(IReadOnlyList<ExpectedNote> notes) => [.. notes.Select(n => (n.Midi, n.Tick / BeatTicks, n.Sounds / BeatTicks))];
+    // What the variant chosen does, in a line; or why it isn't on this passage.
+    private string? VariantNote() => chosen switch
+    {
+        null => PianoPlays ? null : "Duet and Hear first need the piano to play notes from the tablet.",
+        _ when finding => "While your level is found, passages are read plainly.",
+        _ when passage is not null && ready?.Real == true => "Real music is read plainly: the variant waits for the next passage.",
+        Variant.Duet or Variant.HearFirst when !PianoPlays => "Duet and Hear first need the piano to play notes from the tablet.",
+        Variant.ReadAhead => $"Only the next {View(reading.ReadAheadBars)} show as you play, so your eyes stay ahead of your hands.",
+        Variant.Duet => "The piano plays along: the left hand's part, or a bass note a bar where the music is for one hand.",
+        _ => "The piano plays the passage once with the click, then your look.",
+    };
+
+    // The level set by hand: its first kind of difficulty all in, at the bottom of its tempo range, as Find my level sets it. With
+    // a passage on the stand, one at the new level takes its place.
+    private async Task SetLevel(int level)
+    {
+        level = Math.Clamp(level, 1, Ladder.Top);
+        reading = reading with { Level = level, Step = 4, Tempo = Ladder.Level(level).Tempo.Min, Recent = [], TooHardAtFloor = 0 };
+        await Store.SaveTrackAsync("reading", reading);
+        if (passage is not null && spotPart == 0) await NewPassage();
+    }
+
+    // A variant, or none (tapped again): with a passage on the stand that hasn't been read, its look starts again with it.
+    private void ChooseVariant(Variant v)
+    {
+        chosen = chosen == v ? null : v;
+        if (passage is null) return;
+
+        ApplyVariant();
+        if (!used) Restage(practice is { Ready: true });
+    }
+
+    // Real music is read plainly, and so are one spot and the passages a level is found with; Duet and Hear first need a piano
+    // that plays what the tablet sends.
+    private void ApplyVariant()
+    {
+        variant = passage is null || ready?.Real == true || spotPart > 0 || finding || chosen is Variant.Duet or Variant.HearFirst && !PianoPlays ? null : chosen;
+        pianoPart = variant == Variant.Duet && !DuetOnTwo ? Accompaniment() : null;
+    }
+
+    private Task FindLevel()
+    {
+        (finding, findLevel) = (true, 1);
+        findResults.Clear();
+        return NewPassage();
+    }
+
+    // Find my level in the player settings: on, or off again, back to passages at your own level.
+    private Task ToggleFinding()
+    {
+        if (!finding) return FindLevel();
+
+        finding = false;
+        findResults.Clear();
+        return NewPassage();
+    }
+
+    private Task ReadOneMore()
+    {
+        Spot = null;
+        return NewPassage();
+    }
+
+    // The next passage: the day's next, or while a level is being found one at the level tried. A stretch of a real piece is
+    // written out for the stand; one that can't be gives way to new music.
+    private async Task NewPassage()
+    {
+        if (practice is not null && playing) await practice.StopAndSaveAsync();
+        spotPart = 0;
+        var spec = finding ? Ladder.Level(findLevel) : reading.Spec;
+        tempo = finding ? spec.Tempo.Min : reading.Tempo;
+        (avoidKey, madeAtStep) = (lastKey, finding ? 4 : reading.Step);
+        if (finding)
+        {
+            var found = PassageGenerator.Generate(spec, (ulong)DateTime.Now.Ticks, avoidKey);
+            Show(found, MeiWriter.Write(found.Score, tempo));
+        }
+        else
+        {
+            var next = await DayPassages.NextAsync(Store, reading, Today, passagesToday, avoidKey, tempo);
+            if (next is { Whole: { } whole, Excerpt: { } stretch })
+            {
+                if (await Task.Run(() => DayPassages.OnStand(whole, stretch.FirstBar, stretch.LastBar, tempo)) is { } written) Show(next.Passage with { Score = written.Score }, written.Mei, next);
+                else
+                {
+                    var made = DayPassages.Next(reading.Spec, Today, passagesToday, avoidKey);
+                    Show(made, MeiWriter.Write(made.Score, tempo));
+                }
+            }
+            else Show(next.Passage, next.Mei);
+        }
+        lastKey = passage!.Score.Key;
+    }
+
+    // A passage put on the stand: nothing of it read yet, both hands, and its look to come once it's drawn.
+    private void Show(Passage next, string music, ReadyPassage? real = null)
+    {
+        var same = passage is not null && music == mei;
+        (passage, mei, ready) = (next, music, real);
+        twoStaves = next.Score.Expected().Select(n => n.Staff).Distinct().Count() > 1;
+        (used, practising, note, lastTimed, hands, lookCounted) = (false, false, null, null, HandUse.Together, false);
+        ApplyVariant();
+        Restage(same && practice is { Ready: true });
+        ticker ??= new Timer(_ => _ = InvokeAsync(Tick), null, 250, 250);
+    }
+
+    // The passage before the reader afresh: Hear first's listen and the look are to come, once the music is drawn.
+    private void Restage(bool alreadyDrawn)
+    {
+        (stand, drawn, heard, lookRanOut, looked) = (Stand.Pending, alreadyDrawn, false, false, TimeSpan.Zero);
+        (shown, lastTick) = (DateTime.Now, DateTime.Now);
+        if (variant != Variant.ReadAhead) _ = practice?.ShowOpeningAsync(null);
+    }
+
+    // ——— One spot ———
+
+    // Today's passage with the most errors in one bar (the latest, on a tie), made again from its seed, level and step, or from the
+    // piece it was a stretch of.
+    private async Task FindSpot(List<AttemptRecord> attempts)
+    {
+        var worst = attempts.Where(a => a.Day == Today && a.Seed is not null && a.Level is not null && a.Tempo is not null).Select(a =>
+        {
+            using var measures = JsonDocument.Parse(a.Measures);
+            var bar = measures.RootElement.TryGetProperty("worstBar", out var b) && b.ValueKind == JsonValueKind.Number ? b.GetInt32() : (int?)null;
+            var errors = measures.RootElement.TryGetProperty("worstErrors", out var e) && e.ValueKind == JsonValueKind.Number ? e.GetInt32() : 1;
+            return (Attempt: a, Bar: bar, Errors: errors);
+        }).Where(w => w.Bar is not null).OrderByDescending(w => w.Errors).ThenByDescending(w => w.Attempt.At).FirstOrDefault();
+        if (worst.Attempt is null) return;
+
+        using var settings = JsonDocument.Parse(worst.Attempt.Settings ?? "{}");
+        if (settings.RootElement.TryGetProperty("excerpt", out var ex) && ex.ValueKind == JsonValueKind.Number)
+        {
+            if (await Store.GetExcerptAsync(ex.GetInt64()) is not { } excerpt || await Store.GetPieceAsync(excerpt.Piece) is not { } piece || await Store.GetMeiAsync(excerpt.Piece) is not { } pieceMei) return;
+
+            // Its bars were numbered from 1 on the stand (one read before the stand was practice mode's, by the piece's own): the
+            // spot is the piece's bar in that place.
+            var whole = await Task.Run(() => MeiReader.Read(pieceMei));
+            var cut = whole.Excerpt(excerpt.FirstBar, excerpt.LastBar);
+            int? bar = cut.Bars.Any(b => b.Number == worst.Bar) ? worst.Bar : null;
+            if (settings.RootElement.TryGetProperty("stand", out _))
+            {
+                var onStand = await Task.Run(() => DayPassages.OnStand(whole, excerpt.FirstBar, excerpt.LastBar, worst.Attempt.Tempo!.Value));
+                var at = onStand?.Score.Bars.ToList().FindIndex(b => b.Number == worst.Bar) ?? -1;
+                bar = at >= 0 && at < cut.Bars.Count ? cut.Bars[at].Number : null;
+            }
+            if (bar is not { } spot) return;
+
+            spotReal = (piece, whole, excerpt);
+            spotPassage = new Passage(cut, Ladder.Level(excerpt.Level), 0, Style.Plain, "");
+            (spotFrom, spotBar, spotTempo, spotStep) = (worst.Attempt, spot, worst.Attempt.Tempo!.Value, 4);
+            return;
+        }
+
+        var step = settings.RootElement.TryGetProperty("step", out var s) ? s.GetInt32() : 4;
+        Key? avoid = settings.RootElement.TryGetProperty("avoid", out var k) && k.ValueKind == JsonValueKind.Object ? new Key(k.GetProperty("fifths").GetInt32(), k.GetProperty("minor").GetBoolean()) : null;
+        spotPassage = PassageGenerator.Generate(Ladder.Effective(worst.Attempt.Level!.Value, step), (ulong)worst.Attempt.Seed!.Value, avoid);
+        (spotFrom, spotBar, spotTempo, spotStep) = (worst.Attempt, worst.Bar!.Value, worst.Attempt.Tempo!.Value, step);
+    }
+
+    // Part 1 is the bar 20% slower (a pickup comes with its first full bar); part 2 the four-bar phrase it's in, at the tempo. Each
+    // is music of its own on the stand, its bars numbered from 1 as every piece's are.
+    private async Task StartSpot(int part)
+    {
+        if (practice is not null && playing) await practice.StopAndSaveAsync();
+        var score = spotPassage!.Score;
+        var lastBar = score.Bars[^1].Number;
+        var firstBar = score.Bars[0].Number;
+        var phrase = spotReal is null ? (Math.Max(1, spotBar) - 1) / 4 * 4 + 1 : Math.Max(Math.Max(1, firstBar), spotBar - 1);
+        var (from, to) = part == 1 ? (spotBar, spotBar == 0 ? 1 : spotBar) : (phrase == 1 && firstBar == 0 ? 0 : phrase, Math.Min(lastBar, phrase + 3));
+        var description = part == 1 ? $"Bar {spotBar}, slower" : $"Bars {Math.Max(1, from)} to {to}";
+        var at = part == 1 ? Math.Round(spotTempo * 0.8) : spotTempo;
+        Passage bars;
+        string music;
+        ReadyPassage? real = null;
+        if (spotReal is { } source)
+        {
+            // A real piece's spot: its own bars again, just the bar or the bars around it.
+            if (await Task.Run(() => DayPassages.OnStand(source.Whole, from, to, at)) is not { } written) return;
+
+            bars = new Passage(written.Score, Ladder.Level(source.Excerpt.Level), 0, Style.Plain, description);
+            music = written.Mei;
+            real = new ReadyPassage(bars, music, null, null, source.Excerpt, source.Piece);
+        }
+        else
+        {
+            var written = MeiWriter.Write(score.Excerpt(from, to), at);
+            var read = MeiReader.Read(written);
+            bars = spotPassage with { Score = read, Description = description };
+            music = MeiReader.Renumber(written, read);
+        }
+        (spotPart, finding, tempo) = (part, false, at);
+        Show(bars, music, real);
+    }
+
+    // ——— The look ———
+
+    // Four times a second while a passage is on the stand: its listen and its look start once it's drawn and nothing covers it,
+    // the look counts, and its end starts the run by itself, once: with no piano to play on nothing starts, the bar says why, and
+    // Play stays for it.
+    private void Tick()
+    {
+        if (passage is null || practice is null) return;
+
+        var now = DateTime.Now;
+        var since = now - lastTick;
+        lastTick = now;
+        if (stand == Stand.Pending)
+        {
+            // Told it's drawn; or, where that never comes, there to play from for a while.
+            if (practice.Ready && !practice.Covered && (drawn || (now - shown).TotalSeconds >= 2.5)) _ = Stage();
+        }
+        else if (stand == Stand.Look && !lookRanOut && !playing)
+        {
+            if (!practice.Covered) looked += since;
+            if (LookSeconds is { } limit && looked.TotalSeconds >= limit)
+            {
+                // Play stops counting before the bar is asked to start: what the bar then says (no piano to play on) is never
+                // beside a Play still reading "in 0s".
+                lookRanOut = true;
+                StateHasChanged();
+                _ = StartRun();
+            }
+            StateHasChanged();
+        }
+    }
+
+    // Practice mode says the music is on the paper.
+    private void MusicDrawn()
+    {
+        if (stand != Stand.Pending || practice is not { Ready: true }) return;
+
+        drawn = true;
+        Tick();
+    }
+
+    // Hear first: the piano plays the passage once with the click, then the look. Otherwise the look at once.
+    private async Task Stage()
+    {
+        if (variant == Variant.HearFirst && !heard)
+        {
+            (stand, heard) = (Stand.Hear, true);
+            if (await practice!.ListenAsync()) return;
+        }
+        BeginLook();
+    }
+
+    private void BeginLook()
+    {
+        (stand, lookRanOut, looked, lastTick) = (Stand.Look, false, TimeSpan.Zero, DateTime.Now);
+        // Read ahead's look shows only the opening, so the passage can't be learned before it's hidden.
+        if (variant == Variant.ReadAhead) _ = practice?.ShowOpeningAsync(ReadAheadQuarters);
+        StateHasChanged();
+    }
+
+    private async Task StartRun()
+    {
+        if (practice is null || playing) return;
+
+        await practice.StartRunAsync();
+        StateHasChanged();
+    }
+
+    // The look, on Play: the seconds left of it while it counts (none with no limit set, or once it's over), and how far along it is.
+    private int? LookLeft => stand == Stand.Look && !lookRanOut && !playing && LookSeconds is { } limit ? (int)Math.Max(0, Math.Ceiling(limit - looked.TotalSeconds)) : null;
+
+    private double LookShare => LookSeconds is { } limit ? looked.TotalSeconds / limit : 0;
+
+    // Something starts or stops playing on the stand: Hear first's listen, then the look; a run, and what's left once it's over. One
+    // stopped with nothing kept (in its count-in, or a listen asked for on the bar) leaves the passage unread, waiting for Play.
+    private void Running(bool on)
+    {
+        playing = on;
+        if (on)
+        {
+            if (stand != Stand.Hear) stand = Stand.Run;
+            (practising, note, lastTimed) = (used, null, null);
+        }
+        else if (stand == Stand.Hear) BeginLook();
+        else if (stand == Stand.Run) (stand, lookRanOut) = used ? (Stand.Read, lookRanOut) : (Stand.Look, true);
+    }
+
+    // The hands chosen on the bar, for a passage with a part for each.
+    private void HandsChosen(HandUse now)
+    {
+        if (twoStaves && !DuetOnTwo) hands = now;
+    }
+
+    // The tempo set by hand, for this passage and, set before it's read, the ones after it at this level (not while finding a
+    // level or at one spot). Set once it's been read, it's for playing this one again.
+    private async Task SetTempo(double bpm)
+    {
+        tempo = bpm;
+        if (finding || spotPart > 0 || used) return;
+
+        reading = reading with { Tempo = bpm, Recent = [] };
+        await Store.SaveTrackAsync("reading", reading);
+    }
+
+    // The way back: to Today where the reading was opened from it, and otherwise to this screen's front (one spot's, at one spot). A
+    // run playing is stopped, and kept as far as it went.
+    private async Task Back()
+    {
+        if (practice is not null && playing) await practice.StopAndSaveAsync();
+        ticker?.Dispose();
+        ticker = null;
+        if (From == "today")
+        {
+            await Navigation.HomeAsync();
+            return;
+        }
+        (passage, ready, mei, spotPart, finding, playing) = (null, null, "", 0, false, false);
+    }
+
+    // ——— A run kept ———
 
     // At one-hand levels the piano plays a bass note a bar: the tonic, or the dominant where the bar leans on it.
     private IReadOnlyList<(int Midi, double Beat, double Beats)> Accompaniment()
@@ -500,7 +601,7 @@
         var meter = passage.Score.Meter;
         var tonic = key.Degree(0, 2).Midi + 12;
         var dominant = key.Degree(4, 2).Midi;
-        var barBeats = meter.BarTicks / BeatTicks;
+        var barBeats = meter.BarTicks / (double)meter.BeatTicks;
         return passage.Score.Bars.Where(b => b.Number > 0).Select((b, i) =>
         {
             var classes = b.Voices.SelectMany(v => v.Events.OfType<Notes>().SelectMany(n => n.Tones)).Select(t => ((t.Pitch.Midi - key.TonicPitchClass) % 12 + 12) % 12).ToList();
@@ -509,39 +610,81 @@
         }).ToList();
     }
 
-    // The take kept with its settings, every key as played and the click's beats, both in ms from bar 1's downbeat; then the level,
-    // the tempo and the day move on, unless it was again, stopped early, or at one spot.
-    private async Task Save(PlayOutcome how)
+    // A run kept, as practice mode made it, as a passage's: what it was (a passage read, one stopped, played again, one spot's, one
+    // a level is found with), its settings, every key as played and the click's beats, both in ms from bar 1's downbeat. Then the
+    // level, the tempo and the day move on, where it counts: the first time a passage is played whole, with both hands.
+    private async Task<long> SaveRun(PlayOutcome how, AttemptRecord attempt)
     {
-        if (result is null || passage is null || how.TimeAt is not { } timeAt) return;
-
-        var zero = timeAt(0);
-        var measures = new
+        var read = passage!;
+        var timed = how.InTime;
+        var whole = practice!.FromFirstBar && how.Loop is null && (!twoStaves || DuetOnTwo || practice.HandsNow == HandUse.Together);
+        // A run In time to its end with no key played (the look ran out with nobody at the piano) is no reading: the passage stays
+        // unread.
+        var unplayed = !how.Stopped && !used && timed is not null && how.Played.Count == 0;
+        var counts = !how.Stopped && !unplayed && spotPart == 0 && !used && whole && (timed is not null || !finding);
+        var kind = how.Stopped || unplayed ? "stopped" : spotPart > 0 ? "spot" : !counts ? "again" : finding ? "find" : timed is null ? "passage-wait" : "passage";
+        var bars = read.Score.Bars.Count(b => b.Number > 0);
+        var measures = timed is null ? KeptRun.WithMetrics(attempt.Measures, new { bars }) : KeptRun.WithMetrics(attempt.Measures, new
         {
-            inTime = result.InTimeAccuracy, right = result.Right, wrong = result.Wrong, missed = result.Missed, extra = result.Extra, audible = result.Audible, off = result.Off, holds = result.HoldsJudged, letGoEarly = result.LetGoEarly,
-            leanMs = result.LeanMs, leanPercent = result.LeanPercent, steadiness = result.SteadinessPercent, perMinute = result.CorrectPerMinute, keptGoing = result.KeptGoing,
-            drift = result.TempoDriftPercent, rmsMs = result.RmsMs, lost = result.LostOnKeyboard, worstBar = result.WorstBar, worstErrors = result.WorstBar is { } w ? result.ErrorsPerBar[w] : 0,
-            bars = passage.Score.Bars.Count(b => b.Number > 0), notes = result.Expected, stoppedAtBar = how.Stopped ? how.Bar : (int?)null,
-        };
-        var played = how.Played.Select(p => new[] { p.Midi, (p.OnNs - zero) / 1e6, (p.OffNs - zero) / 1e6, p.Velocity });
-        var beats = Enumerable.Range(-Math.Max(1, Settings.CountInBars) * passage.Score.Meter.Beats, (int)(measures.bars * passage.Score.Meter.Beats) + 8).Select(b => (timeAt(b) - zero) / 1e6);
-        var kind = how.Stopped ? "stopped" : spotPart > 0 ? "spot" : finding ? "find" : repeat ? "again" : "passage";
+            audible = timed.Audible, off = timed.Off, leanMs = timed.LeanMs, leanPercent = timed.LeanPercent, steadiness = timed.SteadinessPercent, perMinute = timed.CorrectPerMinute,
+            drift = timed.TempoDriftPercent, rmsMs = timed.RmsMs, lost = timed.LostOnKeyboard, worstBar = timed.WorstBar, worstErrors = timed.WorstBar is { } w ? timed.ErrorsPerBar[w] : 0,
+            bars, notes = timed.Expected, stoppedAtBar = how.Stopped ? how.Bar : (int?)null, restarts = how.Restarts,
+            firstTry = how.Restarts > 0 ? how.FirstPart?.InTime?.InTimeAccuracy : null, firstTryNotes = how.Restarts > 0 ? how.FirstPart?.InTime?.Expected : null,
+        });
         var avoid = avoidKey is { } k ? new { fifths = k.Fifths, minor = k.Minor } : null;
-        await Store.AddAttemptAsync(new AttemptRecord(0, DateTimeOffset.Now, Today, kind, spotPart > 0 ? (spotPart == 1 ? "bar" : "phrase") : variant?.ToString(), null, passage.Spec.Level, tempo, (long)passage.Seed,
-            System.Text.Json.JsonSerializer.Serialize(new { step = spotPart > 0 ? spotStep : reading.Step, style = passage.Style.ToString(), avoid, key = new { fifths = passage.Score.Key.Fifths, minor = passage.Score.Key.Minor }, spotBar = spotPart > 0 ? spotBar : (int?)null, excerpt = ready?.Excerpt?.Id, piece = ready?.Piece?.Id, bars = ready?.Measures }), System.Text.Json.JsonSerializer.Serialize(played), System.Text.Json.JsonSerializer.Serialize(beats), System.Text.Json.JsonSerializer.Serialize(measures), result.InTimeAccuracy, result.Clean, null));
-        await Store.AddMinutesAsync(Today, (DateTime.Now - lookStarted).TotalMinutes);
-
-        if (repeat || how.Stopped) return;
-        if (spotPart > 0)
+        var settings = JsonSerializer.Serialize(new
         {
-            if (spotPart == 2) await Store.MarkStepAsync(Today, StepKind.OneSpot);
-            return;
+            step = spotPart > 0 ? spotStep : madeAtStep, style = read.Style.ToString(), avoid, key = new { fifths = read.Score.Key.Fifths, minor = read.Score.Key.Minor },
+            spotBar = spotPart > 0 ? spotBar : (int?)null, excerpt = ready?.Excerpt?.Id, piece = ready?.Piece?.Id, bars = ready?.Excerpt is { } stretch ? $"{stretch.FirstBar}-{stretch.LastBar}" : null, stand = 1,
+        });
+        var (played, beats) = (attempt.Played, attempt.Beats);
+        if (how.TimeAt is { } timeAt)
+        {
+            var zero = timeAt(0);
+            var meter = read.Score.Meter;
+            played = JsonSerializer.Serialize(how.Played.Select(p => new[] { p.Midi, (p.OnNs - zero) / 1e6, (p.OffNs - zero) / 1e6, p.Velocity }));
+            beats = JsonSerializer.Serialize(Enumerable.Range(-Math.Max(1, Settings.CountInBars) * meter.Beats, bars * meter.Beats + 8).Select(b => (timeAt(b) - zero) / 1e6));
+        }
+        var id = await Store.AddAttemptAsync(attempt with
+        {
+            Kind = kind, Variant = spotPart > 0 ? (spotPart == 1 ? "bar" : "phrase") : timed is null ? "wait" : variant?.ToString(), SetId = null, Level = read.Spec.Level, Seed = (long)read.Seed,
+            Settings = settings, Played = played, Beats = beats, Measures = measures, Headline = timed?.InTimeAccuracy ?? attempt.Headline,
+        });
+        // The look is practice time too, once: the run's own minutes practice mode counts.
+        if (!lookCounted)
+        {
+            lookCounted = true;
+            await Store.AddMinutesAsync(Today, looked.TotalMinutes);
+        }
+        if (unplayed)
+        {
+            note = "Nothing was played, so this passage is still unread: Play when you're ready.";
+            return id;
+        }
+        var fresh = !used;
+        (used, stand, lastTimed) = (true, Stand.Read, timed);
+        if (how.Stopped) return id;
+
+        if (kind == "spot")
+        {
+            if (spotPart == 2 && timed is not null) await Store.MarkStepAsync(Today, StepKind.OneSpot);
+            return id;
+        }
+        if (kind == "again")
+        {
+            note = !fresh ? "For practice: a passage counts the first time it's played."
+                : finding ? "For practice: a level is found with Timed passages."
+                : "For practice: a passage counts played whole, with both hands.";
+            return id;
         }
 
-        if (finding)
+        // With a way that stops on a slip, it's the first try that was read at sight.
+        var first = how.FirstPart?.InTime ?? timed;
+        if (kind == "find")
         {
-            findResults.Add(result.InTimeAccuracy);
-            if (findResults.Count == 2)
+            findResults.Add(first!.InTimeAccuracy);
+            if (findResults.Count < 2) note = "One more at this level.";
+            else
             {
                 var (next, found) = Reading.FindLevel(findLevel, findResults);
                 findResults.Clear();
@@ -550,121 +693,86 @@
                     finding = false;
                     reading = ReadingState.Start with { Level = level, Step = 4, Tempo = Ladder.Level(level).Tempo.Min };
                     await Store.SaveTrackAsync("reading", reading);
+                    note = $"Your level is {level}: the next passage is at it.";
                 }
-                else findLevel = next!.Value;
+                else
+                {
+                    findLevel = next!.Value;
+                    note = $"Level {findLevel} next.";
+                }
             }
-            return;
+            return id;
         }
 
         passagesToday++;
-        // A real excerpt counts as reading done, and rests a few weeks; its grade isn't calibrated enough to move the level.
-        if (ready?.Excerpt is { } read) await Store.MarkExcerptReadAsync(read.Id, Today);
-        else if (variant == Variant.ReadAhead)
+        // A stretch of a real piece counts as reading done, and rests a few weeks; its grade isn't calibrated enough to move the level.
+        if (ready?.Excerpt is { } done) await Store.MarkExcerptReadAsync(done.Id, Today);
+        if (first is null)
         {
-            var verdict = result.InTimeAccuracy > 0.9 && result.KeptGoing ? Verdict.Good : result.InTimeAccuracy < 0.8 || !result.KeptGoing ? Verdict.TooHard : Verdict.Hold;
-            reading = reading with { ReadAheadBars = Reading.ReadAheadAfter(reading.ReadAheadBars, verdict, tempo, passage.Score.Meter.Beats) };
+            // A fresh passage is used up, even at your own pace: it's kept out of the timed track.
+            note = "Wait for notes is for the notes: Timed passages move your level.";
+            return id;
         }
-        else if (variant is null) reading = Reading.After(reading, result.InTimeAccuracy, result.KeptGoing).State;
+
+        var before = reading;
+        var share = Reading.AtSight(first.InTimeAccuracy, first.Expected, how.Restarts);
+        if (ready?.Excerpt is null && share is { } sight)
+        {
+            if (variant == Variant.ReadAhead)
+            {
+                var verdict = sight > 0.9 && first.KeptGoing ? Verdict.Good : sight < 0.8 || !first.KeptGoing ? Verdict.TooHard : Verdict.Hold;
+                reading = reading with { ReadAheadBars = Reading.ReadAheadAfter(reading.ReadAheadBars, verdict, tempo, read.Score.Meter.Beats) };
+            }
+            else if (variant is null) reading = Reading.After(reading, sight, first.KeptGoing).State;
+        }
         await Store.SaveTrackAsync("reading", reading);
         timedToday++;
         if (timedToday >= 2) await Store.MarkStepAsync(Today, StepKind.SightReading, timedPassages: timedToday);
+        note = Moved(before, how.Restarts > 0 ? first : null, share);
+        return id;
     }
 
-    private void Again()
+    // What a passage that counted moved, in a line over the stand: the level, its tempo, its next kind of difficulty, Read ahead's
+    // view; and, where slips stopped the run, that it's the first try the level goes by.
+    private string? Moved(ReadingState before, PassageResult? firstTry, double? share)
     {
-        StopRun();
-        repeat = true;
-        (timed, tapped, showTimeline) = (null, null, false);
-        BeginLook();
+        var moved = reading.Level > before.Level ? $"Level {reading.Level} from the next passage."
+            : reading.Level < before.Level ? $"Back to level {reading.Level} from the next passage."
+            : reading.Tempo > before.Tempo ? $"Up a notch: ♩ {reading.Tempo:0} from the next passage."
+            : reading.Tempo < before.Tempo ? $"Down a notch: ♩ {reading.Tempo:0} from the next passage."
+            : reading.Step > before.Step ? "The next passage brings in a little more of this level."
+            : reading.Step < before.Step ? "The next passage takes a step back."
+            : reading.ReadAheadBars < before.ReadAheadBars ? $"Read ahead narrows to the next {View(reading.ReadAheadBars)}."
+            : reading.ReadAheadBars > before.ReadAheadBars ? $"Read ahead widens to the next {View(reading.ReadAheadBars)}."
+            : null;
+        if (firstTry is null) return moved;
+
+        var counted = share is null ? "The first try stopped too soon to say anything of your level."
+            : $"Your level goes by the first try: {firstTry.InTimeAccuracy * 100:0}% of the {BarWords.Count(firstTry.Expected, "note")} it reached.";
+        return moved is null ? counted : $"{counted} {moved}";
     }
 
-    private async Task Slower()
+    // Sight-read's own lines under a run's details: where a stretch of a real piece is from, and keeping going.
+    private List<string> Lines()
     {
-        reading = reading with { Tempo = Math.Max(Ladder.Level(reading.Level).Tempo.Min, Math.Round(reading.Tempo * 0.9)), Recent = [] };
-        await Store.SaveTrackAsync("reading", reading);
-        await NewPassage();
+        List<string> lines = [];
+        if (ready?.Piece is { } from) lines.Add($"From {from.Title}{(from.Composer is { Length: > 0 } c ? $" by {c}" : "")}{(from.Tier == "B" && from.Credit is { } credit ? $". {credit}" : "")}.");
+        if (lastTimed is { KeptGoing: false }) lines.Add("You paused for more than one bar.");
+        return lines;
     }
 
-    private void Done()
+    // The piano plugged in or out: Duet and Hear first need it, so what a passage not yet read has may change with it.
+    private void Plugged() => _ = InvokeAsync(() =>
     {
-        StopRun();
-        if (From == "today") Nav.NavigateTo("");
-        else (stage, passage) = (Stage.Choose, null);
-    }
+        var had = variant;
+        ApplyVariant();
+        if (passage is not null && variant != had && !used && !playing) Restage(practice is { Ready: true });
+        StateHasChanged();
+    });
 
-    private void Tapped(string id)
+    public void Dispose()
     {
-        var note = result?.Notes.FirstOrDefault(n => n.Id == id);
-        if (note is null) return;
-
-        var name = passage!.Score.Key.Spell(note.Midi).ToString();
-        tapped = note.Outcome switch
-        {
-            Outcome.Right => $"{name}: right, {Math.Abs(note.ErrorMs ?? 0):0} ms {(note.ErrorMs < 0 ? "early" : "late")} ({Math.Abs(note.ErrorPercent ?? 0):0}% of the beat after your lean, {note.Band switch { Band.InTime => "in time", Band.Audible => "audible", _ => "off" }}).",
-            Outcome.Wrong => $"{name}: you played {passage.Score.Key.Spell(note.Played ?? 0)}.",
-            _ => $"{name}: not played.",
-        };
-    }
-
-
-    // Sight-read's own lines under the summary: where an excerpt is from, keeping going, and the bar with the most to fix.
-    private IEnumerable<string> Words()
-    {
-        if (result is null || passage is null) yield break;
-
-        if (ready?.Piece is { } from) yield return $"From {from.Title}{(from.Composer is { Length: > 0 } c ? $" by {c}" : "")}{(from.Tier == "B" && from.Credit is { } credit ? $". {credit}" : "")}.";
-        if (!result.KeptGoing) yield return "You paused for more than one bar.";
-    }
-
-    private string PhaseName() => stage switch
-    {
-        Stage.Hear => "Listen",
-        Stage.Look => LookSeconds is null ? "Looked" : "Look",
-        Stage.Run => "Bar",
-        _ => "Bars",
-    };
-
-    private string PhaseValue()
-    {
-        if (stage == Stage.Look) return $"{(LookSeconds is { } limit ? Math.Max(0, limit - LookedSeconds) : LookedSeconds):0}s";
-        if (session is null || passage is null || stage != Stage.Hear) return result is null && waited is null ? "–" : $"{passage!.Score.Bars.Count(b => b.Number > 0)}";
-
-        var barNs = 60e9 / tempo * passage.Score.Meter.Beats;
-        var since = Clock.NowNs - session.TimeAt(0);
-        var bars = passage.Score.Bars.Count(b => b.Number > 0);
-        return $"{Math.Clamp((int)Math.Floor(since / barNs) + 1, 1, bars)} of {bars}";
-    }
-
-    private double LookShare() => LookSeconds is { } limit ? Math.Min(100, LookedSeconds / limit * 100) : 0;
-
-    // The look's end starts the run by itself, once: with no piano to play on, nothing starts and the bar says why, and the look
-    // waits for Start (the piano's go key once it's in).
-    private void StartTicker()
-    {
+        Keyboard.Changed -= Plugged;
         ticker?.Dispose();
-        ticker = new Timer(_ =>
-        {
-            if (stage == Stage.Look && !lookRanOut && LookSeconds is { } limit && LookedSeconds >= limit)
-            {
-                lookRanOut = true;
-                // Only the timer needs an explicit render. The play bar starts through an EventCallback.
-                _ = InvokeAsync(async () =>
-                {
-                    await Run();
-                    if (stage == Stage.Run) StateHasChanged();
-                });
-            }
-            else if (stage is Stage.Look or Stage.Hear) _ = InvokeAsync(StateHasChanged);
-        }, null, 250, 250);
     }
-
-    private void StopRun()
-    {
-        ticker?.Dispose();
-        ticker = null;
-        session?.Dispose();
-        session = null;
-    }
-
-    public void Dispose() => StopRun();
 }

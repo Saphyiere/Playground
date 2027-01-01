@@ -2,6 +2,7 @@ using System.Text.Json;
 using Prima.Core.Generation;
 using Prima.Core.Music;
 using Prima.Core.Practice;
+using Prima.Core.Routines;
 using Prima.UI.Storage;
 
 namespace Prima.UI.Practice;
@@ -14,6 +15,9 @@ namespace Prima.UI.Practice;
 public sealed record ReadyPassage(Passage Passage, string Mei, string? Measures, IReadOnlyList<(string Id, double Quarter)>? Onsets, ExcerptRecord? Excerpt, PieceRecord? Piece)
 {
     public bool Real => Piece is not null;
+
+    /// <summary>A stretch of a real piece: the piece's whole score, which it was cut from.</summary>
+    public Score? Whole { get; init; }
 }
 
 /// <summary>
@@ -49,7 +53,28 @@ public static class DayPassages
         var onsets = score.Expected().GroupBy(n => n.Tick).Select(g => (g.First().Id, (g.Key + pickup) / (double)Ticks.Quarter)).ToList();
         var name = $"{piece.Title}{(piece.Composer is { Length: > 0 } c ? $", {c.Split(' ')[^1]}" : "")}";
         var passage = new Passage(score, Ladder.Level(level), 0, Style.Plain, description ?? $"Bars {Math.Max(1, first)} to {last} of {name}");
-        return new ReadyPassage(passage, mei, $"{first + offset}-{last + offset}", onsets, excerpt, piece);
+        return new ReadyPassage(passage, mei, $"{first + offset}-{last + offset}", onsets, excerpt, piece) { Whole = whole };
+    }
+
+    /// <summary>
+    /// Bars <paramref name="first"/> to <paramref name="last"/> of a piece as music of their own for practice mode's stand, which
+    /// plays what it's given whole: written out again as a routine's excerpt is (<see cref="RoutineMusic"/>), numbered from 1 (a
+    /// pickup 0) as every piece is, and checked note for note against the piece's. Null where they can't be written faithfully
+    /// (more than eight bars, voices that overlap): the reader gets other music instead.
+    /// </summary>
+    public static (Score Score, string Mei)? OnStand(Score whole, int first, int last, double tempo)
+    {
+        try
+        {
+            var cut = RoutineMusic.Build(whole, new RoutineItem { Kind = "excerpt", TargetId = "source", Hands = HandUse.Together, Tempo = tempo, FirstBar = first, LastBar = last, Repetitions = 1, PreparationBeats = 0 });
+            var mei = MeiWriter.Write(cut, tempo);
+            var read = MeiReader.Read(mei);
+            return (read, MeiReader.Renumber(mei, read));
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The key a passage attempt was read in, from its settings; null for one saved without it.</summary>

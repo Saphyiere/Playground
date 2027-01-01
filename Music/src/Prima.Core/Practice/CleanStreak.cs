@@ -5,7 +5,7 @@ namespace Prima.Core.Practice;
 /// <summary>
 /// What a slip does to a run In time, chosen for each piece under its bar's More. A slip is a wrong note, a missed one, or one put
 /// right a moment after: what's heard as it's played. An extra key, and with Timing too a note off the beat, spoil a time round
-/// once it's scored, but never stop a run.
+/// once it's scored, but never stop a run: except with Start over, where Timing too makes a note off the beat a slip as well.
 /// </summary>
 public enum SlipWay
 {
@@ -17,6 +17,13 @@ public enum SlipWay
 
     /// <summary>As Back a bar, then that bar with one either side goes round until it's clean so many times in a row, and on.</summary>
     LockIn,
+
+    /// <summary>
+    /// The click stops, and a moment later counts in again from where the run started (the first bar, the bar chosen, or the loop's
+    /// first): a run gets to its end only by being played through without a slip. The owner, 31 December 2026: "if you mess up, it
+    /// restarts the whole … part until you get it perfect", and "restart if any error, and timing error".
+    /// </summary>
+    StartOver,
 }
 
 /// <summary>Where a slip takes a run, for Back a bar and Lock in.</summary>
@@ -33,6 +40,12 @@ public static class Slips
 
     /// <summary>Where a run counts in again after a slip in <paramref name="bar"/>: the bar before, never before <paramref name="first"/> (the loop's or the piece's).</summary>
     public static int Back(int bar, int first) => Math.Max(first, bar - 1);
+
+    /// <summary>
+    /// Where a run counts in again after a slip in <paramref name="bar"/>, by the way chosen: Start over, the bar the run started at
+    /// (<paramref name="started"/>); otherwise the bar before the slip, never before <paramref name="first"/>.
+    /// </summary>
+    public static int Again(SlipWay way, int bar, int started, int first) => way == SlipWay.StartOver ? started : Back(bar, first);
 
     /// <summary>The bars Lock in goes round after a slip in <paramref name="bar"/>: it, with one either side, never outside <paramref name="first"/> to <paramref name="last"/> (the loop's, or the piece's).</summary>
     public static (int From, int To) Spot(int bar, int first, int last)

@@ -116,6 +116,19 @@ public class PracticeTests
         Assert.Equal(67, slower.Tempo);
     }
 
+    // Under a way that stops the run on a slip (Start over), a passage counts for the level as its first try: the share right
+    // and in time of the notes it reached. A first try stopped inside its first four notes says too little, and counts for
+    // nothing; a run with no restart counts as it always did, however short.
+    [Fact]
+    public void APassageReadWithRestartsCountsAsItsFirstTryUnlessThatStoppedInsideFourNotes()
+    {
+        Assert.Equal(0.9, Reading.AtSight(0.9, reached: 20, restarts: 2));
+        Assert.Equal(0.75, Reading.AtSight(0.75, reached: Reading.LeastRead, restarts: 1));
+        Assert.Null(Reading.AtSight(0.5, reached: 2, restarts: 1));
+        Assert.Null(Reading.AtSight(0, reached: 1, restarts: 3));
+        Assert.Equal(0.5, Reading.AtSight(0.5, reached: 2, restarts: 0));
+    }
+
     [Fact]
     public void StoppingDropsTheTempoAtOnce()
     {

@@ -99,6 +99,18 @@ public static class Reading
         if (level >= Ladder.Top) return (null, Ladder.Top);
         return (Math.Min(Ladder.Top, level + 2), null);
     }
+
+    /// <summary>The fewest notes a first try has to reach before a slip for it to say anything of the reading.</summary>
+    public const int LeastRead = 4;
+
+    /// <summary>
+    /// What a passage says of reading at sight where a slip stops the run and it's counted in again (When I slip: Back a bar,
+    /// Lock in, Start over): its first try alone, the share right and in time of the notes it reached, since every try after has
+    /// seen the bars played. A slip at the twentieth note reads as one note in twenty does with nothing stopping the run, so the
+    /// level moves as it would there. A first try stopped inside its first <see cref="LeastRead"/> notes says too little: null,
+    /// and the passage leaves the level where it is. With no restart it's the run's own figure.
+    /// </summary>
+    public static double? AtSight(double firstTry, int reached, int restarts) => restarts > 0 && reached < LeastRead ? null : firstTry;
 }
 
 /// <summary>The other drills' step on their own ladders: over 90% in two sets in a row steps up, under 80% steps back (ours).</summary>

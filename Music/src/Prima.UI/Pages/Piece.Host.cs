@@ -215,6 +215,95 @@ public partial class Piece
 
     [Parameter] public string? BackRoute { get; set; }
 
+    /// <summary>
+    /// The host's own way back, where it isn't another address (Sight-read's front, on the same screen): asked in place of going
+    /// anywhere, under the host's name for it (<see cref="BackName"/>).
+    /// </summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>
+    /// A run that starts by itself (Sight-read's look): the seconds until it, said on Play, and how much of the wait is over (0 to
+    /// 1), drawn filling the key (<see cref="Components.PlayAlong.StartsIn"/>).
+    /// </summary>
+    [Parameter] public int? PlayIn { get; set; }
+
+    [Parameter] public double PlayInShare { get; set; }
+
+    /// <summary>
+    /// What the piano plays along with a run In time, from the host (Sight-read's Duet at a one-hand level: a bass note a bar): each
+    /// key, its beat from the music's first downbeat, and how many beats. A run from a later bar has what's left of it; a loop none.
+    /// </summary>
+    [Parameter] public IReadOnlyList<(int Midi, double Beat, double Beats)>? PianoPart { get; set; }
+
+    /// <summary>The piano playing the other hand's part whenever one hand is chosen, asked by the host (Sight-read's Duet), whatever More says.</summary>
+    [Parameter] public bool AskPlayAlong { get; set; }
+
+    /// <summary>
+    /// Read ahead: how much of the music shows ahead of the cursor while a run plays In time, in quarters, the rest covered
+    /// (Sight-read's variant). Null: all of it shows.
+    /// </summary>
+    [Parameter] public double? ReadAhead { get; set; }
+
+    /// <summary>Play's word where it would say Play: the host's ("Again", once Sight-read's passage has been read).</summary>
+    [Parameter] public string? PlayWord { get; set; }
+
+    /// <summary>
+    /// Which of the piano's two keys presses Play between runs: "go", or "again" where the host's way on is the go by then
+    /// (<see cref="Components.PlayAlong.StartPiano"/>).
+    /// </summary>
+    [Parameter] public string PlayPiano { get; set; } = "go";
+
+    /// <summary>
+    /// Whether a run is held to an exercise's goals as well as its notes and timing (what the music marks, chords and hands
+    /// together, notes held their length): its review leads with the first of those it missed, and it isn't clean without them.
+    /// Not for music read at sight.
+    /// </summary>
+    [Parameter] public bool ExerciseGoals { get; set; } = true;
+
+    /// <summary>
+    /// Whether a run's review gives a tempo to go again at (a notch faster after a clean run, slower after one wrong all through).
+    /// Not for music read at sight: the next passage's tempo follows how this one went.
+    /// </summary>
+    [Parameter] public bool TempoAdvice { get; set; } = true;
+
+    /// <summary>
+    /// Whether a run goes again by itself where Settings say so (Repeat automatically). Not where the music is new each time
+    /// (Sight-read): there the way on is the next passage.
+    /// </summary>
+    [Parameter] public bool RunsAgain { get; set; } = true;
+
+    /// <summary>Told each time the music on the stand has been drawn whole: a host that times a look at it starts there.</summary>
+    [Parameter] public EventCallback Drawn { get; set; }
+
+    /// <summary>Whether the music the host gave last is on the stand with a run ready to play from it: read, on the bar, and drawn.</summary>
+    public bool Ready => !loading && HostMusic is not null && ReferenceEquals(mei, HostMusic) && play is not null && ReferenceEquals(play.Music, music) && Playable;
+
+    /// <summary>Whether something covers the music (the player settings, About, What's this, the pen): a host timing a look at it waits.</summary>
+    public bool Covered => settingsOpen || about || explain || penOn;
+
+    /// <summary>
+    /// Listen, asked by the host: the piano plays the music once, nothing judged (Sight-read's Hear first). Whether it started:
+    /// with no piano that takes notes it doesn't.
+    /// </summary>
+    public Task<bool> ListenAsync() => play?.Listen(music) ?? Task.FromResult(false);
+
+    /// <summary>
+    /// Only the music's opening shown, so many quarters of it, until a run plays (Read ahead's look); with none given, all of it
+    /// again.
+    /// </summary>
+    public Task ShowOpeningAsync(double? quarters) => sheet is null ? Task.CompletedTask : quarters is { } opening ? sheet.ShowOpening(opening) : sheet.StopCursor();
+
+    // The host told the music is drawn, without the sheet waiting for what the host does then.
+    private void TellDrawn()
+    {
+        if (Drawn.HasDelegate) _ = InvokeAsync(() => Drawn.InvokeAsync());
+    }
+
+    // What the host asked the run's music to have, as it was last made with them.
+    private (bool Along, IReadOnlyList<(int Midi, double Beat, double Beats)>? Part, double? Ahead) appliedExtras;
+
+    private bool PlaysAlong => playAlong || AskPlayAlong;
+
     /// <summary>The hands a piece's hands are kept under, in Settings, for each piece: the host's screen reads them there too.</summary>
     public static string HandsKeyOf(string pieceId) => $"Library.Hands.{pieceId}";
 
@@ -241,7 +330,11 @@ public partial class Piece
 
     /// <summary>Stops a run, keeping what it played, before the host's screen goes (a routine's Next).</summary>
     public Task StopAndSaveAsync() => play?.StopAndSaveAsync() ?? Task.CompletedTask;
-    public Task<bool> StartRunAsync() => play?.Start() ?? Task.FromResult(false);
+    /// <summary>
+    /// Play, asked by the host (a look's end): with the music on the stand as it stands now, which the bar may not have been
+    /// given yet.
+    /// </summary>
+    public Task<bool> StartRunAsync() => play?.Start(music) ?? Task.FromResult(false);
 
     // The words over the title: the host's, or the composer and the work.
     private string OwnKicker => HostKicker ?? string.Join(" · ", new[] { piece!.Composer, piece.Work }.Where(s => !string.IsNullOrEmpty(s)));
@@ -251,9 +344,11 @@ public partial class Piece
     private async Task TakeHostMusic(string? given)
     {
         if (given is null || loading || piece is null) return;
+        // A host's name for its music can change with it (Sight-read's passages): the piece on the stand is called what it says now.
+        if (GeneratedTitle is { } title && piece.Title != title) piece = piece with { Title = title };
         if (given == hostMusicTaken)
         {
-            if (GeneratedTitle is not null && !playing && (appliedHands != AskHands || appliedTempo != AskTempo))
+            if (GeneratedTitle is not null && !playing && (appliedHands != AskHands || appliedTempo != AskTempo || appliedExtras != (AskPlayAlong, PianoPart, ReadAhead)))
             {
                 TakeAsked();
                 StartAt(from);

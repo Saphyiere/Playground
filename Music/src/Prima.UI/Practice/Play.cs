@@ -182,10 +182,19 @@ public sealed record PlayOutcome(PlayMode Mode, PassageResult? InTime, WaitResul
 
     /// <summary>Round a loop, the time round a slip cut short: what was played of it, up to the slip, as a pass.</summary>
     public PiecePass? CutShort { get; init; }
+
+    /// <summary>A go that slips cut and counted in again (<see cref="Go"/>): how many times. None for a run no slip stopped.</summary>
+    public int Restarts { get; init; }
+
+    /// <summary>
+    /// A go that slips cut: what it played up to its first slip, scored as a run stopped there. What was read before anything
+    /// stopped it, for a screen that measures that (Sight-read's level). Null for a run no slip stopped: the run itself.
+    /// </summary>
+    public PlayOutcome? FirstPart { get; init; }
 }
 
 /// <summary>
-/// A go at a piece that slips cut and counted in again (Back a bar, Lock in) as one run: its parts, each up to a slip, and its end.
+/// A go at a piece that slips cut and counted in again (Back a bar, Lock in, Start over) as one run: its parts, each up to a slip, and its end.
 /// All its notes are scored together; round a loop it's its last time round, as a loop's run is, with every time round in order
 /// (those a slip cut short too); and on the music each note shows the worst it was played.
 /// </summary>
@@ -206,6 +215,7 @@ public static class Go
             InTime = result, Played = [.. all.SelectMany(p => p.Played)], Stopped = ended.Stopped, Bar = ended.Bar, Loop = loop,
             Passes = [.. all.SelectMany(p => p.CutShort is { } cut ? [.. p.Passes, cut] : p.Passes)], Marks = Worst(all.SelectMany(p => p.Marks)),
             Judged = end.InTime is null ? ended.Judged : end.Judged, Slipped = false, CutShort = null,
+            Restarts = parts.Count, FirstPart = parts[0],
         };
     }
 

@@ -18,11 +18,10 @@ namespace Prima.UI.Tests;
 /// </summary>
 public class SightReadFirstTimeTests
 {
-    // SightRead.razor:407-417 (Run) sets the page to "running" before it asks the play bar to start, and the play bar can decline
-    // without a word: with no piano plugged in, PlayAlong.razor:429-433 only says so for four seconds. The look's end starts the
-    // run by itself (SightRead.razor:620), so a first passage looked at for longer than the look, before the piano is in, leaves
-    // the page running nothing. From then on Start goes to Run(), which returns at once because the page isn't looking any more:
-    // the tap does nothing, and the key goes when the page next draws.
+    // The look's end starts the run by itself, and the play bar can decline: with no piano plugged in it only says so for four
+    // seconds. A page that had taken itself to be running by then left a first passage, looked at for longer than the look before
+    // the piano was in, with a key that did nothing. On practice mode's screen the bar's own Play is the only start there is, and
+    // it stays.
     [Fact]
     public async Task AfterTheLookRunsOutWithNoPianoStartStillStartsOnceItsPluggedIn()
     {

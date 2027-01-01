@@ -1022,7 +1022,8 @@ a {
     margin-top: var(--space-3);
 }
 
-.settings-panel > .settings-section + .settings-section:not([hidden]) {
+/* A line between the sections that show: not over the first of them, whatever is hidden before it (another tab's). */
+.settings-panel > .settings-section:not([hidden]) ~ .settings-section:not([hidden]) {
     padding-top: var(--space-4);
     border-top: 1px solid var(--seam);
 }
@@ -1218,6 +1219,12 @@ a {
     padding: 3px;
     border-radius: var(--mu-r-control);
     background: var(--meter-off);
+}
+
+/* On or off, in a row of its own (a setting's switch): right after its label, where a row's keys start, not at the row's far end
+   a screen's width from what it switches. */
+.control-row > .play-mode {
+    margin-left: 0;
 }
 
 .play-bar .play-mode ~ .mu-btn,
@@ -1711,26 +1718,36 @@ a.mu-btn {
     fill: var(--sheet);
 }
 
-/* Sight-read: the heading and readouts above the sheet, the look's bar, and the summary under it. */
+/* Sight-read's front: its head, its choices on one panel, and its keys. Its passages are on practice mode's page. */
 .reading {
     display: flex;
     flex-direction: column;
     gap: 20px;
 }
 
-.reading-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px;
+/* The level, stepped: − and + either side of its figure, and what the level reads after them, taking the rest of the row. */
+.reading-level {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
 }
 
-.reading-on .page-title {
-    font-size: 26px;
-    line-height: 32px;
+.reading-level .control-value {
+    min-width: 2ch;
+    text-align: center;
+    font-size: 22px;
+    line-height: 28px;
 }
 
-.reading-start {
+.reading-choices [data-choice="level"] > .control-note {
+    flex: 1 1 280px;
+}
+
+.reading-today {
+    flex: 1 1 280px;
+}
+
+.reading-spot {
     max-width: 760px;
 }
 
@@ -1749,19 +1766,32 @@ a.mu-btn {
     line-height: 26px;
 }
 
-.reading-look {
-    flex: 1;
-    min-width: 96px;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--meter-off);
+/* A start that comes by itself (Sight-read's look): Play says in how long, and the wait fills the key from its left, under its
+   words. Nothing else on the bar moves for it. */
+.play-start-soon {
+    position: relative;
     overflow: hidden;
+    isolation: isolate;
 }
 
-.reading-look > span {
-    display: block;
-    height: 100%;
-    background: var(--meter-on);
+.play-start-soon::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: calc(var(--start-wait, 0) * 100%);
+    background: rgb(0 0 0 / 0.18);
+    transition: width 250ms linear;
+}
+
+.play-start-in {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .play-start-soon::before {
+        transition: none;
+    }
 }
 
 .reading-bar .mu-btn {
@@ -3202,44 +3232,6 @@ html[data-theme="porcelain-night"] {
     }
 }
 
-.timeline {
-    margin: 0;
-}
-
-.timeline svg {
-    display: block;
-    width: 100%;
-    height: 120px;
-    border-radius: var(--radius-display);
-    background: var(--sheet);
-}
-
-.timeline-band.audible {
-    fill: rgba(183, 101, 12, 0.10);
-}
-
-.timeline-band.in-time {
-    fill: rgba(70, 120, 60, 0.14);
-}
-
-.timeline-zero {
-    stroke: var(--sheet-faint);
-    stroke-width: 1;
-}
-
-.timeline-note {
-    fill: var(--sheet-ink);
-}
-
-.timeline-note.off {
-    fill: var(--mark-timing);
-}
-
-.timeline-miss {
-    stroke: var(--mark-wrong);
-    stroke-width: 2;
-}
-
 @media (orientation: portrait) {
     .reading-bar {
         flex-wrap: wrap;
@@ -3595,11 +3587,6 @@ html[data-theme="porcelain-night"] {
 .trend-point-partial {
     fill: var(--screen);
     stroke: var(--accent);
-}
-
-.spot-frame .sheet {
-    max-width: 640px;
-    margin: 0 auto;
 }
 
 /* The Library: the collection by level, a row a piece; preparing it the first time. */
@@ -4343,7 +4330,6 @@ html[data-full] .bar-strip {
    the bar and a run's summary leave. The same on every screen that plays music: what a screen has around the bar and the music
    (its head, its choices, its words) is marked full-hide. */
 html[data-full] .shell > .mu-nav,
-html[data-full] .piece .reading-head,
 html[data-full] .piece-about,
 html[data-full] .full-hide {
     display: none !important;
@@ -4455,10 +4441,6 @@ html[data-full] .piece .summary {
     .piece-frame {
         height: calc(100dvh - 330px);
     }
-}
-
-.reading-head .mu-status {
-    white-space: nowrap;
 }
 
 /* Portrait: the page as large as it goes. */
@@ -8204,6 +8186,19 @@ button.up-artist {
     gap: 6px;
 }
 
+/* Settings: a row of many choices (the accent, the daily goal, the piano's click) keeps its keys together, beside the label
+   where they fit and under it as one where they don't, never one key alone on a second line. Sized as a row's own keys are. */
+.settings-panel .control-row > .choice-set {
+    flex: 1 1 auto;
+    gap: 12px;
+}
+
+.settings-panel .control-row > .choice-set > .mu-toggle {
+    flex: 1 1 64px;
+    min-width: max-content;
+    max-width: 192px;
+}
+
 /* Eight distances share a row in portrait, with the same keys as other exercise families. */
 @media (max-width: 900px) {
     .play-more .drill-choices [data-variation="interval"] .choice-set {
@@ -8230,7 +8225,6 @@ button.up-artist {
 }
 
 :is(.change-panel, .choice-panel, .piece-options) .mu-toggle[aria-pressed="true"] {
-    transform: translateY(2px);
     box-shadow: 0 1px 0 #b5afa4;
     background: #ece8df;
 }
@@ -9179,6 +9173,14 @@ html[data-theme^="porcelain"] .page-title {
     text-transform: none;
 }
 
+/* A piece's long title, in this look's serif: small enough to read on a line or two, so the music keeps its room (the base's
+   rule for it, which the title's own size above would otherwise win over). */
+html[data-theme^="porcelain"] .piece .page-title-long {
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: 0;
+}
+
 html[data-theme^="porcelain"] .section-title {
     font-family: var(--font-pc-serif);
     font-size: 26px;
@@ -9319,8 +9321,19 @@ html[data-theme^="porcelain"] .mu-toggle[aria-pressed="true"] {
     box-shadow: none;
 }
 
+/* A key in a row: as wide as a short word's at least, and never narrower than its own words. A row too narrow for its keys
+   wraps them whole; none is squeezed until its name breaks in two or spills out of it. */
 html[data-theme^="porcelain"] .control-row .mu-toggle {
-    min-width: 88px;
+    flex-basis: 88px;
+    flex-shrink: 0;
+    min-width: max-content;
+}
+
+/* Six tabs on one line at the tablet's portrait width. */
+@media (max-width: 860px) {
+    html[data-theme^="porcelain"] .settings-tabs > .settings-tab {
+        padding-inline: 10px;
+    }
 }
 
 /* Two- or three-way choices (the mode, Settings' tabs): a white thumb on a grey track. */
@@ -9745,10 +9758,6 @@ html[data-theme="porcelain-night"] .key-piano-white:not([aria-pressed="true"]) {
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
-html[data-theme^="porcelain"] .control-row .mu-toggle.accent-choice {
-    min-width: 0;
-}
-
 /* Opening: the Android splash's card with a staff and three notes, each lighting in the accent as an unseen cursor passes. */
 .opening-porcelain {
     display: none;
@@ -10002,8 +10011,7 @@ html[data-theme^="porcelain"] .pause-title {
 
 /* The music takes what the head, the review, the bar and the foot leave; they keep their own heights. Its paper fills its room
    down to the review or the bar, however few lines it has. */
-:is(.practice-page, .piece-fit) .piece-frame.sheet-frame > .sheet,
-.reading-on > .sheet-frame > .sheet {
+:is(.practice-page, .piece-fit) .piece-frame.sheet-frame > .sheet {
     min-height: 100%;
     box-sizing: border-box;
 }
@@ -10012,7 +10020,6 @@ html[data-theme^="porcelain"] .pause-title {
     flex: none;
 }
 
-.reading-on > .sheet-frame,
 .drill-page > .sheet-frame {
     flex: 1 1 auto;
     min-height: 0;
@@ -10033,11 +10040,6 @@ html[data-theme^="porcelain"] .pause-title {
 .practice-page > .play-bar,
 .practice-page > .play-foot:not(.play-bar ~ .play-foot) {
     margin-top: auto;
-}
-
-.reading-on {
-    flex: 1 1 0;
-    min-height: 0;
 }
 
 /* Keep the keys and the count in the same places as the player finishes a set and reads the next score. */
@@ -10235,18 +10237,51 @@ html[data-theme^="porcelain"] .pause-title {
 }
 
 /* Done stays in sight at the panel's foot while its groups scroll above it: on a strip of the panel's own ground, across the
-   whole panel and down to its edge (the panel's foot room is the strip's), so nothing scrolls by beside Done or under it. */
+   whole panel, its side room too, and down to its edge (the panel's foot room is the strip's), so nothing scrolls by beside
+   Done or under it. What scrolls under the strip fades out above it: a row cut there reads as more below, not as a broken
+   one. */
 .play-more .change-panel-end {
     grid-column: 1 / -1;
     position: sticky;
     bottom: 0;
-    margin: 0;
-    padding: 10px 0 20px;
+    margin: 0 -24px;
+    padding: 10px 24px 20px;
     background: inherit;
+}
+
+.play-more .change-panel-end::before {
+    content: "";
+    position: absolute;
+    inset: -28px 0 100% 0;
+    background: inherit;
+    -webkit-mask-image: linear-gradient(to top, #000, transparent);
+    mask-image: linear-gradient(to top, #000, transparent);
+    pointer-events: none;
+}
+
+/* The panel opens over the music and stops at the music's top: it never lies half across the page's head, the title's top
+   showing over its edge. Where the browser can't hold it to the stage (an older WebView), the height above stands. */
+@supports (top: anchor(--piece-stage top)) {
+    .piece-fit .piece-stage {
+        anchor-name: --piece-stage;
+    }
+
+    .piece-fit .change-panel.play-more {
+        position: fixed;
+        inset: anchor(--piece-stage top) anchor(--piece-stage right) anchor(--piece-stage bottom) anchor(--piece-stage left);
+        max-height: none;
+    }
 }
 
 .play-more .control-row {
     flex-wrap: wrap;
+}
+
+/* When I slip's four ways: in one line where the group is wide enough for all four, else two and two, alike in width: never
+   three with the fourth alone under them. */
+.play-more .slip-choice .slip-ways > .mu-toggle {
+    flex: 0 0 clamp((100% - 36px) / 4, (470px - 100%) * 999, (100% - 12px) / 2);
+    justify-content: center;
 }
 
 /* A row's keys kept together: beside its label where they fit, else under it as one, never a key alone under the label (a

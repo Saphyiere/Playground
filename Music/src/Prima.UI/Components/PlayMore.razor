@@ -59,13 +59,8 @@
                 @Music
                 @if (Marks)
                 {
-                    <div class="control-row">
-                        <span class="control-label">While you play</span>
-                        <div class="choice-set">
-                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.Cursor)" @onclick="() => Save(() => Settings.Cursor = !Settings.Cursor)"><span class="mu-led"></span>Show cursor</button>
-                            <button type="button" class="mu-toggle" data-piano="off" aria-pressed="@On(Settings.LiveMarks)" @onclick="() => Save(() => Settings.LiveMarks = !Settings.LiveMarks)"><span class="mu-led"></span>Mark notes as I play</button>
-                        </div>
-                    </div>
+                    <SettingSwitch Label="Show cursor" Value="Settings.Cursor" Changed="on => Save(() => Settings.Cursor = on)" />
+                    <SettingSwitch Label="Mark notes as I play" Value="Settings.LiveMarks" Changed="on => Save(() => Settings.LiveMarks = on)" />
                 }
             </div>
         }

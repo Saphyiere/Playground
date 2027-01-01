@@ -5,8 +5,9 @@ using Prima.UI.Storage;
 namespace Prima.UI.Pages;
 
 // When I slip, on a piece's Practice: the way a run takes a slip, chosen for the piece under its bar's More (Keep going, Back a
-// bar, Lock in), and what a slip does to a run then. A go is a run from Play to its end. A slip cuts it, and it counts in again
-// where the way says; what it played up to each slip is a part of the go, kept with its end as one run once the go is over.
+// bar, Lock in, Start over), and what a slip does to a run then. A go is a run from Play to its end. A slip cuts it, and it counts
+// in again where the way says (the bar before; or with Start over where the run started, and then, with Timing too, a note off the
+// beat is a slip as well); what it played up to each slip is a part of the go, kept with its end as one run once the go is over.
 // Lock in's spots go round in between, each kept as a loop of its own. A loop of yours with Lock in, or the look back's Practice
 // it (two, whatever the way), is counted to its clean times round in a row, and ends there with a notch faster or play on.
 public partial class Piece
@@ -40,21 +41,25 @@ public partial class Piece
 
     private string SlipKey => $"Library.Slip.{Id}";
 
-    private static SlipWay SlipWayOf(string? kept) => kept switch { "back" => SlipWay.BackABar, "lock" => SlipWay.LockIn, _ => SlipWay.KeepGoing };
+    private static SlipWay SlipWayOf(string? kept) => kept switch { "back" => SlipWay.BackABar, "lock" => SlipWay.LockIn, "start" => SlipWay.StartOver, _ => SlipWay.KeepGoing };
 
     private async Task SetSlipWay(SlipWay way)
     {
         slipWay = way;
         (goal, goalBars, reached) = (null, null, null);
-        await Store.SetSettingAsync(SlipKey, way switch { SlipWay.BackABar => "back", SlipWay.LockIn => "lock", _ => null });
+        await Store.SetSettingAsync(SlipKey, way switch { SlipWay.BackABar => "back", SlipWay.LockIn => "lock", SlipWay.StartOver => "start", _ => null });
     }
 
-    // A slip stops the run with Back a bar or Lock in.
+    // A slip stops the run with Back a bar, Lock in or Start over.
     private Func<PlayOutcome, Task<PlayMusic?>>? SlipStops => slipWay == SlipWay.KeepGoing ? null : Slipped;
 
+    // Start over with Timing too: a note off the beat is a slip as well, and stops the run.
+    private bool TimingStops => slipWay == SlipWay.StartOver && Settings.SlipTiming;
+
     // A slip, or the page's own cut: where the run counts in again. Back a bar: the bar before, inside the loop if one is set.
-    // Lock in: the slip's bar with one either side (inside your loop) goes round, or, round its spot already, it again. Away
-    // from Practice, or with nowhere to go on, nothing: the run ends there.
+    // Start over: where the run started (the first bar, the bar chosen, the loop's first). Lock in: the slip's bar with one either
+    // side (inside your loop) goes round, or, round its spot already, it again. Away from Practice, or with nowhere to go on,
+    // nothing: the run ends there.
     private Task<PlayMusic?> Slipped(PlayOutcome part)
     {
         if (stage != Stage.Practice || score is null) return Task.FromResult<PlayMusic?>(null);
@@ -71,7 +76,13 @@ public partial class Piece
         {
             parts.Add(part);
             goal?.Add(false);
-            return Task.FromResult(MusicAt(Slips.Back(part.Bar, loopTo is null ? FirstBar : from)));
+            // Start over says why the click stopped: where it goes on from isn't near the slip, as Back a bar's is.
+            if (slipWay == SlipWay.StartOver)
+            {
+                var why = part.InTime is { Wrong: 0, Missed: 0 } ? "Off the beat" : "A slip";
+                Say($"{why} in {BarWords.Bar(part.Bar)}: from {(from == FirstBar && loopTo is null ? "the start" : BarWords.Bar(from))} again");
+            }
+            return Task.FromResult(MusicAt(Slips.Again(slipWay, part.Bar, from, loopTo is null ? FirstBar : from)));
         }
         if (spot is { } s)
         {

@@ -180,7 +180,13 @@
         {
             @* The key looks off when there's nothing it can start (no music yet, a set all played), and with no piano plugged in,
                when a tap says so over the bar: a run is played on the piano. *@
-            <button type="button" class="mu-btn mu-primary play-start @(CanStart && Keyboard.Name is not null ? "" : "mu-btn-off")" data-piano="go" data-explain="play" disabled="@(!CanStart)" @onclick="StartPressed">@StartLabel</button>
+            <button type="button" class="mu-btn @(StartPiano == "go" ? "mu-primary" : null) play-start @(StartsIn is null ? null : "play-start-soon") @(CanStart && Keyboard.Name is not null ? "" : "mu-btn-off")" data-piano="@StartPiano" data-explain="play" disabled="@(!CanStart)"
+                    style="@(StartsIn is null ? null : $"--start-wait: {Math.Clamp(StartsInShare, 0, 1).ToString("0.###", CultureInfo.InvariantCulture)}")" @onclick="StartPressed">
+                <span>@StartLabel@if (StartsIn is { } seconds)
+                {
+                    <span class="play-start-in"> in @(seconds)s</span>
+                }</span>
+            </button>
         }
         @RunKeys
         @if (startNeeds is not null)
@@ -210,15 +216,27 @@
 
     [Parameter] public bool CanStart { get; set; } = true;
 
-    /// <summary>Whether the bar has Start: a screen that starts its runs itself (Sight-read, after its look) can leave it off.</summary>
+    /// <summary>Whether the bar has Start: a screen that has nothing to play on the piano (a PDF's pages, a listen) leaves it off.</summary>
     [Parameter] public bool ShowStart { get; set; } = true;
 
-    /// <summary>What Start does on a screen that starts its runs itself with the music it's showing; otherwise Start runs Music.</summary>
-    [Parameter] public EventCallback OnStart { get; set; }
+    /// <summary>
+    /// A start that comes by itself (Sight-read's look): the seconds until it, said on the key ("Play in 12s"), with how much of
+    /// the wait is over (0 to 1), drawn filling the key. A press starts at once, as ever.
+    /// </summary>
+    [Parameter] public int? StartsIn { get; set; }
+
+    [Parameter] public double StartsInShare { get; set; }
+
+    /// <summary>
+    /// Which of the piano's two keys presses Start between runs: "go" (the C♯ above middle C), as the screen's main key, or "again"
+    /// (the D♯) where the screen's way on is the main key by then and Start plays the same music again (Sight-read, once a passage
+    /// has been read: its Next passage is the go). It's the orange key only while it's the go.
+    /// </summary>
+    [Parameter] public string StartPiano { get; set; } = "go";
 
     /// <summary>
     /// The screen's own, first in the bar: what goes with its runs and has nowhere else in full screen (a piece's Finish practice
-    /// there, Sight-read's look).
+    /// there).
     /// </summary>
     [Parameter] public RenderFragment? Readouts { get; set; }
 
@@ -253,6 +271,12 @@
     /// the same. Null: a slip is played through, as it always was.
     /// </summary>
     [Parameter] public Func<PlayOutcome, Task<PlayMusic?>>? OnSlip { get; set; }
+
+    /// <summary>
+    /// With <see cref="OnSlip"/>: a right key more than a tenth of a beat off its time (after the run's lean so far, as it's marked
+    /// early or late while you play) is a slip too, and stops the run there (Start over's Timing too).
+    /// </summary>
+    [Parameter] public bool SlipOnTiming { get; set; }
 
     /// <summary>Round a loop In time, each time round as it's scored while the run goes on, for a screen counting clean ones.</summary>
     [Parameter] public EventCallback<PiecePass> OnPass { get; set; }
@@ -519,7 +543,7 @@
         await ModeChanged.InvokeAsync(Mode);
     }
 
-    private Task StartPressed() => Keyboard.Name is null ? StartNeeds() : OnStart.HasDelegate ? OnStart.InvokeAsync() : Start();
+    private Task StartPressed() => Keyboard.Name is null ? StartNeeds() : Start();
 
     // The click's settings changed in More: a metronome going starts again with them.
     private void ClickChanged()
@@ -598,9 +622,9 @@
 
     /// <summary>
     /// Listen: the piano plays the music at the tempo, its notes and any piano part, after the count-in (the click only counts in),
-    /// the cursor moving with it. Nothing is judged, so you can play along or only listen.
+    /// the cursor moving with it. Nothing is judged, so you can play along or only listen. Whether it started.
     /// </summary>
-    public Task Listen(PlayMusic? with = null) => Run(with, listen: true);
+    public Task<bool> Listen(PlayMusic? with = null) => Run(with, listen: true);
 
     /// <summary>
     /// Starts again with other music (the piece from another bar) in place of the run going, which ends there with nothing of
@@ -1042,13 +1066,14 @@
     // the keys extra.
     private static PiecePass PassOf(PassageResult pass) => new(pass.Right, pass.Expected, pass.InTimeAccuracy) { Trouble = Trouble.Of(pass.Notes), Extra = pass.Extra };
 
-    // Notes judged as they're played: marked, and where a slip stops the run, the first wrong or missed one stops it. A wrong key's
-    // chord comes with it, so the run stops a moment after, with the rest of its keys.
+    // Notes judged as they're played: marked, and where a slip stops the run, the first wrong or missed one stops it (and, where
+    // timing counts, the first off the beat). A wrong key's chord comes with it, so the run stops a moment after, with the rest of
+    // its keys.
     private async Task Judge(PlaySession run, IReadOnlyList<LiveMark> marks)
     {
         await Draw(marks);
         if (OnSlip is null || cut is not null || run != session || !Running) return;
-        if (marks.FirstOrDefault(m => m.Kind is LiveKind.Wrong or LiveKind.Missed) is not { } slipped || !notes.TryGetValue(slipped.Id, out var note)) return;
+        if (marks.FirstOrDefault(m => m.Kind is LiveKind.Wrong or LiveKind.Missed || SlipOnTiming && m.Kind is LiveKind.Early or LiveKind.Late) is not { } slipped || !notes.TryGetValue(slipped.Id, out var note)) return;
 
         cut = new RunCut(run, note.Tick, note.Bar);
         if (playing is { } music && SheetOf() is { } sheet && !Settings.LiveMarks)

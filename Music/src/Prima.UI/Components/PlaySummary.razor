@@ -451,6 +451,12 @@ else if (Outcome?.Wait is { } reviewed)
     [Parameter] public EventCallback<double> OnAgain { get; set; }
 
     /// <summary>
+    /// Whether a run's review gives a tempo to go again at ("Try it a notch faster", and its key). Not where the run isn't one to
+    /// go again at all (a passage read at sight: the next one's tempo follows how this went).
+    /// </summary>
+    [Parameter] public bool TempoAdvice { get; set; } = true;
+
+    /// <summary>
     /// A loop counted to its clean times round in a row (Lock in on your loop): what it says in place of the loop's own words
     /// ("Locked in: 7 clean in a row at ♩ 76."), with its keys: the same loop a notch faster, or play on from its first bar.
     /// </summary>
@@ -545,7 +551,7 @@ else if (Outcome?.Wait is { } reviewed)
             {
                 var fromBar = notes.Min(n => n.Bar);
                 var toBar = Outcome.Stopped ? Math.Max(fromBar, Outcome.Bar - 1) : notes.Max(n => n.Bar);
-                quickRun = QuickReview.Run([.. Trouble.Of(notes).Where(t => t.Bar <= toBar)], true, Math.Min(FirstBar ?? fromBar, fromBar), Math.Max(lastOfPiece, toBar), fromBar, toBar, Outcome.Stopped, Tempo);
+                quickRun = QuickReview.Run([.. Trouble.Of(notes).Where(t => t.Bar <= toBar)], true, Math.Min(FirstBar ?? fromBar, fromBar), Math.Max(lastOfPiece, toBar), fromBar, toBar, Outcome.Stopped, TempoAdvice ? Tempo : null);
             }
         }
         var right = notes.Where(n => n.Outcome == NoteOutcome.Right).ToList();
@@ -754,6 +760,8 @@ else if (Outcome?.Wait is { } reviewed)
     // Under the figure: how the run before went, or after a stop, which bars the figure counts.
     private string Under(QuickRun take)
     {
+        // A go that slips stopped and counted in again says how often, in place of how the run before went.
+        if (take.Finding != RunFinding.Stopped && Outcome is { Restarts: > 0 } go) return go.Restarts == 1 ? "1 restart" : $"{go.Restarts} restarts";
         if (take.Finding != RunFinding.Stopped) return Previous is { } before ? $"previous run {before * 100:0}%" : "";
         var first = take.Bars.Select((bar, i) => (bar, Number: take.FirstBar + i)).FirstOrDefault(b => b.bar is not null).Number;
         return BarWords.Bars(first, Math.Max(first, take.To - 1));

@@ -62,8 +62,8 @@ else if (!finder.FoundAny)
         <Setting Name="Show last loop result" Words="Round a loop Each pass's figure On Off">
             <SettingSwitch Label="Show last loop result" Value="Options.PassFigure" Changed="value => Save(() => Options.PassFigure = value)" />
         </Setting>
-        <Setting Name="Pause between repeats" Words="Loop wait after each pass On Off">
-            <SettingSwitch Label="Pause between repeats" Value="Options.PassWaits" Changed="value => Save(() => Options.PassWaits = value)" />
+        <Setting Name="Pause after each loop" Words="Pause between repeats Loop wait after each pass On Off">
+            <SettingSwitch Label="Pause after each loop" Value="Options.PassWaits" Changed="value => Save(() => Options.PassWaits = value)" />
         </Setting>
     </details>
 </SettingsSection>
@@ -76,27 +76,18 @@ else if (!finder.FoundAny)
             <button type="button" class="mu-toggle" aria-pressed="@On(Options.CountInBars == 2)" @onclick="() => Save(() => Options.CountInBars = 2)"><span class="mu-led"></span>Two bars</button>
         </div>
     </Setting>
-    <Setting Name="Repeat automatically" Words="At a run's end Go again manual restart Off On" Note='@(Options.AfterRun == "review" ? "The full review pauses playback." : "Starts the next run after the count-in.")'>
+    <Setting Name="Repeat automatically" Words="At a run's end Go again manual restart Off On" Note='@(Options.AfterRun == "review" ? "The full review pauses playback." : "A piece starts its next run after the count-in. An exercise goes by its own Repeat key.")'>
         <SettingSwitch Label="Repeat automatically" Value="Options.RunAgain" Changed="value => Save(() => Options.RunAgain = value)" />
     </Setting>
     <Setting Name="On the score" Words="Show cursor, Mark notes as I play, Marks as you play" Note="Timed practice still records your notes when live marks are off.">
-        <div class="control-row">
-            <span class="control-label">On the score</span>
-            <button type="button" class="mu-toggle" aria-pressed="@On(Options.Cursor)" @onclick="() => Save(() => Options.Cursor = !Options.Cursor)"><span class="mu-led"></span>Show cursor</button>
-            <button type="button" class="mu-toggle" aria-pressed="@On(Options.LiveMarks)" @onclick="() => Save(() => Options.LiveMarks = !Options.LiveMarks)"><span class="mu-led"></span>Mark notes as I play</button>
-        </div>
+        <SettingSwitch Label="Show cursor" Value="Options.Cursor" Changed="value => Save(() => Options.Cursor = value)" />
+        <SettingSwitch Label="Mark notes as I play" Value="Options.LiveMarks" Changed="value => Save(() => Options.LiveMarks = value)" />
     </Setting>
 </SettingsSection>
 
 <SettingsSection Tab="practice" Id="reading" Title="Sight-reading and note drills">
-    <Setting Name="Sight-reading preview" Words="@(string.Join(' ', LookChoices.Select(c => c.Label)))" Note="Time to look at a new passage before the count-in.">
-        <div class="control-row">
-            <span class="control-label">Sight-reading preview</span>
-            @foreach (var (seconds, label) in LookChoices)
-            {
-                <button type="button" class="mu-toggle" aria-pressed="@On(Options.LookSeconds == seconds)" @onclick="() => Save(() => Options.LookSeconds = seconds)"><span class="mu-led"></span>@label</button>
-            }
-        </div>
+    <Setting Name="Sight-reading preview" Words="@LookChoice.Words" Note="Time to look at a new passage before the count-in.">
+        <LookChoice Label="Sight-reading preview" Set="false" />
     </Setting>
     <Setting Name="Clefs for note drills" Words="@(string.Join(' ', ClefChoices.Select(c => c.Label)))">
         <div class="control-row">
@@ -122,10 +113,12 @@ else if (!finder.FoundAny)
     <Setting Name="Daily practice goal" Words="@($"Minutes a day {string.Join(' ', Minutes)} min")" Note="@gradually">
         <div class="control-row">
             <span class="control-label">Daily practice goal</span>
-            @foreach (var m in Minutes)
-            {
-                <button type="button" class="mu-toggle" aria-pressed="@On(Options.DailyMinutes == m)" @onclick="() => ChooseMinutes(m)"><span class="mu-led"></span>@m min</button>
-            }
+            <div class="choice-set">
+                @foreach (var m in Minutes)
+                {
+                    <button type="button" class="mu-toggle" aria-pressed="@On(Options.DailyMinutes == m)" @onclick="() => ChooseMinutes(m)"><span class="mu-led"></span>@m min</button>
+                }
+            </div>
         </div>
     </Setting>
     <Setting Name="Daily practice note" Note="Shown on Today." Words="When I sit down after dinner, I’ll open Prima">
@@ -142,18 +135,10 @@ else if (!finder.FoundAny)
         <KeyboardLamp />
     </Setting>
     <Setting Name="Play demo notes on the piano" Words="On, Off" Note="@PianoSoundNote">
-        <div class="control-row">
-            <span class="control-label">Play demo notes on the piano</span>
-            <button type="button" class="mu-toggle" aria-pressed="@On(Options.SendToPiano)" @onclick="() => Save(() => Options.SendToPiano = true)"><span class="mu-led"></span>On</button>
-            <button type="button" class="mu-toggle" aria-pressed="@On(!Options.SendToPiano)" @onclick="() => Save(() => Options.SendToPiano = false)"><span class="mu-led"></span>Off</button>
-        </div>
+        <SettingSwitch Label="Play demo notes on the piano" Value="Options.SendToPiano" Changed="value => Save(() => Options.SendToPiano = value)" />
     </Setting>
     <Setting Name="Piano shortcuts" Words="On, Off" Note="Between runs, press C♯4 to start or continue, or D♯4 to repeat.">
-        <div class="control-row">
-            <span class="control-label">Piano shortcuts</span>
-            <button type="button" class="mu-toggle" aria-pressed="@On(Options.PianoButtons)" @onclick="() => Save(() => Options.PianoButtons = true)"><span class="mu-led"></span>On</button>
-            <button type="button" class="mu-toggle" aria-pressed="@On(!Options.PianoButtons)" @onclick="() => Save(() => Options.PianoButtons = false)"><span class="mu-led"></span>Off</button>
-        </div>
+        <SettingSwitch Label="Piano shortcuts" Value="Options.PianoButtons" Changed="value => Save(() => Options.PianoButtons = value)" />
     </Setting>
     @* Only in a build from the PC, which has a stand-in piano: Prima plays as if a piano were plugged in, and DevTools plays its
        keys. The piano's own still come through. *@
@@ -189,16 +174,18 @@ else if (!finder.FoundAny)
     <Setting Name="Piano click sound" Words="Prima's click, metronome, wood block, piano key, headphones, USB audio, Preview sound" Note="Preview the sound through the piano or its headphones.">
         <div class="control-row">
             <span class="control-label">Piano click sound</span>
-            @foreach (var (sound, name) in PianoClicks)
-            {
-                <button type="button" class="mu-toggle" aria-pressed="@On(Options.PianoClick == sound)" @onclick="() => Save(() => Options.PianoClick = sound)"><span class="mu-led"></span>@name</button>
-            }
+            <div class="choice-set">
+                @foreach (var (sound, name) in PianoClicks)
+                {
+                    <button type="button" class="mu-toggle" aria-pressed="@On(Options.PianoClick == sound)" @onclick="() => Save(() => Options.PianoClick = sound)"><span class="mu-led"></span>@name</button>
+                }
+            </div>
             <button type="button" class="mu-btn" data-action="try-click" disabled="@(!Keyboard.CanSend)" @onclick="TryClick">@(trying ? "Stop" : "Preview sound")</button>
         </div>
     </Setting>
-    <Setting Name="Sound" Words="Wood, Beep">
+    <Setting Name="Click sound" Words="Wood, Beep, the tablet's click">
         <div class="control-row">
-            <span class="control-label">Sound</span>
+            <span class="control-label">Click sound</span>
             <button type="button" class="mu-toggle" aria-pressed="@On(Options.ClickSound == ClickSoundKind.Wood)" @onclick="() => Save(() => Options.ClickSound = ClickSoundKind.Wood)"><span class="mu-led"></span>Wood</button>
             <button type="button" class="mu-toggle" aria-pressed="@On(Options.ClickSound == ClickSoundKind.Beep)" @onclick="() => Save(() => Options.ClickSound = ClickSoundKind.Beep)"><span class="mu-led"></span>Beep</button>
         </div>
@@ -231,10 +218,12 @@ else if (!finder.FoundAny)
     <Setting Name="Accent" Words="@($"Accent colour color {string.Join(' ', Accent.All.Select(a => a.Name))}")" Note="The key to press, where you are and what's lit, in Porcelain and Night alike.">
         <div class="control-row">
             <span class="control-label">Accent</span>
-            @foreach (var accent in Accent.All)
-            {
-                <button type="button" class="mu-toggle accent-choice" aria-pressed="@On(accent == LookSetting.CurrentAccent)" @onclick="() => LookSetting.ChooseAccent(accent)"><span class="accent-dot" style="--swatch: @accent.Color"></span>@accent.Name</button>
-            }
+            <div class="choice-set">
+                @foreach (var accent in Accent.All)
+                {
+                    <button type="button" class="mu-toggle accent-choice" aria-pressed="@On(accent == LookSetting.CurrentAccent)" @onclick="() => LookSetting.ChooseAccent(accent)"><span class="accent-dot" style="--swatch: @accent.Color"></span>@accent.Name</button>
+                }
+            </div>
         </div>
     </Setting>
 </SettingsSection>
@@ -258,11 +247,7 @@ else if (!finder.FoundAny)
         <Sheet Mei="@Sample" Class="settings-sheet" />
     </Setting>
     <Setting Name="Show lyrics" Words="On, Off" Note="Show the words below the notes.">
-        <div class="control-row">
-            <span class="control-label">Show lyrics</span>
-            <button type="button" class="mu-toggle" aria-pressed="@On(Options.Lyrics)" @onclick="() => Save(() => Options.Lyrics = true)"><span class="mu-led"></span>On</button>
-            <button type="button" class="mu-toggle" aria-pressed="@On(!Options.Lyrics)" @onclick="() => Save(() => Options.Lyrics = false)"><span class="mu-led"></span>Off</button>
-        </div>
+        <SettingSwitch Label="Show lyrics" Value="Options.Lyrics" Changed="value => Save(() => Options.Lyrics = value)" />
     </Setting>
 </SettingsSection>
 
@@ -799,8 +784,6 @@ else if (!finder.FoundAny)
     private static readonly int[] Minutes = [5, 10, 15, 20, 30, 45];
 
     private static readonly string[] Fonts = ["Leipzig", "Bravura", "Leland"];
-
-    private static readonly (int Seconds, string Label)[] LookChoices = [(10, "10 s"), (20, "20 s"), (30, "30 s"), (0, "Until I start")];
 
     private static readonly (string Value, string Label)[] ClefChoices = [("both", "Both clefs"), ("treble", "Treble"), ("bass", "Bass")];
 

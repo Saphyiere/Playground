@@ -133,7 +133,9 @@ days that still counts; this week's minutes (from Monday, as You's weeks are; a 
 time and its plays through) and its days practiced; the streak; and the
 practice cue you set once ("When I sit down after
 dinner, I'll open the app"). The home mockups show it: the tempo knob or the record, the next passage on a small sheet, and the
-steps along the bottom. The day's passages come in a fixed order, so the one shown as up next is the one Sight-read gives. When
+steps along the bottom. The day's passages come in a fixed order, so the one shown as up next is the one Sight-read gives. The
+card's head names what its Play opens, the plan's next step ("Up next ▸ Rhythm"), and calls the passage today's when that
+step isn't sight-reading. When
 every step is done, a line sums up the day. The pieces played today are in it, each with its runs and how the last went, and
 show as a line of their own before the plan is done. After the plan, **Your pieces** lists the three most recently played repertoire pieces. Each links to the score and shows the last recorded practice.
 
@@ -144,11 +146,19 @@ comes between these steps and Today: no tour or guide.
 
 ### Sight-read
 
-The reading screen, and the way to read more than the plan asks for. A passage at your level: thirty seconds to look it over
-(you can tap its rhythm or try a bar; Settings makes the look 10, 20 or 30 seconds, or as long as you like, and Start begins
-the count-in sooner), one bar of count-in, then play it in time with the click, each note marked as you play it. A look that
-runs out with no piano plugged in starts nothing: the bar says to plug in the keyboard, and the passage waits with its Start
-for when it is. After the last bar, the summary. Then the next passage, with the level and tempo already adjusted.
+The reading screen, and the way to read more than the plan asks for. It is practice mode's screen
+([Playing to a tempo](#playing-to-a-tempo)), as an exercise's is: the same bar, panel, review and strip of bars, with what
+is sight-reading's own added to them. A passage at your level: thirty seconds to look it over (you can tap its rhythm
+or try a bar; the look is 10, 20 or 30 seconds, or as long as you like), one bar of count-in, then play it in time with the
+click, each note marked as you play it. The look is counted down on Play itself (**Play in 24s**, the key filling as it goes),
+and Play begins the count-in sooner. A look that runs out with no piano plugged in starts nothing: the bar says to plug in the
+keyboard, and the passage waits with Play for when it is. After the last bar, the review. Then **Next passage**, with the level
+and tempo already adjusted.
+
+Its card at the foot says the level (and the variant, real music, or One spot) with **Change**, and the panel that opens puts
+sight-reading's choices first: the level with − and + and a line on what it reads, the variant, the look, and **Find my
+level**. Under them are practice mode's own, the same as on every screen: the click, the music, When I slip, After a run, the
+other hand. The bar has the hands, Timed or Wait for notes, the tempo, Loop and Listen.
 
 Variants, one a day in the plan and any time here:
 
@@ -159,18 +169,27 @@ Variants, one a day in the plan and any time here:
   reading, and part of the piano course that did best.
 - **Hear first**: the piano plays the passage once, then you read it.
 
-After a passage, **Again** reads the same one once more. A second reading is practice, not reading at sight, so it's kept in the
-history as a repeat and doesn't move the level or count as one of the day's passages.
+Duet and Hear first need a piano that takes notes from the tablet, and a variant is for written passages: real music is read
+plainly.
 
-The play bar's two modes are here too ([Playing to a tempo](#playing-to-a-tempo)). In time is reading at sight, as below. **Wait
-for me** waits at each note for the right keys and counts the notes right first time: practice for the notes, so it doesn't
-move the level or count as one of the day's passages. A passage stopped early is kept, but doesn't move the level either.
+**A passage counts the first time it's played.** That run, In time, from the first bar to the last with the hands it's written
+for, is kept as a passage read, moves the level and counts as one of the day's. From then on Play says **Again** (the piano's
+D♯) and Next passage is the screen's main key (the C♯): playing it again is practice, kept in the history as a repeat, and
+moves nothing. So is a run from a later bar, round a loop, with one hand of two, or in **Wait for notes**, which waits at each
+note for the right keys and counts the notes right first time. A passage stopped early is kept, but doesn't move the level
+either, and a run to its end with no key played at all (the look ran out with nobody at the piano) leaves the passage unread.
+
+**When I slip** makes reading stricter, as it does everywhere ([Playing to a tempo](#playing-to-a-tempo)): with **Start
+over**, a wrong or missed note stops the click and counts you in from the first bar again, so a passage only ends played
+through; **Timing too** has a note off the beat do the same. The passage then counts for the level by its first try: the
+share right and in time of the notes that try reached. A first try stopped inside its first four notes says too little, and
+moves nothing.
 
 The first screen is the same from the first time on: a new Prima reads at level 1 until the level is set, found or moved by
-the passages read. It has the level, with − and + and a line on what it reads (keys, metres, hands, tempo); ▶ for a new
-passage; and beside it **Find my level**, two short passages from levels 1, 3, 5 and up until they fall under 80% in time,
-then the level below. A level set by hand starts at the bottom of its tempo range, as Find my level sets it, and moves on from there as usual. The
-tempo's − and + set it for this passage and the next ones at the level.
+the passages read. It has the choices in one panel (the level, the variant, the look), **New passage**, and beside it **Find
+my level**: two short passages from levels 1, 3, 5 and up until they fall under 80% in time, then the level below. A level
+set by hand starts at the bottom of its tempo range, as Find my level sets it, and moves on from there as usual. The tempo on
+the bar sets it for this passage and the next ones at the level.
 
 ### The piano buttons
 
@@ -512,7 +531,11 @@ a PDF plays out; this is what came of it.
   no bigger than a spot, is the spot; a bigger one has its spots inside it and goes on round itself after each, and it's
   counted too: at the number clean in a row it ends, its review saying **Locked in: 7 clean in a row at ♩ 76**, with **A notch
   faster** (the loop again, a notch up) and **Play on** (the loop off, from its first bar). With **Timing too** a note off the
-  beat spoils a time round (it never stops one). A tap on a bar or ‹ Bar leaves a spot as it was. Wait for me has no click to
+  beat spoils a time round (it never stops one). **Start over** is the strictest: the click stops at the slip as with Back a
+  bar, and a second later counts in from where the run started (the first bar, the bar chosen, or the loop's first), so a go
+  only ends played through without a slip. It's one run, as Back a bar's is, and its review says how many times it started
+  again. With **Timing too** there, a right key more than a tenth of a beat off the click is a slip as well. A tap on a bar or
+  ‹ Bar leaves a spot as it was. Wait for me has no click to
   stop, and plays through. **Play along**, with one hand chosen, has the piano play the other In time. **Listen**, beside Play, has
   the piano play the piece, to hear how it goes: from the start bar (or round the loop) at the tempo, after a bar of count-in
   so you can join in, the click then quiet and the cursor moving with it. It plays what a run would sound like with your part
@@ -581,7 +604,7 @@ a PDF plays out; this is what came of it.
   cover; a key played on the piano carries on too. Finished from the cover, the session ends as of the last thing played, and
   one left paused until another day is finished that way, the piece opening on its front. The session is kept every half
   minute and as it pauses, and its playing time is the day's practice minutes as it's counted.
-- **Piece feedback** applies to all library pieces. Minimal keeps the score visible, Standard shows a short summary and loop results, and Detailed opens the full review and pauses between repeats. **Customize feedback** controls the summary, loop result and pause independently. **Repeat automatically** is a separate playback choice. A full review or a paused loop waits for the player.
+- **Piece feedback** applies everywhere you practice. Minimal keeps the score visible, Standard shows a short summary and loop results, and Detailed opens the full review and pauses after each loop. **Customize feedback** controls the summary, loop result and pause independently. **Repeat automatically** is a separate playback choice, for a screen with no Repeat key of its own (a piece): an exercise goes by the Repeat key on its bar, and off there means off. A full review or a paused loop waits for the player.
 - **Finish practice** shows [the session's quick review](#the-quick-review): playing time, runs and loops, what the session came to and the places that still need help, the session run by run (**Where it went wrong**) or in order (**Over time**), and **Next** with **Practice it**. **Passages and results** expands the passage breakdown. **Details** opens the in-depth review. **Keep practicing** resumes the same session.
 - **Practice history** is available from Today, the profile, repertoire cards and each playable piece. It lists finished sessions by date and time, including short runs and standalone play-throughs. Opening a session shows its saved runs. Select a run or a bar to inspect its results and available note marks: a bar is drawn in the key the run that marked it was played in ("Bar 7 · in D major"). Archive views read the saved records without restarting practice.
 - **Play through** starts at the beginning with both hands at the selected tempo. Afterward, the player can replay the piece, inspect the run or finish.
@@ -930,8 +953,9 @@ the next time it starts, as of when it happened.
 
 ## The sight-reading flow
 
-1. **Look.** The passage appears with thirty seconds on a bar at the top (10, 20 or 30 in Settings, or no limit). You can tap
-   its rhythm on any key or try a bar; nothing is scored. Start, or the piano's C♯4, begins the count-in whenever you're ready.
+1. **Look.** The passage appears with thirty seconds counted down on Play (10, 20 or 30, or no limit: in its choices and in
+   Settings). You can tap its rhythm on any key or try a bar; nothing is scored. Play, or the piano's C♯4, begins the count-in
+   whenever you're ready.
 2. **Count in.** One bar of clicks at the passage's tempo (two, in Settings), seen as well as heard: a cell for each beat
    lights on its click, and the cursor waits at the first note, pulsing with it. The timed drills (rhythm, scales, arpeggios,
    finger independence, listen and play back) show the same cells.

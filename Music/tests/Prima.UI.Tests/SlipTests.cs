@@ -253,6 +253,96 @@ public class SlipTests
         Assert.Equal((1, false, 20, 21), (go.From, go.Stopped, go.Right, go.Notes));
     }
 
+    // The owner, 31 December 2026: "if you mess up, it restarts the whole … part until you get it perfect". Start over counts in
+    // again from where the run started, not the bar before; the go ends only played through, and is kept as one run that says how
+    // many times it started again.
+    [Fact]
+    public async Task Start_over_counts_in_again_from_where_the_run_started_and_the_go_is_one_run_with_its_restarts()
+    {
+        var (piano, clock) = (new TestPiano(plugged: true), new SetClock());
+        await using var host = new ComponentHost(keyboard: piano, clock: clock);
+        var (view, bar, piece) = await Practicing(host);
+        var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
+        await view.InvokeAsync(() => view.Find("[data-slip=start]").ClickAsync(new MouseEventArgs()));
+        view.WaitForAssertion(() => Assert.Equal("true", view.Find("[data-slip=start]").GetAttribute("aria-pressed")));
+        // Timing too is its to choose, as Lock in's is.
+        Assert.NotNull(view.Find(".slip-choice [role=switch]"));
+        Assert.Equal("start", (await host.Store.GetSettingsAsync())["Library.Slip.test"]);
+
+        await view.InvokeAsync(() => bar.Instance.Start());
+        var first = registry.Current!;
+        // Bars 1 and 2 right, then bar 3's first note a key away.
+        await Play(bar, piano, clock, first, 9, wrong: 8);
+
+        // From bar 1 again, all four bars, not from bar 2.
+        var second = await Next(registry, first);
+        Assert.Equal(16, second.Expected.Count);
+        await Play(bar, piano, clock, second, 16);
+        clock.NowNs = second.TimeAt(second.Expected.Max(e => e.Beat + e.Beats) + 2);
+        await Until(() => !bar.Instance.Running);
+
+        // One run from bar 1 to the end: both tries' notes, the slip in bar 3 among them. Its review says it started again once.
+        var run = Assert.Single(await Kept(host, piece, 1));
+        Assert.Equal((1, false, 24, 25), (run.From, run.Stopped, run.Right, run.Notes));
+        view.WaitForAssertion(() => Assert.Contains("1 restart", view.Find(".summary").TextContent));
+    }
+
+    // Start over's Timing too: a right key more than a tenth of a beat off the click is a slip, and stops the run; without it the
+    // same key is played through, as a run always was.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task With_timing_too_a_note_off_the_beat_stops_the_run_and_without_it_is_played_through(bool timingToo)
+    {
+        var (piano, clock) = (new TestPiano(plugged: true), new SetClock());
+        await using var host = new ComponentHost(keyboard: piano, clock: clock);
+        var score = FourBars();
+        var sheet = host.Context.Render<Sheet>(p => p.Add(c => c.Mei, MeiWriter.Write(score)));
+        var (parts, finished) = (new List<PlayOutcome>(), new List<PlayOutcome>());
+        var view = host.Context.Render<PlayAlong>(p => p.Add(c => c.Name, "slip-timing").Add(c => c.Music, From(score, 1)).Add(c => c.SheetOf, () => sheet.Instance)
+            .Add(c => c.Tempo, 60).Add(c => c.Ask, PlayMode.InTime).Add(c => c.CutPause, TimeSpan.Zero).Add(c => c.SlipOnTiming, timingToo)
+            .Add(c => c.OnSlip, part => { parts.Add(part); return Task.FromResult<PlayMusic?>(null); })
+            .Add(c => c.OnFinished, how => finished.Add(how)));
+        view.WaitForAssertion(() => Assert.Equal(PlayMode.InTime, view.Instance.Mode));
+        var registry = host.Context.Services.GetRequiredService<SessionRegistry>();
+
+        await view.InvokeAsync(() => view.Instance.Start());
+        var run = registry.Current!;
+        // Two notes on the beat, then the third a fifth of a beat late: the right key, off the click.
+        await Play(view, piano, clock, run, 2);
+        var late = run.Expected[2];
+        var at = run.TimeAt(late.Beat) + 200_000_000;
+        clock.NowNs = at;
+        await view.InvokeAsync(() => piano.Play(late.Midi, at));
+        await view.InvokeAsync(() => { });
+        clock.NowNs = run.TimeAt(late.Beat + late.Beats) - 30_000_000;
+        await view.InvokeAsync(() => piano.Release(late.Midi, clock.NowNs));
+
+        if (timingToo)
+        {
+            // The run stops there, as at a wrong note: nothing asked to go again, so it ends stopped at bar 1.
+            await Until(() => parts.Count == 1);
+            Assert.Equal((1, true, true), (parts[0].Bar, parts[0].Stopped, parts[0].Slipped));
+            Assert.Equal(3, parts[0].InTime!.Expected);
+            return;
+        }
+
+        // Played through: the rest on the beat, to the end, nothing cut.
+        foreach (var note in run.Expected.Skip(3))
+        {
+            var on = run.TimeAt(note.Beat);
+            clock.NowNs = on;
+            await view.InvokeAsync(() => piano.Play(note.Midi, on));
+            await view.InvokeAsync(() => { });
+            clock.NowNs = run.TimeAt(note.Beat + note.Beats) - 30_000_000;
+            await view.InvokeAsync(() => piano.Release(note.Midi, clock.NowNs));
+        }
+        clock.NowNs = run.TimeAt(run.Expected.Max(e => e.Beat + e.Beats) + 2);
+        await Until(() => finished.Count == 1);
+        Assert.Empty(parts);
+        Assert.Equal((16, 16, false), (finished[0].InTime!.Right, finished[0].InTime!.Expected, finished[0].Stopped));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

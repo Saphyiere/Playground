@@ -1,0 +1,47 @@
+@inject PrimaSettings Settings
+@inject PrimaStore Store
+
+@*
+    The look at a new passage before its count-in: how long, or until Play. Kept in Settings, and the one control for it, there
+    and on Sight-read itself.
+*@
+@{
+    RenderFragment keys = @<text>
+        @foreach (var (seconds, label) in Choices)
+        {
+            <button type="button" class="mu-toggle" data-piano="off" data-look="@seconds" aria-pressed="@(Settings.LookSeconds == seconds ? "true" : "false")" disabled="@Disabled" @onclick="() => Choose(seconds)"><span class="mu-led"></span>@label</button>
+        }
+    </text>;
+}
+<div class="control-row" data-choice="look">
+    <span class="control-label">@Label</span>
+    @if (Set)
+    {
+        <div class="choice-set">@keys</div>
+    }
+    else
+    {
+        @keys
+    }
+</div>
+
+@code {
+    /// <summary>The lengths offered, in seconds; 0 is no limit, the run waiting for Play.</summary>
+    public static readonly (int Seconds, string Label)[] Choices = [(10, "10 s"), (20, "20 s"), (30, "30 s"), (0, "Until I start")];
+
+    /// <summary>The choices' words in a line, for a search of the settings.</summary>
+    public static string Words => string.Join(' ', Choices.Select(c => c.Label));
+
+    [Parameter] public string Label { get; set; } = "Look";
+
+    /// <summary>Its keys as one set, as a panel of choices has them; off, they're the row's own, as a row of Settings has them.</summary>
+    [Parameter] public bool Set { get; set; } = true;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    private Task Choose(int seconds)
+    {
+        Settings.LookSeconds = seconds;
+        return Store.SaveAsync(Settings);
+    }
+}

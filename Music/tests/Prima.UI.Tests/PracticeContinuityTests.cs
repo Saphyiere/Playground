@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Prima.Core.Generation;
 using Prima.Core.Keyboard;
@@ -102,19 +103,28 @@ public class PracticeContinuityTests
         if (notesFirst) await host.Store.MarkStepAsync(Today, StepKind.Notes);
         host.Context.Services.GetRequiredService<PrimaSettings>().LookSeconds = 0;
         var view = host.Context.Render<SightRead>();
-        view.WaitForElement(".control-row-play .mu-primary").Click();
+        await view.WaitForElement(".control-row-play .mu-primary").ClickAsync(new MouseEventArgs());
+        string? last = null;
         for (var i = 1; i <= 2; i++)
         {
-            view.WaitForAssertion(() => Assert.True(view.FindComponent<PlayAlong>().Instance.ShowStart));
+            // The passage is on practice mode's stand, a new one each time.
+            view.WaitForAssertion(() =>
+            {
+                Assert.True(view.FindComponent<Piece>().Instance.Ready);
+                Assert.NotEqual(last, view.FindComponent<Sheet>().Instance.Mei);
+            });
             var player = view.FindComponent<PlayAlong>().Instance;
-            var score = MeiReader.Read(view.FindComponent<Sheet>().Instance.Mei);
-            var result = PassageScorer.Score(score.Expected(), beat => (long)(beat * 1e9), score.Meter.BeatTicks, 1e9, 4e9, [], 0);
-            var how = new PlayOutcome(PlayMode.InTime, result, null, [], false, 1) { TimeAt = beat => (long)(beat * 1e9) };
+            last = view.FindComponent<Sheet>().Instance.Mei;
+            var score = MeiReader.Read(last);
+            // One key played: a run to its end with none at all is no reading.
+            PlayedNote[] played = [new(60, 0, 100_000_000, 80)];
+            var result = PassageScorer.Score(score.Expected(), beat => (long)(beat * 1e9), score.Meter.BeatTicks, 1e9, 4e9, played, 0);
+            var how = new PlayOutcome(PlayMode.InTime, result, null, played, false, 1) { TimeAt = beat => (long)(beat * 1e9) };
             await view.InvokeAsync(() => player.OnFinished.InvokeAsync(how));
             if (i == 1)
             {
                 Assert.False(Assert.Single(await host.Store.GetDaysAsync(Today)).ShortDone);
-                view.WaitForElement(".play-foot [data-piano=go]").Click();
+                await view.WaitForElement(".play-foot [data-piano=go]").ClickAsync(new MouseEventArgs());
             }
         }
         if (!notesFirst) await host.Store.MarkStepAsync(Today, StepKind.Notes);
@@ -367,14 +377,15 @@ public class PracticeContinuityTests
     {
         await using var host = new ComponentHost(keyboard: new TestPiano(plugged: true), clock: new SetClock());
         var view = host.Context.Render<SightRead>();
-        view.WaitForElement(".control-row-play .mu-primary").Click();
-        view.WaitForAssertion(() => Assert.True(view.FindComponent<PlayAlong>().Instance.ShowStart));
+        await view.WaitForElement(".control-row-play .mu-primary").ClickAsync(new MouseEventArgs());
+        var start = view.WaitForElement(".play-start:enabled");
         var player = view.FindComponent<PlayAlong>().Instance;
         var before = view.FindComponent<Sheet>().Instance.Mei;
-        await view.InvokeAsync(() => player.OnStart.InvokeAsync());
+        await start.ClickAsync(new MouseEventArgs());
         Assert.True(player.Running);
         await view.InvokeAsync(player.StopAndSaveAsync);
-        Assert.True(player.ShowStart);
+        // Play is back and waits to be pressed: the look doesn't count down again.
+        view.WaitForAssertion(() => Assert.DoesNotContain("play-start-soon", view.Find(".play-start:enabled").ClassList));
         Assert.Equal(before, view.FindComponent<Sheet>().Instance.Mei);
         Assert.Empty(await host.Store.GetAttemptsAsync(Today));
     }
@@ -384,20 +395,20 @@ public class PracticeContinuityTests
     {
         await using var host = new ComponentHost();
         var view = host.Context.Render<SightRead>();
-        view.WaitForElement(".control-row-play .mu-primary").Click();
-        view.WaitForAssertion(() => Assert.True(view.FindComponent<PlayAlong>().Instance.ShowStart));
+        await view.WaitForElement(".control-row-play .mu-primary").ClickAsync(new MouseEventArgs());
+        view.WaitForAssertion(() => Assert.True(view.FindComponent<Piece>().Instance.Ready));
         var player = view.FindComponent<PlayAlong>().Instance;
         var first = MeiReader.Read(view.FindComponent<Sheet>().Instance.Mei);
         var count = first.Expected().Count;
         var wait = new WaitResult(count, count, count, 0, 10);
         await view.InvokeAsync(() => player.OnFinished.InvokeAsync(new(PlayMode.WaitForMe, null, wait, [], false, 1)));
-        view.WaitForElement(".play-foot [data-piano=go]").Click();
+        await view.WaitForElement(".play-foot [data-piano=go]").ClickAsync(new MouseEventArgs());
         var next = DayPassages.Next(ReadingState.Start.Spec, Today, 1, first.Key);
         view.WaitForAssertion(() => Assert.Equal(next.Score.Expected().Select(n => n.Midi), MeiReader.Read(view.FindComponent<Sheet>().Instance.Mei).Expected().Select(n => n.Midi)));
         Assert.Null(await host.Store.GetTrackAsync<ReadingState>("reading"));
         Assert.Empty(await host.Store.GetAttemptsAsync(Today, "passage"));
         var reopened = host.Context.Render<SightRead>();
-        reopened.WaitForElement(".control-row-play .mu-primary").Click();
+        await reopened.WaitForElement(".control-row-play .mu-primary").ClickAsync(new MouseEventArgs());
         reopened.WaitForAssertion(() => Assert.Equal(view.FindComponent<Sheet>().Instance.Mei, reopened.FindComponent<Sheet>().Instance.Mei));
     }
 }

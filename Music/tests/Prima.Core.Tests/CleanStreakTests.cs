@@ -81,6 +81,19 @@ public class CleanStreakTests
         Assert.Equal(13, Slips.Back(13, 13));
     }
 
+    // Where a run goes again from after a slip: the bar before it (Back a bar), or where the run started, however far it had got
+    // (Start over).
+    [Fact]
+    public void ASlipGoesAgainFromTheBarBeforeOrWithStartOverFromWhereTheRunStarted()
+    {
+        Assert.Equal(13, Slips.Again(SlipWay.BackABar, bar: 14, started: 1, first: 1));
+        Assert.Equal(1, Slips.Again(SlipWay.StartOver, bar: 14, started: 1, first: 1));
+        // A run started part-way starts there again; inside a loop, at the loop's first bar.
+        Assert.Equal(9, Slips.Again(SlipWay.StartOver, bar: 14, started: 9, first: 1));
+        Assert.Equal(13, Slips.Again(SlipWay.StartOver, bar: 15, started: 13, first: 13));
+        Assert.Equal(13, Slips.Again(SlipWay.BackABar, bar: 13, started: 13, first: 13));
+    }
+
     [Fact]
     public void ALockedSpotGoesSlowerAfterTwoSpoiledAndIsDoneAtItsCleanTimesInARow()
     {

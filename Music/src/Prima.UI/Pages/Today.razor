@@ -68,7 +68,7 @@
     else
     {
     <section class="mu-screen today-screen" aria-label="Up next">
-        <div class="mu-screen-head"><span>Sight-read ▸ up next</span><span>@NextPassage?.Description</span></div>
+        <div class="mu-screen-head"><span>@UpNext</span><span>@(NextPassage is { } shown ? ReadsNext ? shown.Description : $"Today's passage · {shown.Description}" : null)</span></div>
         @if (NextPassage is not null)
         {
             <Sheet Mei="@nextMei" Measures="@nextMeasures" Scale="0.8" Class="today-sheet" />
@@ -228,6 +228,12 @@
         StepKind.OneSpot => "sight-read?from=today&spot=1",
         _ => "",
     };
+
+    // The card's head names what its Play opens: the plan's next step. The passage under it is today's next to read, whichever
+    // step comes first, and says so when that isn't sight-reading.
+    private bool ReadsNext => NextStep is null or { Kind: StepKind.SightReading };
+
+    private string UpNext => ReadsNext ? "Sight-read ▸ up next" : $"Up next ▸ {NextStep!.Name}";
 
     private void StartNext()
     {
