@@ -2,12 +2,13 @@
 
     <PropertyGroup>
         <!-- Android only. iOS/Mac/Windows targets from the MAUI template were removed on purpose. -->
-        <TargetFramework>net10.0-android</TargetFramework>
+        <TargetFramework>net11.0-android</TargetFramework>
         <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
 
         <OutputType>Exe</OutputType>
         <RootNamespace>AdaptiveWorkout.Phone</RootNamespace>
         <UseMaui>true</UseMaui>
+        <MauiVersion>11.0.20</MauiVersion>
         <SingleProject>true</SingleProject>
         <!-- Disable MAUI CSS handling so Blazor can handle it -->
         <EnableDefaultCssItems>false</EnableDefaultCssItems>
@@ -18,12 +19,10 @@
         <ApplicationId>com.saphyiere.adaptiveworkout</ApplicationId>
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
         <ApplicationVersion>1</ApplicationVersion>
-        <!-- Debug builds otherwise run on Mono's interpreter (for Hot Reload), which makes every tap visibly slow. -->
-        <UseInterpreter>false</UseInterpreter>
         <!-- Release compiles the whole app ahead of time, so it opens fast. By default it only compiles what MAUI's startup profiles
-             list, which leaves almost all of this app's screens, storage and logic to be compiled on the phone every time it opens.
-             The app gets about 15 MB bigger. -->
-        <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+             list and this project's own code, which leaves almost all of the app (its screens, storage and logic are in the UI,
+             Core and Kit libraries) to be compiled on the phone every time it opens. The app's file gets bigger. -->
+        <MauiEnableFullReadyToRun>true</MauiEnableFullReadyToRun>
     </PropertyGroup>
 
     <ItemGroup>
@@ -34,10 +33,15 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-        <!-- Wear OS Data Layer: opens the watch app and takes its heart rate.
-             119.0.0.4 asks for the same AndroidX versions as MAUI 10; newer ones pull in a Fragment that clashes with MAUI's Fragment.Ktx. -->
-        <PackageReference Include="Xamarin.GooglePlayServices.Wearable" Version="119.0.0.4" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+        <!-- Wear OS Data Layer: opens the watch app and takes its heart rate. -->
+        <PackageReference Include="Xamarin.GooglePlayServices.Wearable" Version="120.0.1.3" />
+        <!-- It asks for AndroidX Fragment 1.9 and Collection 1.7, a step past MAUI 11.0.20's. Fragment 1.9 has its Kotlin helpers
+             inside it, so the helpers' own package has to move with it (it's empty from 1.9 on) or the build finds the same
+             classes twice; Collection's only takes the version it was made for. Move these with Wearable, and drop them
+             once MAUI asks for these versions itself. -->
+        <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+        <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
     </ItemGroup>
 
     <ItemGroup>

@@ -107,7 +107,7 @@ library/                  The Library's music (MusicXML, PDF, MIDI), its manifes
 ## One-time setup (Windows)
 
 Use the .NET 11 SDK, the **.NET Multi-platform App UI development** workload, Android SDK platform 37.0, build tools
-37.0.0 and JDK 21. Keep platform 36 and .NET 10 available for the shared Kit projects and tests.
+37.0.0 and JDK 21. Workout and the shared Kit's projects and tests use the same.
 
 ## The Library's music
 

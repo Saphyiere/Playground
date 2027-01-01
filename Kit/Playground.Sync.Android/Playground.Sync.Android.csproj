@@ -7,7 +7,7 @@
     AddAndroidSync. It puts its picker's activity into the app's manifest itself.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 

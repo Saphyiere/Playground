@@ -1,6 +1,6 @@
 # Playground
 
-Personal apps for my Android phone, tablet and Galaxy Watch. Prima uses .NET 11. The other apps use .NET 10.
+Personal apps for my Android phone, tablet and Galaxy Watch. They and the Kit they share use .NET 11.
 
 | Folder | What it is |
 |---|---|
@@ -34,7 +34,7 @@ artifacts/                All build output (git-ignored).
 
 ## Setup
 
-**Cloud sessions (Claude Code on the web).** The environment's setup script installs the .NET 10 and 11 SDKs, the Android workload,
+**Cloud sessions (Claude Code on the web).** The environment's setup script installs the .NET 11 SDK, the Android workload,
 and the Android SDK. Paste [tools/cloud-setup.sh](tools/cloud-setup.sh) into the environment's settings (the environment menu in
 the session's title bar, then **Edit**, then **Setup script**); it takes about a minute and a half, and later sessions reuse the
 result. Start a session per app or task, with this repo selected.

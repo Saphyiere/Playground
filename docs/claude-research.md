@@ -208,7 +208,7 @@ version (2026-10-21) rejects `temperature` outright. Consistency comes from the 
 
 ### Where it lives
 
-- **`Kit/Playground.AI.Assist`**: a plain .NET 10 library both apps share, holding the envelope, `AssistTask`, the client and
+- **`Kit/Playground.AI.Assist`**: a plain .NET 11 library both apps share, holding the envelope, `AssistTask`, the client and
   the log. Its [README](../Kit/Playground.AI.Assist/README.md) covers writing a task, wiring it into an app, and getting the key
   onto a device.
 - **Each app's tasks** go in its Core, next to the logic they use (`AdaptiveWorkout.Core/Assist/NextSession.cs`). Their input

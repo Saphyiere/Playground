@@ -1,5 +1,5 @@
 #!/bin/bash
-# Cloud environment setup for the apps: the .NET SDKs, Android workload and Android SDK, so a session can build
+# Cloud environment setup for the apps: the .NET SDK, Android workload and Android SDK, so a session can build
 # and test the phone, tablet and watch apps. Runs as root on Ubuntu 24.04, which already has Java 21, Node, Python and git.
 set -euo pipefail
 
@@ -8,9 +8,8 @@ ANDROID=/opt/android-sdk
 export DOTNET_ROOT=$DOTNET DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 
-# Prima uses .NET 11. Keep .NET 10 available for the other apps and shared Kit tests.
+# Every app and the shared Kit use .NET 11.
 curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
-bash /tmp/dotnet-install.sh --channel 10.0 --install-dir "$DOTNET"
 bash /tmp/dotnet-install.sh --channel 11.0 --install-dir "$DOTNET"
 "$DOTNET/dotnet" workload install maui-android
 ln -sf "$DOTNET/dotnet" /usr/local/bin/dotnet

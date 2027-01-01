@@ -1,14 +1,14 @@
 # Playground
 
-Personal .NET 10 apps for the owner's devices, not for app stores: a Pixel phone (Android 17), a Lenovo Android tablet, and a
+Personal .NET 11 apps for the owner's devices, not for app stores: a Pixel phone (Android 17), a Lenovo Android tablet, and a
 Galaxy Watch5 (Wear OS). Each app is a folder at the root with its own solution, README and `docs/concept.md`; they share the
 build settings at the root. The owner reads the repo's docs and works in it from Visual Studio on Windows.
 
 ## Tools
 
-The cloud environment's setup script, [tools/cloud-setup.sh](tools/cloud-setup.sh), installs .NET 10 at `/opt/dotnet` with the
-`maui-android` workload and the Android SDK at `/opt/android-sdk` (API 36, build tools 36.0.0), and points every shell at them,
-so a plain `dotnet build` works. If `dotnet` is missing, the script hasn't run in this environment: run it (`bash
+The cloud environment's setup script, [tools/cloud-setup.sh](tools/cloud-setup.sh), installs .NET 11 at `/opt/dotnet` with the
+`maui-android` workload and the Android SDK at `/opt/android-sdk` (API 37 and 36, with their build tools), and points every
+shell at them, so a plain `dotnet build` works. If `dotnet` is missing, the script hasn't run in this environment: run it (`bash
 tools/cloud-setup.sh`, about 90 seconds) and tell the owner to paste it into the environment's settings. The machine already has
 Java 21, Node 22, Python 3 with Pillow, and headless Chromium under `/opt/pw-browsers`.
 

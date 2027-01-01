@@ -6,7 +6,7 @@
     It puts the permission to install apps, and the receiver that hears back from the installer, into the app's manifest itself.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 

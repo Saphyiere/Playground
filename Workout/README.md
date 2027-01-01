@@ -14,7 +14,7 @@ build/
                             Put local-dev files here.
 docs/                       The app concept and data model (concept.md).
 src/
-  AdaptiveWorkout.Core/     Business logic (plain .NET 10): next step, plan changes, suggestions, history, schedule, consistency, improvement, calories, maintenance and what workouts burn.
+  AdaptiveWorkout.Core/     Business logic (plain .NET 11): next step, plan changes, suggestions, history, schedule, consistency, improvement, calories, maintenance and what workouts burn.
                             Muscles: the muscle map's sets per muscle.
                             Assist/ has what Claude is asked: the look back (what it's sent about a workout, what it answers, and
                             the checks on it), questions from Ask Claude, the week looked back, and the tagging of exercises
@@ -34,8 +34,8 @@ What the app does and how its data is shaped: [docs/concept.md](docs/concept.md)
 
 ## One-time setup (Windows)
 
-1. Install **Visual Studio 2026** with the **.NET Multi-platform App UI development** workload. That brings the .NET 10 SDK, the Android SDK, and a JDK.
-   - CLI-only alternative: install the .NET 10 SDK, then `dotnet workload install maui-android`, then
+1. Install **Visual Studio 2026** with the **.NET Multi-platform App UI development** workload. That brings the .NET SDK, the Android SDK, and a JDK. The apps need the .NET 11 SDK (`dotnet --list-sdks` shows what's there), Android SDK platform 37.0 and build tools 37.0.0.
+   - CLI-only alternative: install the .NET 11 SDK, then `dotnet workload install maui-android`, then
      `dotnet build src/AdaptiveWorkout.Phone -t:InstallAndroidDependencies -p:AndroidSdkDirectory=C:\Android\sdk -p:JavaSdkDirectory=C:\Android\jdk -p:AcceptAndroidSDKLicenses=True`
      (downloads the Android SDK and a JDK into those folders).
 2. `adb` lives in the Android SDK's `platform-tools` folder (Visual Studio: `C:\Program Files (x86)\Android\android-sdk\platform-tools`, or **Tools > Android > Android Adb Command Prompt**).
@@ -47,7 +47,7 @@ What the app does and how its data is shaped: [docs/concept.md](docs/concept.md)
 3. Visual Studio: set **AdaptiveWorkout.Phone** as the startup project, pick the phone in the device dropdown, and press F5.
    CLI: `dotnet build src/AdaptiveWorkout.Phone -t:Run`
 
-The app opens on Today. F5 runs a Debug build, which opens slowly: it compiles each method on the phone the first time it runs, and with the debugger attached it also waits for Visual Studio. (`UseInterpreter` is off in both apps, so Debug builds at least run compiled code rather than Mono's interpreter, which gives up C# Hot Reload on the devices.) **The copy you use day to day comes from the GitHub releases** (*Updates from GitHub*, below), which compile the whole app ahead of time (`AndroidEnableProfiledAot` is off), so it opens quickly. Never build or install Release from the PC: a local Release install erased Prima's data on the tablet on 15 Nov 2026. Before installing any build from the PC, take a copy first: **Settings › Your data › Back up now** (*Your data*, below).
+The app opens on Today. F5 runs a Debug build, which opens slowly: it compiles each method on the phone the first time it runs, and with the debugger attached it also waits for Visual Studio. **The copy you use day to day comes from the GitHub releases** (*Updates from GitHub*, below), which compile the whole app ahead of time, so it opens quickly: the phone app's project asks for that (`MauiEnableFullReadyToRun`; left to itself, MAUI compiles only what its startup profiles list), and the watch app's gets it without asking. Never build or install Release from the PC: a local Release install erased Prima's data on the tablet on 15 Nov 2026. Before installing any build from the PC, take a copy first: **Settings › Your data › Back up now** (*Your data*, below).
 
 Each start writes how long it took to the phone's log, as one line that `adb logcat -s AdaptiveWorkout` shows, like this (numbers made up):
 
@@ -211,7 +211,7 @@ another session has 5199: `ASPNETCORE_URLS=http://127.0.0.1:5197`.
 
 Heart rate permissions: Wear OS 6 (Android 16) replaces `BODY_SENSORS` with `android.permission.health.READ_HEART_RATE` for apps targeting API 36. The watch app declares both and asks for whichever the watch uses.
 
-`Xamarin.GooglePlayServices.Wearable` is pinned to 119.0.0.4 in both apps: newer versions pull in AndroidX libraries newer than MAUI 10's, and the phone build fails on duplicate classes.
+`Xamarin.GooglePlayServices.Wearable` is the same version in both apps. It asks for AndroidX Fragment and Collection a step past the ones MAUI brings, and the phone build fails on duplicate classes unless their Kotlin helper packages move with them: the phone's project names `Xamarin.AndroidX.Fragment.Ktx` and `Xamarin.AndroidX.Collection.Ktx` at the matching versions. Move those together with Wearable.
 
 ## Next steps
 

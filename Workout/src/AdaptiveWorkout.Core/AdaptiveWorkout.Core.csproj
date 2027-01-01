@@ -2,7 +2,7 @@
 
   <!-- Plain .NET library shared by the phone and watch apps. Business logic lives here so it can be unit tested. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
 
   <!-- The trainer's questions to Claude (Assist/) are tasks of the apps' shared framework. -->

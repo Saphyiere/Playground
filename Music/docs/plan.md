@@ -40,7 +40,7 @@ Music/
 
 - Prima targets .NET 11 and Android API 37 with a minimum API level of 24. The Android SDK uses CoreCLR and
   enables ReadyToRun for Release. Blazor handles styles with `EnableDefaultCssItems` off. The shared Kit libraries
-  retain their .NET 10 targets for other apps.
+  target .NET 11 too, as Workout does.
 - Android 13 (API 33) replaced two MIDI calls: listing devices and the device callback now take a transport. Prima uses the new
   calls behind `OperatingSystem.IsAndroidVersionAtLeast(33)` and the old ones below it, so the build has no deprecation
   warnings.
