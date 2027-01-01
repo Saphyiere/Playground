@@ -18,7 +18,7 @@
     <PackageReference Include="Xamarin.AndroidX.Annotation" Version="1.11.0" />
     <PackageReference Include="Xamarin.Kotlin.StdLib" Version="2.4.21" />
     <PackageReference Include="Xamarin.AndroidX.Concurrent.Futures" Version="1.3.0.4" />
-    <PackageReference Include="Xamarin.Google.Guava" Version="33.8.0" />
+    <PackageReference Include="Xamarin.Google.Guava" Version="33.8.0.1" />
     <PackageReference Include="Xamarin.JSpecify" Version="1.0.1" />
     <AndroidJavaSource Update="**\*.java" Bind="false" />
     <AndroidJavaSource Include="..\..\src\Prima.Tablet\Platforms\Android\NativeRenderer.java" Link="NativeRenderer.java" Bind="true" />
