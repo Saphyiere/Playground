@@ -1,18 +1,18 @@
 <#
 .SYNOPSIS
-    Pulls an app's newest copy of its data off a phone or tablet plugged into the PC, and lays its files out as the app keeps them.
+    Pulls an app's newest backup of its data off a phone or tablet plugged into the PC, and lays its files out as the app keeps them.
 
 .DESCRIPTION
-    The apps keep copies of their data (Kit/Playground.Sync) in the device's Documents, in "<App> backups", a folder for each time
-    the app was installed: a manifest per copy in copies/, and each file's content in blobs/ under its SHA-256. This finds the newest
-    copy over adb, pulls what the PC doesn't have yet into <Out>\store (the first time everything, then only what changed), and
-    writes the copy's files under their own names into <Out>\<App> <when> (prima.db, library\..., errors.log), each checked
-    against its fingerprint, with the manifest beside them.
+    The apps back up their data (Kit/Playground.Sync) to the device's Documents, in "<App> backups", a folder for each time the
+    app was installed: a manifest per backup in copies/, and each file's content in blobs/ under its SHA-256. This finds the
+    newest backup over adb, pulls what the PC doesn't have yet into <Out>\store (the first time everything, then only what
+    changed), and writes the backup's files under their own names into <Out>\<App> <when> (prima.db, library\..., errors.log),
+    each checked against its fingerprint, with the manifest beside them.
 
     -From reads a folder already on the PC instead (one copied off in Explorer, over USB): "<App> backups", or one install's folder.
 
-    To put a copy back on a device, push its store folder, then in the app open Settings > Your data > Restore from a backup... >
-    Choose a folder... and pick "<App> backups":
+    To put a backup back on a device, push its store folder, then in the app open Settings > Your data > Restore from a
+    backup... > Choose a folder... and pick "<App> backups":
         adb push "<Out>\store\Installed 2026-10-01 090000" "/sdcard/Documents/Prima backups/From the PC"
 
 .EXAMPLE
@@ -23,13 +23,13 @@
     pwsh tools/sync/pull-copy.ps1 -From "E:\Documents\Prima backups"
 #>
 param(
-    # The app whose copies to pull: its folder is "<App> backups".
+    # The app whose backups to pull: its folder is "<App> backups".
     [string] $App = "Prima",
-    # Where the copies go on the PC.
+    # Where the backups go on the PC.
     [string] $Out = (Join-Path ([Environment]::GetFolderPath("MyDocuments")) "$App copies"),
     # A device's serial, when more than one is plugged in (adb devices lists them).
     [string] $Device,
-    # A folder of copies already on the PC, read instead of the device.
+    # A folder of backups already on the PC, read instead of the device.
     [string] $From,
     # adb, when it isn't on the PATH or in the Android SDK's usual places.
     [string] $Adb
@@ -92,7 +92,7 @@ else {
         }
     }
 }
-if (-not $stores) { throw "No copies of $App's found in $(if ($From) { $From } else { $folder })." }
+if (-not $stores) { throw "No $App backups found in $(if ($From) { $From } else { $folder })." }
 
 # The newest copy of all: a manifest's name is when it was taken, in UTC, so they sort across installs too.
 $newest = $stores | Sort-Object Copy | Select-Object -Last 1
@@ -123,8 +123,8 @@ if (-not (Test-Path $target)) {
     if (Test-Path $partial) { Remove-Item -Recurse -Force $partial }
     foreach ($file in $manifest.files) {
         $blob = Join-Path $local "blobs\$($file.sha256)"
-        if (-not (Test-Path $blob)) { throw "$($file.path) is missing from the copy ($($file.sha256))." }
-        if ((Get-FileHash -Algorithm SHA256 $blob).Hash.ToLowerInvariant() -ne $file.sha256) { throw "$($file.path) in the copy is damaged." }
+        if (-not (Test-Path $blob)) { throw "$($file.path) is missing from the backup ($($file.sha256))." }
+        if ((Get-FileHash -Algorithm SHA256 $blob).Hash.ToLowerInvariant() -ne $file.sha256) { throw "$($file.path) in the backup is damaged." }
         $path = Join-Path $partial ($file.path -replace '/', '\')
         New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
         Copy-Item $blob $path
@@ -135,4 +135,4 @@ if (-not (Test-Path $target)) {
 }
 
 $size = ($manifest.files | Measure-Object -Property size -Sum).Sum
-Write-Host ("{0}'s copy from {1} ({2:0.#} MB, {3} files, version {4}) is in {5}" -f $App, $made.ToString("d MMM yyyy, HH:mm", [Globalization.CultureInfo]::InvariantCulture), ($size / 1000000), @($manifest.files).Count, $manifest.version, $target)
+Write-Host ("{0}'s backup from {1} ({2:0.#} MB, {3} files, version {4}) is in {5}" -f $App, $made.ToString("d MMM yyyy, HH:mm", [Globalization.CultureInfo]::InvariantCulture), ($size / 1000000), @($manifest.files).Count, $manifest.version, $target)

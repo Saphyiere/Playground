@@ -50,7 +50,7 @@ public sealed class AndroidInstaller : IInstaller
 
     public async Task<string> KeepCopiesAsync(IReadOnlyList<string> files, string folder, CancellationToken ct)
     {
-        if (!OperatingSystem.IsAndroidVersionAtLeast(29)) throw new IOException("keeping a copy in Downloads needs Android 10 or later");
+        if (!OperatingSystem.IsAndroidVersionAtLeast(29)) throw new IOException("backing up to Downloads needs Android 10 or later");
         var resolver = context.ContentResolver!;
         var place = global::Android.OS.Environment.DirectoryDownloads + "/" + folder;
         var stamp = DateTime.Now.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture);
@@ -59,8 +59,8 @@ public sealed class AndroidInstaller : IInstaller
             var values = new ContentValues();
             values.Put(MediaStore.IMediaColumns.DisplayName, $"{stamp} {Path.GetFileName(path)}");
             values.Put(MediaStore.IMediaColumns.RelativePath, place);
-            var uri = resolver.Insert(MediaStore.Downloads.ExternalContentUri, values) ?? throw new IOException("Downloads didn't take the copy");
-            await using var output = resolver.OpenOutputStream(uri) ?? throw new IOException("Downloads didn't open the copy");
+            var uri = resolver.Insert(MediaStore.Downloads.ExternalContentUri, values) ?? throw new IOException("Downloads didn't take the backup");
+            await using var output = resolver.OpenOutputStream(uri) ?? throw new IOException("Downloads didn't open the backup");
             await using var input = File.OpenRead(path);
             await input.CopyToAsync(output, ct);
         }

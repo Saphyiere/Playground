@@ -10,11 +10,11 @@ public class SyncException(string message, Exception? inner = null) : Exception(
 public sealed class SyncKeepException(string message, Exception inner) : SyncException(message, inner);
 
 /// <summary>A copy or export that would have held a secret: it stops before anything is written, and says which file held it.</summary>
-public sealed class SyncSecretException(string file) : SyncException($"{file} holds a secret, which copies never take")
+public sealed class SyncSecretException(string file) : SyncException($"{file} holds a secret, which backups never take")
 {
     /// <summary>The file, where it sits in a copy ("errors.log").</summary>
     public string File => file;
 }
 
 /// <summary>A file that changed between being fingerprinted and being written: it's fingerprinted again and written as it is now.</summary>
-internal sealed class SyncChangedException(string file) : IOException($"{file} changed while it was being copied");
+internal sealed class SyncChangedException(string file) : IOException($"{file} changed while it was being read");

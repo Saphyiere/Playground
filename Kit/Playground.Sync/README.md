@@ -5,6 +5,12 @@ from the PC can't take it. An app says what it keeps, and the `Syncer` does the 
 background; checks the app after an update; and puts a copy back, all of it or none. Plain .NET, no UI: each app shows
 `Syncer.Status` in its own look. Android's side is [Playground.Sync.Android](../Playground.Sync.Android/AndroidSync.cs).
 
+**On screen these are backups.** In the code and in a store a backup is a *copy* (`SyncCopy`, `CopyAsync`, `copies/`), one kept
+until it's restored is *held* (`SyncHeld`, `held.json`), and `ReleaseHeldAsync` lets go of it: this page keeps to those words,
+and so do the names in stores written already. Everything the `Syncer` writes for a person to read (`Status.Message`,
+`Progress.Doing`, its exceptions' messages, its log lines) says **backup**, **protected** and **protection removed**, as the
+apps' own labels do: "Made a protected backup before Start over."
+
 ## What an app keeps
 
 `SyncOptions.Items`, each copied whole, under its name in the copy (the same on every device):
@@ -182,7 +188,8 @@ shows; copies go to each, and one that can't be used just then (a cloud drive, n
    ```
 
    Its `UpdateOptions` need no `DataFiles`: the updater takes the full copy instead.
-4. **The screens** show `Status` (the last copy, progress, a held copy, a sentence on how it went) and redraw on `Changed`; Back up
+4. **The screens** show `Status` (the last copy, progress, a held copy, a sentence on how it went) and redraw on `Changed`, in
+   the screens' words (a backup, a protected backup: above); Back up
    now is `CopyAsync()`, Restore lists `FindCopiesAsync(Store)` and what `ISyncPicker` and `OpenFileAsync` find, then
    `RestoreAsync`, and Export is `ExportAsync` handed to the share sheet. Prima's are in `Music/src/Prima.UI/Components/DataCopies.razor`,
    Workout's in `Workout/src/AdaptiveWorkout.UI/Pages/YourData.razor`.

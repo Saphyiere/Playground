@@ -204,7 +204,7 @@ public class CopyTests
         await Assert.ThrowsAsync<IOException>(() => syncer.CopyAsync(ct: Ct));
 
         Assert.True(syncer.Status.Failed);
-        Assert.Equal("No copy was made: the store went away. The last one is as it was.", syncer.Status.Message);
+        Assert.Equal("No backup was made: the store went away. The last one is as it was.", syncer.Status.Message);
         var copies = await syncer.FindCopiesAsync(store, Ct);
         Assert.Equal(first.Made, Assert.Single(copies).Made);
         Assert.All(first.Manifest.Files, f => Assert.True(File.Exists(folder["blobs/" + f.Sha256])));
@@ -271,7 +271,7 @@ public class CopyTests
         Assert.Equal("errors.log", error.File);
         Assert.Empty(store.Writes);
         Assert.False(Directory.Exists(folder["blobs"]));
-        Assert.Equal("No copy was made: errors.log holds a secret, which copies never take. The last one is as it was.", syncer.Status.Message);
+        Assert.Equal("No backup was made: errors.log holds a secret, which backups never take. The last one is as it was.", syncer.Status.Message);
         Assert.Empty(Directory.GetFileSystemEntries(app.WorkFolder));
     }
 

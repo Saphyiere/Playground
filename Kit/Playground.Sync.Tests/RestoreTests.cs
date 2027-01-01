@@ -29,12 +29,12 @@ public class RestoreTests
         Assert.Equal(2, fresh.Count("Piece"));
         Assert.Equal(File.GetLastWriteTimeUtc(before["library/minuet.pdf"]), File.GetLastWriteTimeUtc(fresh["library/minuet.pdf"]));
         Assert.Empty(Directory.GetFileSystemEntries(fresh.Folder, "*.sync-*", SearchOption.AllDirectories));
-        Assert.StartsWith("Restored the copy from ", syncer.Status.Message);
+        Assert.StartsWith("Restored the backup from ", syncer.Status.Message);
 
         // Then this install keeps a copy of its own, of the data as restored.
         await WaitAsync(() => syncer.Status.Last is { Manifest.Reason: SyncReason.AfterRestore });
         Assert.Equal(40, Assert.Single(await syncer.FindCopiesAsync(new FolderStore(own.Path), Ct)).Manifest.Rows("prima.db", "Attempt"));
-        Assert.StartsWith("Restored the copy from ", syncer.Status.Message);
+        Assert.StartsWith("Restored the backup from ", syncer.Status.Message);
     }
 
     // A restore keeps what's there first, held until it's restored or let go: so a wrong restore can be undone.
@@ -56,10 +56,10 @@ public class RestoreTests
         Assert.Equal(40, app.Count("Attempt"));
         var kept = Assert.Single(syncer.Status.Holding);
         Assert.Equal(SyncHeldFrom.Restore, kept.Held!.From);
-        Assert.Equal($"the copy from {SyncText.When(older.Made)} was restored in its place", kept.Held.Why);
+        Assert.Equal($"the backup from {SyncText.When(older.Made)} was restored in its place", kept.Held.Why);
         Assert.Equal(SyncReason.BeforeRestore, kept.Manifest.Reason);
         Assert.Equal(45, kept.Manifest.Rows("prima.db", "Attempt"));
-        Assert.Equal($"Restored the copy from {SyncText.When(older.Made)}. What was here is kept, held until you restore it or let it go.", syncer.Status.Message);
+        Assert.Equal($"Restored the backup from {SyncText.When(older.Made)}. What was here is in a protected backup.", syncer.Status.Message);
 
         // Restoring it undoes the restore.
         await syncer.RestoreAsync(kept, Ct);
@@ -82,7 +82,7 @@ public class RestoreTests
 
         Assert.Equal(40, fresh.Count("Attempt"));
         Assert.Empty(syncer.Status.Holding);
-        Assert.DoesNotContain("kept", syncer.Status.Message);
+        Assert.DoesNotContain("protected", syncer.Status.Message);
     }
 
     // When what's here can't be kept first, nothing is restored and the status says why; restoring without keeping it is asked for
@@ -102,7 +102,7 @@ public class RestoreTests
 
         var error = await Assert.ThrowsAsync<SyncKeepException>(() => syncer.RestoreAsync(copy, Ct));
 
-        Assert.Equal("What's here couldn't be kept first (the store went away), so nothing was restored.", error.Message);
+        Assert.Equal("What's here couldn't be backed up first (the store went away), so nothing was restored.", error.Message);
         Assert.Equal(error.Message, syncer.Status.Message);
         Assert.Equal(5, app.Count("Attempt"));
         Assert.Empty(Directory.GetFileSystemEntries(app.Folder, "*.sync-*", SearchOption.AllDirectories));
@@ -138,7 +138,7 @@ public class RestoreTests
         Assert.Equal(clock.Now, kept.Made);
         Assert.Equal([SyncHeldFrom.Change, SyncHeldFrom.Restore, SyncHeldFrom.Update], syncer.Status.Holding.Select(c => c.Held!.From));
         Assert.Equal(update.Made, syncer.Status.Holding[^1].Made);
-        Assert.Equal("Kept a copy from before Start over, held until you restore it or let it go.", syncer.Status.Message);
+        Assert.Equal("Made a protected backup before Start over.", syncer.Status.Message);
 
         // The restore's is let go alone, and a later start reads the others back.
         await syncer.ReleaseHeldAsync(syncer.Status.Holding[1], Ct);
@@ -165,7 +165,7 @@ public class RestoreTests
         var syncer = other.Syncer(new FolderStore(other.WorkFolder));
         var error = await Assert.ThrowsAsync<SyncException>(async () => await syncer.RestoreAsync((await syncer.FindCopiesAsync(new FolderStore(store.Path), Ct))[0], Ct));
 
-        Assert.Equal("library/collection/aria.pdf in that copy is damaged, so nothing was restored.", error.Message);
+        Assert.Equal("library/collection/aria.pdf in that backup is damaged, so nothing was restored.", error.Message);
         Assert.Equal(error.Message, syncer.Status.Message);
         Assert.Equal(3, other.Count("Piece"));
         Assert.Equal(had.Keys.Order(), other.Files().Keys.Order());
@@ -257,7 +257,7 @@ public class RestoreTests
         var copy = await syncer.OpenFileAsync(stranger, Ct);
         var error = await Assert.ThrowsAsync<SyncException>(() => syncer.RestoreAsync(copy!, Ct));
 
-        Assert.Equal("prima.db in that copy isn't Prima's (it has no Piece table), so nothing was restored.", error.Message);
+        Assert.Equal("prima.db in that backup isn't Prima's (it has no Piece table), so nothing was restored.", error.Message);
         Assert.Equal(40, app.Count("Attempt"));
     }
 

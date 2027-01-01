@@ -80,7 +80,7 @@ public class PrimaSyncTests
 
         Assert.Equal("errors.log", error.File);
         Assert.False(Directory.Exists(tablet.Copies) && Directory.EnumerateFiles(tablet.Copies, "*", SearchOption.AllDirectories).Any());
-        Assert.Equal("No copy was made: errors.log holds a secret, which copies never take. The last one is as it was.", tablet.Sync.Status.Message);
+        Assert.Equal("No backup was made: errors.log holds a secret, which backups never take. The last one is as it was.", tablet.Sync.Status.Message);
     }
 
     [Fact]

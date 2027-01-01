@@ -44,7 +44,7 @@ public sealed class Syncer
 
     public Syncer(SyncOptions options, IReadOnlyList<ISyncStore> stores, TimeProvider? time = null, ILogger<Syncer>? logger = null)
     {
-        if (stores.Count == 0) throw new ArgumentException("Copies need a store to go in.", nameof(stores));
+        if (stores.Count == 0) throw new ArgumentException("Backups need a store to go in.", nameof(stores));
         var names = options.Items.Select(i => i.Name).ToList();
         var inside = names.FirstOrDefault(n => names.Any(o => o != n && SyncPaths.Within(n, o)));
         if (inside is not null || names.Count != names.Distinct().Count())
@@ -77,7 +77,7 @@ public sealed class Syncer
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Set(s => s with { Known = true, Message = $"The copies in {Store.Name} couldn't be read: {e.Message}", Failed = true });
+            Set(s => s with { Known = true, Message = $"The backups in {Store.Name} couldn't be read: {e.Message}", Failed = true });
         }
     }
 
@@ -109,7 +109,7 @@ public sealed class Syncer
         RunAsync<SyncCopy>(SyncStep.Copying, "Getting ready", async report =>
         {
             if (options.BeforeCopy is { } before) await before();
-            return await KeepWithinAsync(SyncHeldFrom.Change, what, SyncReason.BeforeChange, check: true, $"Kept a copy from before {what}, held until you restore it or let it go.", report, ct);
+            return await KeepWithinAsync(SyncHeldFrom.Change, what, SyncReason.BeforeChange, check: true, $"Made a protected backup before {what}.", report, ct);
         }, keepMessage: false, ct);
 
     /// <summary>
@@ -146,7 +146,7 @@ public sealed class Syncer
             catch (Exception e) when (store != Store && e is not OperationCanceledException)
             {
                 // Another store (a cloud drive, say) that couldn't take it this time: the app's own has it.
-                logger?.LogWarning(e, "A copy couldn't go to {Store}: {Message}", store.Name, e.Message);
+                logger?.LogWarning(e, "A backup couldn't go to {Store}: {Message}", store.Name, e.Message);
             }
         }
 
@@ -264,7 +264,7 @@ public sealed class Syncer
     /// </summary>
     public async Task RestoreAsync(SyncCopy copy, bool keepWhatsHere, CancellationToken ct = default)
     {
-        await RunAsync(SyncStep.Restoring, "Fetching the copy", async report =>
+        await RunAsync(SyncStep.Restoring, "Fetching the backup", async report =>
         {
             var plan = PlanRestore(copy.Manifest);
             var total = Math.Max(1, plan.Sum(p => copy.Manifest.FilesOf(p.Copied.Name).Sum(f => f.Size)));
@@ -275,7 +275,7 @@ public sealed class Syncer
             {
                 foreach (var (live, copied) in plan)
                 {
-                    placements.Add(await StageAsync(copy, live, copied, n => report($"Fetching the copy: {SyncText.Size(fetched += n)} of {SyncText.Size(total)}", (double)fetched / total), ct));
+                    placements.Add(await StageAsync(copy, live, copied, n => report($"Fetching the backup: {SyncText.Size(fetched += n)} of {SyncText.Size(total)}", (double)fetched / total), ct));
                 }
                 keep = keepWhatsHere && !await Task.Run(HoldsNothing, ct);
                 if (keep && options.BeforeCopy is { } before) await before();
@@ -300,7 +300,7 @@ public sealed class Syncer
 
             // The copy restored isn't held any more when it's this install's own; restoring another, or one held in another folder,
             // leaves this install's held. Letting it go comes after the data is the copy's, so if it can't be, that's all it says.
-            var said = $"Restored the copy from {SyncText.When(copy.Made, time)}." + (keep ? " What was here is kept, held until you restore it or let it go." : "");
+            var said = $"Restored the backup from {SyncText.When(copy.Made, time)}." + (keep ? " What was here is in a protected backup." : "");
             if (copy.Held is { } held)
             {
                 try
@@ -309,8 +309,8 @@ public sealed class Syncer
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    logger?.LogWarning(e, "A copy restored couldn't be let go: {Message}", e.Message);
-                    said += $" It's still held: it couldn't be let go ({Reason(e)}).";
+                    logger?.LogWarning(e, "A restored backup's protection couldn't be removed: {Message}", e.Message);
+                    said += $" The backup restored is still protected: its protection couldn't be removed ({Reason(e)}).";
                 }
             }
             await ShowOwnAsync(null, said, CancellationToken.None);
@@ -329,12 +329,12 @@ public sealed class Syncer
     {
         try
         {
-            await KeepWithinAsync(SyncHeldFrom.Restore, $"the copy from {SyncText.When(restoring.Made, time)} was restored in its place", SyncReason.BeforeRestore, check: false, null,
-                (_, part) => report("Keeping what's here first", part), ct);
+            await KeepWithinAsync(SyncHeldFrom.Restore, $"the backup from {SyncText.When(restoring.Made, time)} was restored in its place", SyncReason.BeforeRestore, check: false, null,
+                (_, part) => report("Backing up what's here first", part), ct);
         }
         catch (Exception e) when (e is SyncException or IOException or UnauthorizedAccessException or SqliteException)
         {
-            throw new SyncKeepException($"What's here couldn't be kept first ({Reason(e)}), so nothing was restored.", e);
+            throw new SyncKeepException($"What's here couldn't be backed up first ({Reason(e)}), so nothing was restored.", e);
         }
     }
 
@@ -486,7 +486,7 @@ public sealed class Syncer
         try
         {
             await ReleaseAsync(Store, held, ct);
-            await ShowOwnAsync(null, "Let go: newer copies take its place, as with any other.", ct);
+            await ShowOwnAsync(null, "Protection removed: newer backups take its place, as with any other.", ct);
         }
         finally
         {
@@ -524,7 +524,7 @@ public sealed class Syncer
                         Dictionary<string, long>? counts = null;
                         if (File.Exists(database.Path))
                         {
-                            report($"Copying {item.Name} as it is now", 0);
+                            report($"Reading {item.Name} as it is now", 0);
                             var snapshot = Path.Combine(gathering.Work, Guid.NewGuid().ToString("N") + ".db");
                             var changed = new DateTimeOffset(File.GetLastWriteTimeUtc(database.Path));
                             (tables, counts) = await Task.Run(() =>
@@ -611,7 +611,7 @@ public sealed class Syncer
             var missing = gathering.Files.GroupBy(f => f.Sha256).Select(g => g.First())
                 .Where(f => !have.TryGetValue(SyncPaths.Blob(f.Sha256), out var size) || size != f.Size).ToList();
             if (missing.Count == 0) break;
-            if (round == 3) throw new SyncException($"{missing[0].Path} kept changing while it was copied");
+            if (round == 3) throw new SyncException($"{missing[0].Path} kept changing while it was backed up");
 
             total += missing.Sum(f => f.Size);
             foreach (var file in missing)
@@ -622,7 +622,7 @@ public sealed class Syncer
                     {
                         var name = file.Path;
                         await using var input = new CheckedStream(Open(file.Source), file.Size, file.Sha256, () => new SyncChangedException(name),
-                            n => write($"Copying {(total == 0 ? "" : $"{SyncText.Size(bytes += n)} of {SyncText.Size(total)}")}", total == 0 ? 1 : Math.Min(1, (double)bytes / total)));
+                            n => write(total == 0 ? "Backing up" : $"Backing up {SyncText.Size(bytes += n)} of {SyncText.Size(total)}", total == 0 ? 1 : Math.Min(1, (double)bytes / total)));
                         await store.WriteAsync(SyncPaths.Blob(file.Sha256), input, ct);
                         have[SyncPaths.Blob(file.Sha256)] = file.Size;
                         files++;
@@ -669,13 +669,13 @@ public sealed class Syncer
             {
                 await using var stored = await store.OpenReadAsync(key, ct) ?? throw new FileNotFoundException($"{key} isn't there");
                 await using var input = new CheckedStream(stored, size, key[SyncPaths.Blobs.Length..], () => new SyncChangedException(key),
-                    n => report($"Checking the copies: {SyncText.Size(done += n)} of {SyncText.Size(total)}", Math.Min(1, (double)done / total)));
+                    n => report($"Checking the backups: {SyncText.Size(done += n)} of {SyncText.Size(total)}", Math.Min(1, (double)done / total)));
                 await input.CopyToAsync(Stream.Null, 81920, ct);
             }
             catch (IOException e)
             {
                 have.Remove(key);
-                logger?.LogWarning(e, "{Key} in {Store} no longer matches its fingerprint: it's written again from this device's file if it has it, and a copy that needs it otherwise can't be restored.", key, store.Name);
+                logger?.LogWarning(e, "{Key} in {Store} no longer matches its fingerprint: it's written again from this device's file if it has it, and a backup that needs it otherwise can't be restored.", key, store.Name);
             }
         }
     }
@@ -716,7 +716,7 @@ public sealed class Syncer
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            logger?.LogWarning(e, "A copy in {Store} couldn't tidy away what no copy needs any more: {Message}", store.Name, e.Message);
+            logger?.LogWarning(e, "A backup in {Store} couldn't tidy away what no backup needs any more: {Message}", store.Name, e.Message);
         }
     }
 
@@ -787,7 +787,7 @@ public sealed class Syncer
             if ((why = await Task.Run(() => Missing(before.Manifest), ct)) is null) return true;
 
             await HoldAsync(before.Store, new SyncHeld(before.Key, update, why, time.GetUtcNow()), ct);
-            logger?.LogWarning("After the update to {Update}, the data had less than the copy taken just before it: {Why}. That copy is kept until it's restored or let go.", update, why);
+            logger?.LogWarning("After the update to {Update}, the data had less than the backup made just before it: {Why}. That backup is protected until it's restored or its protection is removed.", update, why);
             await ShowOwnAsync(null, null, ct);
             return true;
         }
@@ -795,9 +795,9 @@ public sealed class Syncer
         {
             var said = why is null
                 ? $"Your data couldn't be checked after the update to {update}: {Reason(e)}. It's checked again as {options.App} next starts."
-                : $"After the update to {update}, the data had less than the copy taken just before it ({why}), but that copy couldn't be held: {Reason(e)}. It's tried again as {options.App} next starts.";
+                : $"After the update to {update}, the data had less than the backup made just before it ({why}), but that backup couldn't be protected: {Reason(e)}. It's tried again as {options.App} next starts.";
             Set(s => s with { Message = said, Failed = true });
-            logger?.LogWarning(e, "After the update to {Update}, {What}: {Message}", update, why is null ? "the data couldn't be checked" : $"the copy from before ({why}) couldn't be held", e.Message);
+            logger?.LogWarning(e, "After the update to {Update}, {What}: {Message}", update, why is null ? "the data couldn't be checked" : $"the backup from before ({why}) couldn't be protected", e.Message);
             return false;
         }
         finally
@@ -864,7 +864,7 @@ public sealed class Syncer
     /// </summary>
     private List<(SyncItem Live, SyncManifestItem Copied)> PlanRestore(SyncManifest copy)
     {
-        if (!Valid(copy)) throw new SyncException("That copy's list of files isn't one this app can restore from, so nothing was restored.");
+        if (!Valid(copy)) throw new SyncException("That backup's list of files isn't one this app can restore from, so nothing was restored.");
         var plan = new List<(SyncItem, SyncManifestItem)>();
         foreach (var copied in copy.Items)
         {
@@ -874,10 +874,10 @@ public sealed class Syncer
             }
             else
             {
-                logger?.LogWarning("A copy's {Item} isn't kept by this app any more, so it isn't restored.", copied.Name);
+                logger?.LogWarning("A backup's {Item} isn't kept by this app any more, so it isn't restored.", copied.Name);
             }
         }
-        return plan.Count > 0 ? plan : throw new SyncException($"That copy holds nothing {options.App} keeps, so nothing was restored.");
+        return plan.Count > 0 ? plan : throw new SyncException($"That backup holds nothing {options.App} keeps, so nothing was restored.");
     }
 
     /// <summary>Whether a copy's files all have paths inside its items and real fingerprints, so restoring can't reach elsewhere.</summary>
@@ -906,7 +906,7 @@ public sealed class Syncer
             switch (live)
             {
                 case DatabaseItem database:
-                    var file = files.SingleOrDefault(f => f.Path == copied.Name) ?? throw new SyncException($"That copy has no {copied.Name}, so nothing was restored.");
+                    var file = files.SingleOrDefault(f => f.Path == copied.Name) ?? throw new SyncException($"That backup has no {copied.Name}, so nothing was restored.");
                     await FetchAsync(copy, file, staged, read, ct);
                     await Task.Run(() => CheckDatabase(database, copied, staged), ct);
                     return new PathPlacement(database.Path, staged, [database.Path + "-journal", database.Path + "-wal", database.Path + "-shm"]);
@@ -933,7 +933,7 @@ public sealed class Syncer
     private static async Task FetchAsync(SyncCopy copy, SyncFile file, string target, Action<int> read, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        await using (var input = new CheckedStream(await copy.OpenAsync(file, ct), file.Size, file.Sha256, () => new SyncException($"{file.Path} in that copy is damaged, so nothing was restored."), read))
+        await using (var input = new CheckedStream(await copy.OpenAsync(file, ct), file.Size, file.Sha256, () => new SyncException($"{file.Path} in that backup is damaged, so nothing was restored."), read))
         await using (var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
         {
             await input.CopyToAsync(output, 81920, ct);
@@ -944,10 +944,10 @@ public sealed class Syncer
 
     private void CheckDatabase(DatabaseItem database, SyncManifestItem copied, string staged)
     {
-        if (SqliteFiles.Problem(staged) is { } problem) throw new SyncException($"{copied.Name} in that copy doesn't open cleanly ({problem}), so nothing was restored.");
+        if (SqliteFiles.Problem(staged) is { } problem) throw new SyncException($"{copied.Name} in that backup doesn't open cleanly ({problem}), so nothing was restored.");
         var tables = SqliteFiles.Tables(staged);
-        if (database.RequiredTables.FirstOrDefault(t => !tables.ContainsKey(t)) is { } absent) throw new SyncException($"{copied.Name} in that copy isn't {options.App}'s (it has no {absent} table), so nothing was restored.");
-        if (copied.Tables?.FirstOrDefault(t => tables.GetValueOrDefault(t.Key, -1) != t.Value) is { Key: { } table }) throw new SyncException($"{copied.Name} in that copy doesn't hold what its list says ({table}), so nothing was restored.");
+        if (database.RequiredTables.FirstOrDefault(t => !tables.ContainsKey(t)) is { } absent) throw new SyncException($"{copied.Name} in that backup isn't {options.App}'s (it has no {absent} table), so nothing was restored.");
+        if (copied.Tables?.FirstOrDefault(t => tables.GetValueOrDefault(t.Key, -1) != t.Value) is { Key: { } table }) throw new SyncException($"{copied.Name} in that backup doesn't hold what its list says ({table}), so nothing was restored.");
     }
 
     /// <summary>Puts every item in place, the files before anything the app reads back itself; if one can't go in, those before it go back.</summary>
@@ -1114,7 +1114,7 @@ public sealed class Syncer
         catch (Exception e)
         {
             Set(s => s with { Message = Trouble(step, e), Failed = true });
-            logger?.LogWarning(e, "{Step} stopped: {Message}", step, e.Message);
+            logger?.LogWarning(e, "{Work} stopped: {Message}", Work(step), e.Message);
             throw;
         }
         finally
@@ -1146,10 +1146,19 @@ public sealed class Syncer
         }
     }
 
+    /// <summary>A piece of work, as the log names it.</summary>
+    private static string Work(SyncStep step) => step switch
+    {
+        SyncStep.Copying => "A backup",
+        SyncStep.Restoring => "A restore",
+        SyncStep.Exporting => "An export",
+        _ => step.ToString(),
+    };
+
     /// <summary>Why something failed, as part of a sentence.</summary>
     private static string Reason(Exception e) => e switch
     {
-        SyncSecretException secret => $"{secret.File} holds a secret, which copies never take",
+        SyncSecretException secret => $"{secret.File} holds a secret, which backups never take",
         SqliteException sqlite => $"the database couldn't be read ({sqlite.Message})",
         _ => e.Message.TrimEnd('.'),
     };
@@ -1159,7 +1168,7 @@ public sealed class Syncer
         var why = Reason(e);
         return e is SyncException && why.EndsWith("restored", StringComparison.Ordinal) ? why + "." : step switch
         {
-            SyncStep.Copying => $"No copy was made: {why}. The last one is as it was.",
+            SyncStep.Copying => $"No backup was made: {why}. The last one is as it was.",
             SyncStep.Restoring => $"Nothing was restored: {why}. Your data is as it was.",
             SyncStep.Exporting => $"Nothing was exported: {why}.",
             _ => $"{why}.",

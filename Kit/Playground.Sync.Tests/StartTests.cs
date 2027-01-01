@@ -60,7 +60,7 @@ public class StartTests
 
         Assert.Null(syncer.Status.Last);
         Assert.True(syncer.Status.Failed);
-        Assert.StartsWith("No copy was made: the store went away.", syncer.Status.Message, StringComparison.Ordinal);
+        Assert.StartsWith("No backup was made: the store went away.", syncer.Status.Message, StringComparison.Ordinal);
         Assert.Equal((null, 0), (syncer.Status.Held, syncer.Status.Holding.Count));
         var after = app.Files();
         Assert.Equal(before.Keys.Order(StringComparer.Ordinal), after.Keys.Order(StringComparer.Ordinal));
@@ -334,8 +334,8 @@ public class StartTests
 
         Assert.Equal(["copy kept", "installed"], calls);
         Assert.Equal(UpdateStep.Installing, updater.Status.Step);
-        Assert.Equal($"Confirm the update to Prima 1.0.7. A copy of your data is in {store.Path}.", updater.Status.Message);
-        Assert.Contains("Keeping a copy of your data first… 100%", messages);
+        Assert.Equal($"Confirm the update to Prima 1.0.7. A backup of your data is in {store.Path}.", updater.Status.Message);
+        Assert.Contains("Backing up your data first… 100%", messages);
         var copy = Assert.Single(await syncer.FindCopiesAsync(watched, Ct));
         Assert.Equal(SyncReason.BeforeUpdate, copy.Manifest.Reason);
         Assert.Equal("Prima 1.0.7", copy.Manifest.Update);
@@ -355,7 +355,7 @@ public class StartTests
 
         Assert.Empty(calls);
         Assert.Equal(UpdateStep.Failed, updater.Status.Step);
-        Assert.Equal("A copy of your data couldn't be kept first (the store went away), so nothing was installed.", updater.Status.Message);
+        Assert.Equal("Your data couldn't be backed up first (the store went away), so nothing was installed.", updater.Status.Message);
     }
 
     // The app's options, counting as the person's own the runs and the minuets (as Prima counts its imported pieces, not the bundled).

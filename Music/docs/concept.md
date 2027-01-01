@@ -948,11 +948,11 @@ Documents/Prima backups) the backups of every install in the folder chosen, or w
 on its own; choosing one says what it replaces, and **Restore this backup** keeps a backup of what's here first, protected, so the restore
 can be undone (not on a fresh install, with nothing of yours yet), then puts all of the backup in place but its problems (the
 tablet's own stay), or nothing if any of it is damaged, and opens Prima afresh on App & data, where it says what was restored. If
-what's here can't be kept, nothing is restored
+what's here can't be backed up, nothing is restored
 and it says why, and **Restore without a backup** restores all the same. **Export everything** puts it all in one zip
 for the share sheet (to Drive, or to the PC), which restores like a backup. The protected backups stand first, newest first, each saying
-what it was kept from before (an update that didn't check out, with what was missing; a restore; Start over, Remove library or
-Reset settings) and when it was taken, with **Restore this backup…** and **Remove backup protection** of its own.
+what it was made before (an update that didn't check out, with what was missing; a restore; Start over, Remove library or
+Reset settings) and when, with **Restore this backup…** and **Remove backup protection** of its own.
 
 Under them, three keys start afresh, each asked twice: the key, then what goes and what stays, with **Cancel** in the key's
 place, the other two off where they are, and the key that does it at the row's end. Each keeps a backup of everything first,
@@ -1505,32 +1505,33 @@ Everything lives in one SQLite file on the tablet, with the music imported and w
   time, how bad and what said it, then what it said and the rest), so they're there even when the data file isn't.
 - **Backups** of all of it but Claude's key, through the Kit's sync (Kit/Playground.Sync): the data file (`prima.db`, snapshotted
   with SQLite's backup while Prima has it open), the music imported (`library`), what reading a PDF made (`prima.conversion`), and
-  the problem log (`errors.log`, `errors.old.log`: copied and exported, but never put back by a restore, which leaves the
+  the problem log (`errors.log`, `errors.old.log`: backed up and exported, but never put back by a restore, which leaves the
   tablet's own as it is). They're in Documents/Prima backups, in a folder for each install named for when
   Prima was installed: Android lets an app read there only what the same install wrote, so a reinstalled Prima opens the backups of
   the one before with the folder picker. A backup is a manifest (when, which version, why, each table's rows, each file's size, time
   and SHA-256) and each file's content under its fingerprint, so only what changed is written; once a week, everything the folder
   holds is read again against its fingerprints, and what no longer matches is written again from the tablet's files (and logged,
   in Problems). The three newest backups are kept;
-  besides them, the newest at least a week old, and the oldest younger than that, which comes to be it; and every one held, with
-  the content they need. The music imported is kept once for all of them, so each backup costs about a copy of the data file.
+  besides them, the newest at least a week old, and the oldest younger than that, which comes to be it; and every protected
+  one, with the content they need. The music imported is kept once for all of them, so each backup costs about a copy of the
+  data file.
   One is taken after practice (a piece's session finished, a routine's activity done) and as Prima starts, when the last is more
   than a day old, but never while a run is being played; before each update, restore, Start over, Remove library and Reset
   settings; and when asked. The
   first start after an update checks at once, before any screen can change anything, that the data file opens cleanly and has at
   least the rows of what's the owner's own (the settings, tracks, runs, practice days and sessions, routines, and the pieces
   imported; not the bundled or collection pieces and their excerpts, which Prima takes out and puts back itself), and that every
-  file kept beside it (the music imported, what reading a PDF made) is there. If not, the backup from before is held (kept beside
-  the newer ones, and beside any held already, until restored or let go); if it can't be held, Settings says so and no backup takes
-  its place until the next start checks again. The backup after the check waits fifteen seconds. A restore, Start over, Remove
-  library and Reset settings each hold a backup of what was there just before them too; `held.json` lists every backup held, with
-  what it was kept from before and when it was held. Claude's key never goes in one: it's
+  file kept beside it (the music imported, what reading a PDF made) is there. If not, the backup from before is protected (kept
+  beside the newer ones, and beside any protected already, until it's restored or its protection is removed); if it can't be,
+  Settings says so and no backup takes its place until the next start checks again. The backup after the check waits fifteen
+  seconds. A restore, Start over, Remove library and Reset settings each protect a backup of what was there just before them
+  too; `held.json` lists every protected backup, with what it was made before and when. Claude's key never goes in one: it's
   in secure storage, and every file a backup reads is searched for it, the backup stopping before it writes anything if it's found.
   A file unchanged since the last backup isn't read again while the key is the same; when it changes, every file is read and
   searched afresh. What was last searched for is kept as a mark beside the data file (`prima.searched`, a keyed hash that gives
   nothing of the key back), never in a backup.
-  The look's id in the tablet's preferences isn't copied (it's the data file's Look setting again), nor whether Prima has asked to
-  show notifications (the install's own).
+  The look's id in the tablet's preferences isn't backed up (it's the data file's Look setting again), nor whether Prima has
+  asked to show notifications (the install's own).
 
 ## How it's built
 

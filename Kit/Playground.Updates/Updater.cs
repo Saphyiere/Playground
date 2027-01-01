@@ -121,14 +121,14 @@ public sealed class Updater
                 throw new UpdateException($"{release.Title} isn't signed with the same key as the app you have, so it can't install as an update. Nothing was installed.");
             }
 
-            var kept = withoutCopy ? " No copy of your data was kept first." : "";
+            var kept = withoutCopy ? " Your data wasn't backed up first." : "";
             if (!withoutCopy && (safeguard is not null || options.DataFiles.Count > 0))
             {
                 try
                 {
                     // The download is done (its progress stays full): what's left before Android's installer is the copy, whose
                     // progress is told in the sentence, reported on the copy's own thread so it's all said before the next step.
-                    Set(Status with { Message = "Keeping a copy of your data first…" });
+                    Set(Status with { Message = "Backing up your data first…" });
                     var shown = -1;
                     var where = safeguard is not null
                         ? await safeguard.KeepBeforeUpdateAsync(release, new Inline<double>(p =>
@@ -136,16 +136,16 @@ public sealed class Updater
                             var percent = (int)(Math.Clamp(p, 0, 1) * 100);
                             if (percent == shown) return;
                             shown = percent;
-                            Set(Status with { Message = $"Keeping a copy of your data first… {percent}%" });
+                            Set(Status with { Message = $"Backing up your data first… {percent}%" });
                         }), ct)
                         : await installer.KeepCopiesAsync(options.DataFiles, options.BackupFolder, ct);
-                    kept = $" A copy of your data is in {where}.";
+                    kept = $" A backup of your data is in {where}.";
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     // Nothing installs without its copy unless asked again, knowing there'd be nothing to go back to: why is kept for
                     // the screen, which then offers that.
-                    Set(Status with { Step = UpdateStep.Failed, Message = $"A copy of your data couldn't be kept first ({e.Message}), so nothing was installed.", CopyProblem = e.Message });
+                    Set(Status with { Step = UpdateStep.Failed, Message = $"Your data couldn't be backed up first ({e.Message.TrimEnd('.')}), so nothing was installed.", CopyProblem = e.Message });
                     return;
                 }
             }

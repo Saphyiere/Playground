@@ -157,7 +157,7 @@ public class UpdaterTests
         Assert.Equal(["signature", "copies of /data/prima.db", "install"], device.Calls);
         Assert.Equal(App, device.Handed);
         Assert.Equal(UpdateStep.Installing, updater.Status.Step);
-        Assert.Equal("Confirm the update to Prima 1.0.7. A copy of your data is in Downloads/Prima backups.", updater.Status.Message);
+        Assert.Equal("Confirm the update to Prima 1.0.7. A backup of your data is in Downloads/Prima backups.", updater.Status.Message);
         Assert.Equal(1, progress.Max());
     }
 
@@ -221,7 +221,7 @@ public class UpdaterTests
         await updater.InstallAsync(ct);
 
         Assert.Equal(["signature", "copies of /data/prima.db"], device.Calls);
-        Assert.Equal("A copy of your data couldn't be kept first (No space left), so nothing was installed.", updater.Status.Message);
+        Assert.Equal("Your data couldn't be backed up first (No space left), so nothing was installed.", updater.Status.Message);
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public class UpdaterTests
         Assert.Equal(["signature", "copies of /data/prima.db", "signature", "install"], device.Calls);
         Assert.Single(github.Requests, r => r.Contains("/releases/download/", StringComparison.Ordinal));
         Assert.Equal(UpdateStep.Installing, updater.Status.Step);
-        Assert.Equal("Confirm the update to Prima 1.0.7. No copy of your data was kept first.", updater.Status.Message);
+        Assert.Equal("Confirm the update to Prima 1.0.7. Your data wasn't backed up first.", updater.Status.Message);
         Assert.Null(updater.Status.CopyProblem);
     }
 

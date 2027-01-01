@@ -15,7 +15,8 @@ How every app updates itself from the repo's GitHub releases, which the Release 
 - **The copy:** an app that syncs its data ([Playground.Sync](../Playground.Sync/README.md)) registers an `IUpdateSafeguard`, and
   the updater takes a full copy of everything the app keeps through it, its progress in the status's sentence; the first time the
   app starts after, it's checked against the app before a fresh one replaces it. An app without one has its `DataFiles` copied to
-  Downloads instead.
+  Downloads instead. On screen it's a backup: "Backing up your data first… 40%", then "A backup of your data is in
+  Documents/Prima backups."
 
 **Why an update can't lose the app's data:** Android replaces an app and keeps its data only when the new copy is signed with the
 same key; the updater checks that before installing, and refuses otherwise. The copy is there in case of anything else: an

@@ -20,14 +20,14 @@ with a typed answer. With it, **Playground.AI.Assist.Android** keeps an app goin
 doesn't lose an answer. Its [README](Playground.AI.Assist/README.md) covers both.
 
 And **Playground.Updates** (with **Playground.Updates.Android**): how every app updates itself from the repo's GitHub releases,
-checking each download and keeping a copy of the app's data before it installs. Its [README](Playground.Updates/README.md)
+checking each download and backing up the app's data before it installs. Its [README](Playground.Updates/README.md)
 covers it, and [tools/release](../tools/release/README.md) how releases are made.
 
-And **Playground.Sync** (with **Playground.Sync.Android**): a full, restorable copy of an app's data somewhere an uninstall doesn't
-reach, the device's Documents. The app says what it keeps (its databases, copied consistently while open, its folders and files,
-anything else), never its secrets; only what changed is written, in the background, when the last copy is a day old and before
-each update, and the first start after an update checks the app holds all the copy before did. A copy restores whole, on a fresh
-install too, through the system's folder picker; [tools/sync](../tools/sync/pull-copy.ps1) pulls one onto the PC. Its
+And **Playground.Sync** (with **Playground.Sync.Android**): a full, restorable backup of an app's data somewhere an uninstall
+doesn't reach, the device's Documents. The app says what it keeps (its databases, read consistently while open, its folders and
+files, anything else), never its secrets; only what changed is written, in the background, when the last backup is a day old and
+before each update, and the first start after an update checks the app holds all the backup before did. A backup restores whole,
+on a fresh install too, through the system's folder picker; [tools/sync](../tools/sync/pull-copy.ps1) pulls one onto the PC. Its
 [README](Playground.Sync/README.md) covers it. Prima and Workout use it.
 
 ## What's in it

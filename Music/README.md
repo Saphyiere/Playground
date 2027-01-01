@@ -198,8 +198,8 @@ the new build no longer has (their runs stay in your history), and each brings i
 Bundled pieces and your own imports are never touched. The hymns are `prima-collection-hymns.zip`
 (2.6 MB, about 10 seconds to store); once it's in, they're under Chorales and hymns in the Library's kinds.
 
-The zips stay in Download when Prima is uninstalled, so after a reinstall, import them again. Prima's own copies (Settings ›
-App & data) keep the collection once it's imported, with everything else, so restoring a copy brings it back too. The
+The zips stay in Download when Prima is uninstalled, so after a reinstall, import them again. Prima's own backups (Settings ›
+App & data) keep the collection once it's imported, with everything else, so restoring a backup brings it back too. The
 collection isn't built into the app: a release from GitHub couldn't have it, and an update would take out music that a build
 from the PC had put in the bundle.
 
@@ -266,7 +266,7 @@ reading against the page. The scores and everything made from them stay out of t
 3. Visual Studio: set **Prima.Tablet** as the startup project, pick the tablet in the device dropdown, and press F5.
    CLI: `dotnet build src/Prima.Tablet -t:Run`
 
-**Back up before installing from Visual Studio** (Settings › App & data › **Back up now**; Prima keeps a copy every two days
+**Back up before installing from Visual Studio** (Settings › App & data › **Back up now**; Prima backs up daily
 and before each update too, below). **Install Debug only, never a Release build from the PC:** installing a Release build
 uninstalls Prima first, which erases its data whatever its key
 ([dotnet/android#8472](https://github.com/dotnet/android/issues/8472)); that's how Prima's data was lost on 15 November. Every
@@ -297,18 +297,18 @@ so its releases are too; the app holds nothing secret (Claude's key is only ever
 browser install apps, then offers **Update**. An app signed with any other key can't install over Prima: Android refuses and
 changes nothing.
 
-## Your data: copies, and getting them back
+## Your data: backups, and getting them back
 
-Prima keeps a copy of everything but Claude's key (the data file, the music imported, what reading a PDF made, the problem log)
-in **Documents/Prima backups** on the tablet, a folder for each time Prima was installed: as it starts when the last copy is more
-than two days old, before each update, and on **Back up now** in Settings › App & data. Uninstalling Prima doesn't touch it. Only
-what changed is written, so a copy takes seconds.
+Prima backs up everything but Claude's key (the data file, the music imported, what reading a PDF made, the problem log) to
+**Documents/Prima backups** on the tablet, a folder for each time Prima was installed: as it starts and after practice when the
+last backup is more than a day old, before each update, and on **Back up now** in Settings › App & data. Uninstalling Prima
+doesn't touch it. Only what changed is written, so a backup takes seconds.
 
 **To get it back** (after a reinstall, or to go back): Settings › App & data › **Restore from a backup…** lists this install's
-copies. **Choose a folder…** opens the tablet's folder picker on Documents/Prima backups: choose that folder, **Use this folder**
-and **Allow**, and the copies of every install in it are listed. **Choose a file…** takes an export, or a Prima data file on its
-own (an older backup, such as one in Download/Prima backups, which restores the data file alone). Choose a copy, and **Restore this
-copy** replaces everything with it. Then push Claude's key again: it's never in a copy.
+backups. **Choose a folder…** opens the tablet's folder picker on Documents/Prima backups: choose that folder, **Use this
+folder** and **Allow**, and the backups of every install in it are listed. **Choose a file…** takes an export, or a Prima data
+file on its own (an older backup, such as one in Download/Prima backups, which restores the data file alone). Choose a backup,
+and **Restore this backup** replaces everything with it. Then push Claude's key again: it's never in a backup.
 
 **On the PC**, with the tablet plugged in (`adb devices` lists it):
 
@@ -316,16 +316,17 @@ copy** replaces everything with it. Then push Claude's key again: it's never in 
 pwsh ../tools/sync/pull-copy.ps1
 ```
 
-It pulls the newest copy into Documents\Prima copies on the PC (all of it the first time, then only what's new), and writes its
-files out under their own names, checked: `Prima 2026-11-15 1530\prima.db`, `library\…`, `errors.log`. Windows PowerShell runs it
-too. `-From` reads a folder copied off in Windows Explorer instead (Internal shared storage › Documents › Prima backups). To put a
-copy back, push its folder from the store the script keeps, then choose Documents/Prima backups in Restore from a backup…:
+It pulls the newest backup into Documents\Prima copies on the PC (all of it the first time, then only what's new), and writes
+its files out under their own names, checked: `Prima 2026-11-15 1530\prima.db`, `library\…`, `errors.log`. Windows PowerShell
+runs it too. `-From` reads a folder copied off in Windows Explorer instead (Internal shared storage › Documents › Prima
+backups). To put a backup back, push its folder from the store the script keeps, then choose Documents/Prima backups in Restore
+from a backup…:
 
 ```powershell
 adb push "$HOME\Documents\Prima copies\store\Installed 2026-10-01 090000" "/sdcard/Documents/Prima backups/From the PC"
 ```
 
-**Export everything** puts it all in one zip for the share sheet (to Drive, or the PC); it restores like any copy.
+**Export everything** puts it all in one zip for the share sheet (to Drive, or the PC); it restores like any backup.
 
 ## Claude's key
 

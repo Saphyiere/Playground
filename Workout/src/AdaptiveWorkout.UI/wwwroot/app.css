@@ -138,6 +138,12 @@
     overflow: hidden;
 }
 
+/* Two keys side by side whose words need more than half the row between them (Your data's Restore this backup, and Remove
+   protection): each as wide as its words, and what's left of the row shared between them. */
+.grid-2.by-words {
+    grid-template-columns: auto auto;
+}
+
 /* −15s, +15s and Save: the same width, so they line up from screen to screen. */
 .btn.adjust {
     width: 88px;

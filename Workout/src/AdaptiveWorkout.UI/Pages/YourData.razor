@@ -9,12 +9,13 @@
 @inject ThemeSetting ThemeSetting
 @inject NavigationManager Nav
 
-@* Settings › Your data: the copies of everything the app keeps but Claude's key, through the Kit's sync (Storage/WorkoutSync). The
-   copies held stand first, newest first, each saying what it was kept from before (an update that didn't check out, or a restore)
-   and when, with Restore it… and Let it go of its own. Then when the last copy was made, its size and what it holds; how many copies
-   are kept and what they take; Back up now and Export everything (to send on); and Restore from a backup… (this phone's copies, or a
-   folder or a file chosen with the phone's pickers, then which copy, and what it replaces, what's here being kept first). A restore
-   waits while a workout is open. Work goes on in the background, its progress on the bar. *@
+@* Settings › Your data: the backups of everything the app keeps but Claude's key, through the Kit's sync (Storage/WorkoutSync),
+   which calls them copies, and a protected one held. The protected backups stand first, newest first, each saying what it was made
+   before (an update that didn't check out, or a restore) and when, with Restore it… and Remove protection of its own. Then when
+   the last backup was made, its size and what it holds; how many backups are kept and what they take; Back up now and Export
+   everything (to send on); and Restore from a backup… (this phone's backups, or a folder or a file chosen with the phone's
+   pickers, then which backup, and what it replaces, what's here being backed up first). A restore waits while a workout is open.
+   Work goes on in the background, its progress on the bar. *@
 
 <PageTitle>Your data</PageTitle>
 
@@ -26,17 +27,17 @@
         <section class="copy-held stack" role="@(kept.Held!.From == SyncHeldFrom.Update ? "alert" : "group")" aria-label="@Head(kept)">
             <p class="name copy-held-head">@Head(kept)</p>
             <p class="note">@Said(kept)</p>
-            <div class="grid-2">
+            <div class="grid-2 by-words">
                 <button type="button" class="btn tall fill" disabled="@status.Busy" @onclick="() => ChooseHeld(kept)">Restore it…</button>
-                <button type="button" class="btn tall" disabled="@status.Busy" @onclick="() => LetGo(kept)">Let it go</button>
+                <button type="button" class="btn tall" disabled="@status.Busy" @onclick="() => LetGo(kept)">Remove protection</button>
             </div>
         </section>
     }
 
     <section class="stack" aria-labelledby="copies-heading">
-        <h2 id="copies-heading" class="label">Copies</h2>
+        <h2 id="copies-heading" class="label">Backups</h2>
         <div class="spread baseline">
-            <span class="label">Last copy</span>
+            <span class="label">Last backup</span>
             @if (status.Last is { } last)
             {
                 <span class="name big tabular">@SyncText.When(last.Made)</span>
@@ -53,13 +54,13 @@
         @if (status.Copies > 0)
         {
             <div class="spread baseline">
-                <span class="label">Copies kept</span>
-                <span class="name tabular">@status.Copies @(status.Copies == 1 ? "copy" : "copies"), @SyncText.Size(status.Stored)</span>
+                <span class="label">Backups kept</span>
+                <span class="name tabular">@status.Copies @(status.Copies == 1 ? "backup" : "backups"), @SyncText.Size(status.Stored)</span>
             </div>
             <p class="note">@Kept()</p>
         }
         <div class="grid-2">
-            <button type="button" class="btn tall" disabled="@status.Busy" @onclick="BackUpNow">@(status.Step == SyncStep.Copying ? "Copying…" : "Back up now")</button>
+            <button type="button" class="btn tall" disabled="@status.Busy" @onclick="BackUpNow">@(status.Step == SyncStep.Copying ? "Backing up…" : "Back up now")</button>
             <button type="button" class="btn tall" disabled="@status.Busy" @onclick="Export">@(status.Step == SyncStep.Exporting ? "Exporting…" : "Export everything")</button>
         </div>
         <button type="button" class="btn tall" disabled="@status.Busy" aria-expanded="@(restoring ? "true" : "false")" @onclick="OpenRestore">Restore from a backup…</button>
@@ -75,11 +76,11 @@
             <h2 id="restore-heading" class="label" tabindex="-1" @ref="restoreHeading">Restore</h2>
             @if (found.Count == 0)
             {
-                <p class="note">@(looking ? "Looking for copies…" : $"This phone has no copy of its own yet. Choose the folder copies are in ({Sync.Store.Name}, a folder for each time the app was installed), an export, or a data file the app kept in Download/{WorkoutSync.Folder} before an update.")</p>
+                <p class="note">@(looking ? "Looking for backups…" : $"This phone has no backup of its own yet. Choose the folder backups are in ({Sync.Store.Name}, a folder for each time the app was installed), an export, or a data file the app kept in Download/{WorkoutSync.Folder} before an update.")</p>
             }
             else
             {
-                <div class="ledger" role="group" aria-label="Copies to restore">
+                <div class="ledger" role="group" aria-label="Backups to restore">
                     @foreach (var copy in found)
                     {
                         var picked = chosen == copy;
@@ -105,19 +106,19 @@
             </div>
             @if (chosen is { } choice)
             {
-                <p class="note" tabindex="-1" @ref="restoreChoice">Everything in the app now is replaced by the copy from @SyncText.When(choice.Made): your workouts with their sets and heart rate, routines, sessions and exercises, food, weigh-ins, Claude's look backs and answers, and the settings and look. Claude's key stays as it is. What's here is kept first, held, so the restore can be undone.</p>
+                <p class="note" tabindex="-1" @ref="restoreChoice">Everything in the app now is replaced by the backup from @SyncText.When(choice.Made): your workouts with their sets and heart rate, routines, sessions and exercises, food, weigh-ins, Claude's look backs and answers, and the settings and look. Claude's key stays as it is. What's here is backed up first, so the restore can be undone.</p>
                 @if (workoutOpen)
                 {
-                    <p class="pen-note" role="status">A workout is open, and a restore waits until it's finished: finish it first, and it's kept with the rest of what's here.</p>
+                    <p class="pen-note" role="status">A workout is open, and a restore waits until it's finished: finish it first, and it's backed up with the rest of what's here.</p>
                 }
-                <div class="grid-2">
-                    <button type="button" class="btn tall fill" disabled="@(status.Busy || workoutOpen)" @onclick="() => Restore(choice, true)">Restore this copy</button>
+                <div class="grid-2 by-words">
+                    <button type="button" class="btn tall fill" disabled="@(status.Busy || workoutOpen)" @onclick="() => Restore(choice, true)">Restore this backup</button>
                     <button type="button" class="btn tall" @onclick="() => chosen = null">Keep what's here</button>
                 </div>
                 @if (unkept == choice)
                 {
-                    @* What's here couldn't be kept first (the status says why): restoring without it is a choice of its own. *@
-                    <button type="button" class="btn tall" disabled="@(status.Busy || workoutOpen)" @onclick="() => Restore(choice, false)">Restore without keeping what's here</button>
+                    @* What's here couldn't be backed up first (the status says why): restoring without it is a choice of its own. *@
+                    <button type="button" class="btn tall" disabled="@(status.Busy || workoutOpen)" @onclick="() => Restore(choice, false)">Restore without a backup</button>
                 }
             }
             @* Under the buttons tapped: how the restore is going, or why it couldn't be done. *@
@@ -142,7 +143,7 @@
     private bool workoutOpen;
     private string? note;
     // On a phone the restore opens below the fold: once it's drawn, its heading is scrolled to, or with a copy chosen from elsewhere
-    // (a held copy's Restore it…, a file picked) what restoring it replaces, with the buttons under it.
+    // (a protected backup's Restore it…, a file picked) what restoring it replaces, with the buttons under it.
     private ElementReference restoreHeading;
     private ElementReference restoreChoice;
     private Shown show;
@@ -187,15 +188,15 @@
         <p class="note" role="status">@Note</p>
     </text>;
 
-    // What's said under the buttons: what was just picked, or how the last piece of work went, or what the copies are.
+    // What's said under the buttons: what was just picked, or how the last piece of work went, or what the backups are.
     private string Note => note ?? (status.Message.Length > 0 ? status.Message : Sync.Store.SurvivesUninstall
-        ? $"Workout keeps a copy of everything but Claude's key in {Sync.Store.Name} on this phone, where uninstalling the app doesn't reach it: after a workout and as the app opens once the last is a day old (never while a workout is open), and before each update and restore. Only what changed is written."
-        : $"Workout keeps a copy of everything but Claude's key in {Sync.Store.Name}, which uninstalling the app deletes on this Android version: Export everything keeps one elsewhere.");
+        ? $"Workout backs up everything but Claude's key to {Sync.Store.Name} on this phone, where uninstalling the app doesn't reach it: after a workout and as the app opens once the last backup is a day old (never while a workout is open), and before each update and restore. Only what changed is written."
+        : $"Workout backs up everything but Claude's key to {Sync.Store.Name}, which uninstalling the app deletes on this Android version: Export everything keeps a backup elsewhere.");
 
     // Which copies stay, and why they take what they do: each holds the whole data file, kept once however many have it.
-    private string Kept() => "The three newest stay, with one at least a week old and any held. " + (status.Last?.Manifest.Files.FirstOrDefault(f => f.Path == WorkoutSync.DataFile) is { } data
-        ? $"Each holds the whole data file, {SyncText.Size(data.Size)} now, and one with nothing changed since the copy before adds nothing."
-        : "Each holds the whole data file, and one with nothing changed since the copy before adds nothing.");
+    private string Kept() => "The three newest stay, with one at least a week old and any that are protected. " + (status.Last?.Manifest.Files.FirstOrDefault(f => f.Path == WorkoutSync.DataFile) is { } data
+        ? $"Each holds the whole data file, {SyncText.Size(data.Size)} now, and one with nothing changed since the backup before adds nothing."
+        : "Each holds the whole data file, and one with nothing changed since the backup before adds nothing.");
 
     private void Changed(SyncStatus now) => _ = InvokeAsync(() =>
     {
@@ -226,7 +227,7 @@
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            note = $"This phone's copies couldn't be read: {e.Message}";
+            note = $"This phone's backups couldn't be read: {e.Message}";
         }
         looking = false;
     }
@@ -271,12 +272,12 @@
             var stores = await Picker.PickFolderAsync(CancellationToken.None);
             if (stores.Count == 0)
             {
-                note = "No folder of copies chosen.";
+                note = "No backup folder chosen.";
                 return;
             }
             var copies = new List<SyncCopy>();
             foreach (var store in stores) copies.AddRange(await Sync.FindCopiesAsync(store));
-            if (copies.Count == 0) note = "That folder holds no copies of Workout's.";
+            if (copies.Count == 0) note = "No Workout backups found in that folder.";
             Add(copies);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
@@ -297,7 +298,7 @@
             }
             if (await Sync.OpenFileAsync(path) is not { } copy)
             {
-                note = $"{Path.GetFileName(path)} isn't a copy of Workout's: an export (a .zip) or Workout's data file (a .db) is.";
+                note = $"{Path.GetFileName(path)} isn't a Workout backup: an export (a .zip) or Workout's data file (a .db) is.";
                 return;
             }
             Add([copy]);
@@ -375,7 +376,7 @@
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            note = $"It couldn't be let go: {e.Message}";
+            note = $"Its protection couldn't be removed: {e.Message}";
         }
     }
 
@@ -387,16 +388,21 @@
         _ => $"before {held.Why}",
     };
 
-    // A held copy's head: what it was kept from before, and when it was taken. A line breaks after a dot, not before it.
-    private static string Head(SyncCopy kept) => $"Kept from {From(kept.Held!)}\u00a0· {SyncText.When(kept.Made)}";
+    // A protected backup's head: what it was made before, and when. A line breaks after a dot, not before it.
+    private static string Head(SyncCopy kept) => $"Backup {From(kept.Held!)}\u00a0· {SyncText.When(kept.Made)}";
 
     // Why a held copy is kept, and until when.
     private static string Said(SyncCopy kept) => kept.Held!.From switch
     {
-        SyncHeldFrom.Update => $"After the update, the app's data had less than the copy taken just before it: {kept.Held.Why}.",
-        SyncHeldFrom.Restore => $"Everything the app had when {kept.Held.Why} ({kept.Summary}).",
+        SyncHeldFrom.Update => $"After the update, the app's data had less than the backup made just before it: {kept.Held.Why}.",
+        SyncHeldFrom.Restore => $"Everything the app had when {Restored(kept.Held.Why)} ({kept.Summary}).",
         _ => $"Everything the app had before {kept.Held.Why} ({kept.Summary}).",
-    } + " It's kept, whatever copies come after, until you restore it or let it go.";
+    } + " This backup is protected until you restore it or remove protection.";
+
+    // Which backup a restore put in place, as the Kit stored it with the one it protected: one protected before 1 January 2027 says
+    // "the copy from…", and reads here as the newer ones do. What's stored stays as it is.
+    private static string Restored(string why) =>
+        why.StartsWith("the copy from ", StringComparison.Ordinal) ? string.Concat("the backup from ", why.AsSpan("the copy from ".Length)) : why;
 
     // Where a copy is, and what it was kept from before when it's held.
     private static string Where(SyncCopy copy) => copy.Held is { } held ? $"{copy.Where}\u00a0· from {From(held)}" : copy.Where;
