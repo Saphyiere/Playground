@@ -23,6 +23,8 @@ Java 21, Node 22, Python 3 with Pillow, and headless Chromium under `/opt/pw-bro
 - The apps' releases come from `.github/workflows/release.yml`, run from the repo's Actions tab: each app that changed, built,
   tested and signed with the owner's PC key, as its own release, described by `release.json` in its folder
   ([tools/release/README.md](tools/release/README.md)). The apps update themselves from them through `Kit/Playground.Updates`.
+  A trial run (the workflow's **A trial run** box, or a run from any branch but `main`) tests, builds and signs the same way
+  and publishes nothing: the way to find out whether a Release build works, or how big it is.
 
 ## Asking Claude
 

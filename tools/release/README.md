@@ -108,6 +108,17 @@ notes of every release give the fingerprint it was signed with.
 
 ## Trying it without publishing
 
+**Run workflow** with **A trial run** ticked does everything but publish: it tests, builds and signs each app as a release
+would, then says in the run's log what it would have published, with each file's size. A run from any branch but `main` is a
+trial run whatever is ticked, so a change to how the apps are built can be tried from a branch of its own before it reaches
+`main`:
+
+```bash
+gh workflow run release.yml --ref <branch> -f dry_run=true -f folder=Workout
+```
+
+A trial run takes a number like any other run, so the next release's number skips one.
+
 In a cloud session, the same script, with that machine's debug key, builds and checks everything but doesn't publish (on the PC,
 Release isn't built: [Installing from the PC](#installing-from-the-pc)):
 

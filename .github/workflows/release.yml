@@ -23,6 +23,11 @@ on:
         type: string
         required: false
         default: ""
+      dry_run:
+        description: "A trial run: test, build and sign everything, publish nothing"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -38,7 +43,7 @@ jobs:
     outputs:
       folders: ${{ steps.find.outputs.folders }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # The whole history and its tags, to compare each app with its last release.
           fetch-depth: 0
@@ -74,7 +79,7 @@ jobs:
       DOTNET_NOLOGO: 1
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -88,12 +93,12 @@ jobs:
           fi
           printf '%s' "$KEYSTORE" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.keystore"
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         env:
           # A folder of the runner's own, so the Android workload installs without sudo.
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
@@ -125,5 +130,7 @@ jobs:
           EXPECTED_SHA256: ${{ vars.PLAYGROUND_SIGNING_SHA256 }}
           OUT: ${{ runner.temp }}/release
           NOTES: ${{ inputs.notes }}
+          # Only main publishes: a run from any other branch is a trial run, whatever was ticked.
+          DRY_RUN: ${{ inputs.dry_run || github.ref != 'refs/heads/main' }}
           GH_TOKEN: ${{ github.token }}
         run: bash tools/release/release-app.sh release "$FOLDER"
