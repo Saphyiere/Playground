@@ -85,7 +85,7 @@
     private string Said(bool notes, int total)
     {
         var what = notes ? "wrong notes" : "notes off the beat";
-        if (!notes && !Timed) return "Nothing timed in Wait for me";
+        if (!notes && !Timed) return "Nothing timed in Wait for notes";
         if (total == 0) return $"No {what}";
         var most = Bars.OfType<BarCount>().MaxBy(b => notes ? b.Notes : b.Beat)!;
         return $"{total} {what}, most in bar {most.Bar}";

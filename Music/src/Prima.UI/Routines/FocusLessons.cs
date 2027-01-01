@@ -23,7 +23,7 @@ public static class FocusLessons
                 Reflect(brief ? 1 : 3, "Opening pulse", brief ? "Hear your count-in and rest." : "Play an easy line. Rest, then hear your opening pulse.",
                     "Is the first tempo clear?", "Tap the first beat."));
         }
-        Add("light-day", preparation, First, "Light day", "Keep a familiar piece in mind away from the keys.", "Rest completely whenever needed.",
+        Add("light-day", preparation, First, "Away from the piano", "Keep a familiar piece in mind away from the keys.", "Rest completely whenever needed.",
             Reflect(2, "Listen", "Listen to a familiar recording.", "Where does the melody return?", "Choose a single line."),
             Reflect(2, "Sing", "Hum the line or tap its rhythm.", "Keep the rests.", "Tap the first beat only."),
             Reflect(2, "Find a landmark", "Choose a place where the harmony or phrase changes.", "Can you hear the next note?", "Look at the score."),
@@ -38,7 +38,7 @@ public static class FocusLessons
             Study("arpeggios", 3, "Within the fifth", "Play up to G and back.", "Check the turn.", "Sing the three notes.", octaves: 0),
             Study("arpeggios", 2, "Reach the next C", "Move to the top note and come back.", "Keep a steady pulse.", "Pause before the move.", tempo: 48),
             Study("passed", 3, "Hand the line across", "Pass the figure between hands.", "Listen for a single line.", "Join just the middle notes.", Together));
-        Add("two-hands", technique, Early, "Hold one voice", "Keep a sustained note under a moving melody.", "Play a short figure in either hand.",
+        Add("two-hands", technique, Early, "Hand independence", "Keep a sustained note under a moving melody.", "Play a short figure in either hand.",
             Study("mirror", 2, "Move together", "Match the finger pairs.", "Turn together.", "Use three fingers.", Together),
             Study("hold-move", 3, "Trade roles", "Let one note last through the figure.", "Hear both endings.", "Tap the faster line.", Together),
             Model("answer", 3, "A musical answer", "Follow the first sustained pitch as the bass enters.", "Listen for each entrance.", "Sing the upper voice.", Together));
@@ -73,7 +73,7 @@ public static class FocusLessons
             Study("slurs", 2, "A quiet ending", "Release after the second note.", "Avoid a gap.", "Use a single pair."),
             Study("detached", 3, "Contrast", "Try two lengths of short notes.", "Keep the same pulse.", "Use a repeated note."),
             Model("three", 3, "Answer softly", "Group the melody in pairs.", "Let each second note be lighter.", "Try one bar."));
-        Add("dynamic-arc", technique, Early, "Grow and fade", "Change the volume while keeping one steady pulse.", "Play C to G with the right hand and count four.",
+        Add("dynamic-arc", technique, Early, "Louder, then softer", "Change the volume while keeping one steady pulse.", "Play C to G with the right hand and count four.",
             Study("soft-loud", 2, "Five bars on E", "Play softly, grow to a full sound in bar three, then return to soft.", "Does each quiet E speak?", "Try two levels on the same key.", tempo: 52),
             Study("swell", 2, "Shape the climb", "Play two notes per beat. Grow toward G and fade on the way back.", "Keep the beat steady through the peak.", "Play only C–D–E–D–C."),
             Model("crossing", 2, "Give the phrase a peak", "Grow across bar one. Arrive on G in bar two and taper to the last C.", "Can you hear a single rise and fall?", "Sing the phrase first.", tempo: 52),

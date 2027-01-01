@@ -71,7 +71,7 @@ else
                 <div class="whats-this-row">
                     <span class="control-label">Note names</span>
                     <div class="play-mode" role="radiogroup" aria-label="Note names">
-                        @foreach (var (value, words) in new[] { ("off", "Off"), ("hard", "Hard ones"), ("all", "All") })
+                        @foreach (var (value, words) in new[] { ("off", "Off"), ("hard", "Hard notes"), ("all", "All") })
                         {
                             <button type="button" role="radio" class="play-mode-option" data-piano="off" data-names="@value" aria-checked="@On(Settings.NoteNames == value)" @onclick="() => SetNoteNames(value)">@words</button>
                         }
@@ -88,8 +88,8 @@ else
                     <div class="control-row">
                         <span class="control-label">Show</span>
                         <div class="choice-set">
-                            <button type="button" class="mu-toggle" data-piano="off" data-show="notation" aria-pressed="@On(!print)" disabled="@playing" @onclick="() => print ? TogglePrint() : Task.CompletedTask"><span class="mu-led"></span>The notation</button>
-                            <button type="button" class="mu-toggle" data-piano="off" data-show="print" aria-pressed="@On(print)" disabled="@playing" @onclick="() => print ? Task.CompletedTask : TogglePrint()"><span class="mu-led"></span>The print</button>
+                            <button type="button" class="mu-toggle" data-piano="off" data-show="notation" aria-pressed="@On(!print)" disabled="@playing" @onclick="() => print ? TogglePrint() : Task.CompletedTask"><span class="mu-led"></span>Sheet music</button>
+                            <button type="button" class="mu-toggle" data-piano="off" data-show="print" aria-pressed="@On(print)" disabled="@playing" @onclick="() => print ? Task.CompletedTask : TogglePrint()"><span class="mu-led"></span>PDF</button>
                         </div>
                     </div>
                 }
@@ -196,11 +196,11 @@ else
                     @* One of Prima's own goes as an import does, and stays out: Prima doesn't put it back by itself. A collection's too. *@
                     @if (removing && piece.Origin == "bundle")
                     {
-                        <p class="section-note" role="status">One of Prima's own pieces: it stays out of the Library, and Prima won't put it back by itself (the Library has a key that puts Prima's own back). Your runs on it still count.</p>
+                        <p class="section-note" role="status">This is one of Prima's own pieces. You can restore Prima's pieces from the Library. Your runs on it still count.</p>
                     }
                     else if (removing && piece.Origin == "collection")
                     {
-                        <p class="section-note" role="status">From your collection: it stays out of the Library, even when the collection is imported again (the Library has a key that lets it back in). Your runs on it still count.</p>
+                        <p class="section-note" role="status">This piece is from your collection. It stays out if you import the collection again, until you restore it from the Library. Your runs on it still count.</p>
                     }
                 }
             </text>;
@@ -232,7 +232,7 @@ else
                 }
                 @if (drawing is { Drawing: SheetDrawing.Stopped })
                 {
-                    <button type="button" class="mu-btn bar-note-key" data-piano="off" @onclick="DrawTheRest">Draw the rest</button>
+                    <button type="button" class="mu-btn bar-note-key" data-piano="off" @onclick="DrawTheRest">Show the rest</button>
                 }
                 @* Its keys are off until there's music on the paper to play from: its first lines are enough. *@
                 <div class="piece-actions">

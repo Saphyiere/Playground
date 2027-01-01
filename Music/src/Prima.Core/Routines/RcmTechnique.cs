@@ -58,8 +58,8 @@ public static class RcmTechnique
 
     private static RcmActivity[] Pentascales(string level, IReadOnlyList<(Key, ScaleKind)> keys, int perBeat, int tempo) =>
     [
-        new($"rcm-{level}-pentascales", level, "Pentascales, joined", "exercise", "five-chord", keys, true, 0, perBeat, tempo),
-        new($"rcm-{level}-detached", level, "Pentascales, detached", "exercise", "detached", keys, true, 0, perBeat, tempo),
+        new($"rcm-{level}-pentascales", level, "Pentascales, legato", "exercise", "five-chord", keys, true, 0, perBeat, tempo),
+        new($"rcm-{level}-detached", level, "Pentascales, staccato", "exercise", "detached", keys, true, 0, perBeat, tempo),
     ];
 
     private static RcmActivity Scales(string level, IReadOnlyList<(Key, ScaleKind)> keys, bool separately, int octaves, int tempo) =>
@@ -136,8 +136,8 @@ public sealed record RcmActivity(string Id, string Level, string Name, string Ki
 
     public string Focus => Target switch
     {
-        "five-chord" => "Join the five notes up and back. Hold the returning tonic, then land all three chord tones at once.",
-        "detached" => "Keep each note short and light. Return to the tonic and finish with one solid chord.",
+        "five-chord" => "Join the five notes up and back. Hold the returning home note, then land all three chord tones at once.",
+        "detached" => "Keep each note short and light. Return to the home note and finish with one solid chord.",
         "triad-walk" when PerBeat == 3 => "Move up one scale step per beat. Play three even notes on each beat, finishing with the high tonic triad.",
         "triad-walk" => "Play one chord and rest for a beat. Move up a scale step in each rest, stopping at the high tonic triad.",
         "contrary" => "Start an octave apart. Move away from each other, turn together and come back without a pause.",
@@ -145,7 +145,7 @@ public sealed record RcmActivity(string Id, string Level, string Name, string Ki
         "scale-parting" => "Climb one octave together, move apart and back, then climb the next octave. Reverse the route on the way down.",
         "broken-inversions" => "Play one inversion per beat in even threes. Repeat the top note as you reverse the highest chord to come down.",
         "inversions" => "Play each inversion as one chord. Release and move during the rest. Return through the same shapes.",
-        "arpeggios" => "Hear the tonic, third and fifth before playing. Keep their spacing even through the turn and back.",
+        "arpeggios" => "Hear the home note, third and fifth before playing. Keep their spacing even through the turn and back.",
         _ => "Connect the steps going up and down. Listen for a steady pulse across the thumb crossings.",
     };
 }

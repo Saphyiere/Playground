@@ -62,8 +62,8 @@ public class RunReviewTests
         // Each beat 10 ms sooner than the one before: 150 ms ahead by the last note, 30% of a beat.
         var review = Review(notes, Play(notes, i => -10.0 * i));
 
-        Assert.Equal("Every note right, but you got ahead of the click as you went.", review.Did);
-        Assert.Equal("Stay with the click right to the end.", review.Next);
+        Assert.Equal("Every note right, but you got ahead of the metronome as you went.", review.Did);
+        Assert.Equal("Stay with the metronome right to the end.", review.Next);
         Assert.Equal(ReviewFocus.Ahead, review.Focus);
     }
 
@@ -73,8 +73,8 @@ public class RunReviewTests
         var notes = Notes();
         var review = Review(notes, Play(notes, i => 10.0 * i));
 
-        Assert.Equal("Every note right, but you fell behind the click as you went.", review.Did);
-        Assert.Equal("Keep up with the click; a little slower if you need.", review.Next);
+        Assert.Equal("Every note right, but you fell behind the metronome as you went.", review.Did);
+        Assert.Equal("Keep up with the metronome; a little slower if you need.", review.Next);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class RunReviewTests
         var notes = Notes();
         var review = Review(notes, Play(notes, hold: 0.5));
 
-        Assert.Equal("Every note right, but detached: each key came up well before the next.", review.Did);
+        Assert.Equal("Every note right, but not legato: each key came up well before the next.", review.Did);
         Assert.Equal("Hold each note until the next one sounds.", review.Next);
         Assert.Equal(ReviewFocus.Legato, review.Focus);
     }
@@ -150,7 +150,7 @@ public class RunReviewTests
         var notes = Notes(32);
         var review = Review(notes, Play(notes, key: i => i is 8 or 9 or 10 ? notes[i].Midi + 2 : notes[i].Midi));
 
-        Assert.Equal("Most of the slips were in bar 3; steady otherwise.", review.Did);
+        Assert.Equal("Most of the mistakes were in bar 3; steady otherwise.", review.Did);
         Assert.Equal("Bar 3 slowly on its own, then the whole.", review.Next);
         Assert.Equal((3, 3), review.Bars);
     }
@@ -174,7 +174,7 @@ public class RunReviewTests
         var notes = Notes();
         var review = Review(notes, Play(notes, key: i => i == 5 ? notes[i].Midi + 1 : notes[i].Midi));
 
-        Assert.Equal("One slip, in bar 2; steady and legato otherwise.", review.Did);
+        Assert.Equal("One mistake, in bar 2; steady and legato otherwise.", review.Did);
         Assert.Equal("Once more at this tempo, for every note.", review.Next);
     }
 
@@ -201,7 +201,7 @@ public class RunReviewTests
         var (right, left) = (Notes(32), Notes(32, staff: 2, transpose: -12));
         var review = Review([.. right, .. left], [.. Play(right), .. Play(left, key: i => i is 2 or 11 or 19 or 28 ? left[i].Midi + 1 : left[i].Midi)]);
 
-        Assert.Equal("Four slips, all in the left hand; steady otherwise.", review.Did);
+        Assert.Equal("Four mistakes, all in the left hand; steady otherwise.", review.Did);
         Assert.Equal("The left hand alone for a run or two, then together.", review.Next);
         Assert.Equal(ReviewFocus.OneHand, review.Focus);
     }
@@ -260,11 +260,11 @@ public class RunReviewTests
     }
 
     [Theory]
-    [InlineData(new[] { 1.0, 1.0, 0.9, 1.0 }, "Four times round, every one clean but the third.")]
-    [InlineData(new[] { 0.8, 0.9, 1.0 }, "Three times round, clean by the last.")]
-    [InlineData(new[] { 1.0, 0.9, 0.85 }, "Three times round, slipping by the last.")]
-    [InlineData(new[] { 0.7, 0.8, 0.9 }, "Three times round, better each time.")]
-    [InlineData(new[] { 1.0, 1.0 }, "Twice round, every one clean.")]
+    [InlineData(new[] { 1.0, 1.0, 0.9, 1.0 }, "4 loops, every one clean but the third.")]
+    [InlineData(new[] { 0.8, 0.9, 1.0 }, "3 loops, clean by the end.")]
+    [InlineData(new[] { 1.0, 0.9, 0.85 }, "3 loops, with mistakes by the end.")]
+    [InlineData(new[] { 0.7, 0.8, 0.9 }, "3 loops, better each time.")]
+    [InlineData(new[] { 1.0, 1.0 }, "2 loops, every one clean.")]
     public void RoundALoopThePassesLead(double[] rightInTime, string did)
     {
         var notes = Notes();
@@ -308,7 +308,7 @@ public class RunReviewTests
     {
         var item = CMajor();
 
-        Assert.Equal("Every note right, but you got ahead of the click as you went.", Scale(item, Run(item.Right, _ => 250), tempo: 110).Did);
+        Assert.Equal("Every note right, but you got ahead of the metronome as you went.", Scale(item, Run(item.Right, _ => 250), tempo: 110).Did);
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public class RunReviewTests
         var review = Scale(item, Run(item.Right, i => 260 - 4 * i), tempo: 60_000 / (234.0 * 2));
 
         Assert.Equal("Every note right, but you sped up as you went.", review.Did);
-        Assert.Equal("Keep one speed all the way, with the click.", review.Next);
+        Assert.Equal("Keep one speed all the way, with the metronome.", review.Next);
     }
 
     [Fact]
@@ -363,7 +363,7 @@ public class RunReviewTests
         // Index 10 is the G on the way down.
         var review = Scale(item, Run(item.Right, _ => 250, key: i => i == 10 ? item.Right[i].Midi + 1 : item.Right[i].Midi));
 
-        Assert.Equal("One slip, coming down.", review.Did);
+        Assert.Equal("One mistake, coming down.", review.Did);
         Assert.Equal("Once more at this tempo, for every note.", review.Next);
     }
 
@@ -395,9 +395,9 @@ public class RunReviewTests
         var oneBar = RunReviews.Waited(new WaitResult(20, 20, 16, 4, 30), [new BarTrouble(3, 4, 0, 0, 0)]);
         var one = RunReviews.Waited(new WaitResult(20, 20, 19, 1, 30), [new BarTrouble(2, 1, 0, 0, 0)]);
 
-        Assert.Equal(("Every note right first time, at your own pace.", "In time, with the click."), (clean.Did, clean.Next));
+        Assert.Equal(("Every note right first time, at your own pace.", "Now play it Timed, with the metronome."), (clean.Did, clean.Next));
         Assert.Equal(("Two chords were played a key at a time.", "Put each chord's keys down together."), (apart.Did, apart.Next));
-        Assert.Equal(("Most of the slips were in bar 3.", "Bar 3 slowly on its own, then the whole."), (oneBar.Did, oneBar.Next));
+        Assert.Equal(("Most of the mistakes were in bar 3.", "Bar 3 slowly on its own, then the whole."), (oneBar.Did, oneBar.Next));
         Assert.Equal("One note wasn't right first time, in bar 2.", one.Did);
     }
 
@@ -406,7 +406,7 @@ public class RunReviewTests
     {
         var review = RunReviews.Waited(new WaitResult(20, 20, 20, 0, 30), [], [new PiecePass(20, 20, null), new PiecePass(19, 20, null), new PiecePass(20, 20, null)]);
 
-        Assert.Equal("Three times round, every one clean but the second.", review.Did);
+        Assert.Equal("3 loops, every one clean but the second.", review.Did);
     }
 }
 

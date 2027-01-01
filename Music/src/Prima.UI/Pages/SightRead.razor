@@ -19,10 +19,10 @@
 
 @if (passage is null)
 {
-    <PageTitle>@(Spot == 1 ? "One spot" : "Sight-read") · Prima</PageTitle>
+    <PageTitle>@(Spot == 1 ? "Fix one bar" : "Sight-read") · Prima</PageTitle>
 
     <div class="reading">
-        <PageHead Title="@(Spot == 1 ? "One spot" : "Sight-read")" Kicker="@(Spot == 1 ? "Today's hardest bar again" : "New music, in time")"
+        <PageHead Title="@(Spot == 1 ? "Fix one bar" : "Sight-read")" Kicker="@(Spot == 1 ? "Today's hardest bar again" : "New music at your level")"
                   Back="@(From == "today" ? "Today" : null)" OnBack="@(() => Navigation.HomeAsync())" Lamp="true" />
 
         @if (!initialized)
@@ -31,10 +31,10 @@
         }
         else if (Spot == 1)
         {
-            <section class="choice-panel reading-spot" aria-label="One spot">
+            <section class="choice-panel reading-spot" aria-label="Fix one bar">
                 <p class="control-note">@(spotFrom is null
                     ? "No bar to revisit from today’s passages."
-                    : $"Bar {spotBar} of the passage you read at {spotFrom.At.ToLocalTime():HH:mm} had the most recorded errors. This exercise starts 20% slower.")</p>
+                    : $"Bar {spotBar} of the passage you read at {spotFrom.At.ToLocalTime():HH:mm} had the most mistakes. This exercise starts 20% slower.")</p>
             </section>
             <div class="control-row control-row-play">
                 @if (spotFrom is null)
@@ -59,7 +59,7 @@
             <div class="control-row control-row-play">
                 <button type="button" class="mu-btn mu-primary" data-action="new-passage" data-piano="go" @onclick="NewPassage">New passage</button>
                 <button type="button" class="mu-btn" data-action="find-level" data-piano="off" @onclick="FindLevel">Find my level</button>
-                <p class="control-note reading-today">@TodayWords() A look, a bar of count-in, then in time: the click never waits.</p>
+                <p class="control-note reading-today">@TodayWords() Look it over, then play with the metronome. It won’t stop for mistakes.</p>
             </div>
         }
     </div>
@@ -72,11 +72,11 @@ else
         <span class="choice-fact">@(finding ? $"Finding · level {now.Spec.Level}" : $"Level {now.Spec.Level}")</span>
         @if (spotPart > 0)
         {
-            <span class="choice-fact">One spot</span>
+            <span class="choice-fact">Fix one bar</span>
         }
         else if (ready?.Real == true)
         {
-            <span class="choice-fact">Real music</span>
+            <span class="choice-fact">From a real piece</span>
         }
         else if (variant is { } kind)
         {
@@ -108,9 +108,9 @@ else
     </text>;
     RenderFragment help = @<section class="settings-section full-hide">
         <h2 class="section-title">Sight-reading</h2>
-        <p class="exercise-notice">New music at your level each time: look it over, then play it in time. Keep going whatever happens; the click never waits.</p>
+        <p class="exercise-notice">New music at your level each time. Look it over, then play with the metronome. It won’t stop for mistakes.</p>
         <p class="control-note"><b>What counts</b> · A passage counts once: the first time it's played whole, with both hands, Timed. Two of them finish the day's sight-reading, and how they go moves your level and tempo. Playing one again is practice.</p>
-        <p class="control-note"><b>Change</b> · The level, a variant (Read ahead hides the bars behind you, Duet has the piano play along, Hear first plays it to you once) and how long the look is.</p>
+        <p class="control-note"><b>Change</b> · The level, an extra (Read ahead hides the bars behind you, Duet has the piano play along, Listen first plays it to you once) and the preview time.</p>
         <p class="control-note"><b>Stricter</b> · In the practice settings, Mistakes › Start over stops the run at a wrong or missed note and counts you in again from the start, until it's played through clean. Your level then goes by the first try.</p>
     </section>;
     RenderFragment said = @<text>@note</text>;
@@ -126,7 +126,7 @@ else
            ExerciseOptions="@(spotPart > 0 ? null : choices)" OptionsName="Sight-reading" OptionsNow="@($"Level {now.Spec.Level}{(variant is { } chosen ? $" · {VariantName(chosen)}" : "")}")"
            FootWhat="card" FootOn="way" BarKeys="way" AboutHost="help"
            Note="@(note is null ? null : said)" Supplement="@(lines.Count == 0 ? null : more)"
-           BackName="@(From == "today" ? "Today" : Spot == 1 ? "One spot" : "Sight-read")" OnBack="Back"
+           BackName="@(From == "today" ? "Today" : Spot == 1 ? "Fix one bar" : "Sight-read")" OnBack="Back"
            AskTempo="tempo" TempoSet="SetTempo" AskHands="@(DuetOnTwo ? HandUse.Right : hands)" HandsChanged="HandsChosen"
            AskPlayAlong="DuetOnTwo" PianoPart="pianoPart" ReadAhead="@(variant == Variant.ReadAhead ? ReadAheadQuarters : null)"
            PlayWord="@(used ? "Again" : null)" PlayPiano="@(used ? "again" : "go")" PlayIn="LookLeft" PlayInShare="LookShare"
@@ -221,9 +221,9 @@ else
     // Read ahead's view in words: "bar", "1.5 bars", "2 bars".
     private static string View(double bars) => bars == 1 ? "bar" : $"{bars.ToString("0.#", CultureInfo.InvariantCulture)} bars";
 
-    private static string VariantName(Variant v) => v switch { Variant.ReadAhead => "Read ahead", Variant.Duet => "Duet", _ => "Hear first" };
+    private static string VariantName(Variant v) => v switch { Variant.ReadAhead => "Read ahead", Variant.Duet => "Duet", _ => "Listen first" };
 
-    private string Kicker() => spotPart > 0 ? "One spot" : ready?.Real == true ? "Real music" : finding ? $"Finding your level · level {passage!.Spec.Level}" : practising ? "Again, for practice" : variant is { } v ? VariantName(v) : "Sight-read";
+    private string Kicker() => spotPart > 0 ? "Fix one bar" : ready?.Real == true ? "From a real piece" : finding ? $"Finding your level · level {passage!.Spec.Level}" : practising ? "Practice again (doesn’t count)" : variant is { } v ? VariantName(v) : "Sight-read";
 
     // The choices that are Sight-read's own, the same rows on its front and in the practice settings once a passage is on the stand:
     // there a new level puts a new passage on it, and a variant starts this one's look again.
@@ -238,7 +238,7 @@ else
             <p class="control-note">@(finding ? "Finding your level: the passages come at the level being tried." : LevelWords(Ladder.Level(reading.Level)))</p>
         </div>
         <div class="control-row" data-choice="variant">
-            <span class="control-label">Variant</span>
+            <span class="control-label">Extras</span>
             <div class="choice-set">
                 @foreach (var v in Variants)
                 {
@@ -276,19 +276,19 @@ else
         var accidentals = spec.Keys.Max(k => Math.Abs(k.Fifths));
         var keys = accidentals == 0 ? "C major and A minor" : $"Keys to {accidentals} sharp{(accidentals == 1 ? "" : "s")} or flat{(accidentals == 1 ? "" : "s")}";
         var hands = spec.Hands switch { Hands.One => "one hand in a five-finger position", Hands.Split => "the tune shared between the hands", Hands.Separate => "hands separately", _ => "hands together" };
-        return $"{keys}, in {string.Join(", ", spec.Meters)}, {hands}, at {spec.Tempo.Min:0} to {spec.TopTempo:0} a minute.";
+        return $"{keys}, in {string.Join(", ", spec.Meters)}, {hands}, at {spec.Tempo.Min:0} to {spec.TopTempo:0} BPM.";
     }
 
     // What the variant chosen does, in a line; or why it isn't on this passage.
     private string? VariantNote() => chosen switch
     {
-        null => PianoPlays ? null : "Duet and Hear first need the piano to play notes from the tablet.",
-        _ when finding => "While your level is found, passages are read plainly.",
-        _ when passage is not null && ready?.Real == true => "Real music is read plainly: the variant waits for the next passage.",
-        Variant.Duet or Variant.HearFirst when !PianoPlays => "Duet and Hear first need the piano to play notes from the tablet.",
+        null => PianoPlays ? null : "Duet and Listen first need the piano to play notes from the tablet.",
+        _ when finding => "Extras are off while your level is being found.",
+        _ when passage is not null && ready?.Real == true => "Extras are off for real pieces.",
+        Variant.Duet or Variant.HearFirst when !PianoPlays => "Duet and Listen first need the piano to play notes from the tablet.",
         Variant.ReadAhead => $"Only the next {View(reading.ReadAheadBars)} show as you play, so your eyes stay ahead of your hands.",
         Variant.Duet => "The piano plays along: the left hand's part, or a bass note a bar where the music is for one hand.",
-        _ => "The piano plays the passage once with the click, then your look.",
+        _ => "The piano plays the passage once with the metronome. Then your preview time starts.",
     };
 
     // The level set by hand: its first kind of difficulty all in, at the bottom of its tempo range, as Find my level sets it. With
@@ -672,9 +672,9 @@ else
         }
         if (kind == "again")
         {
-            note = !fresh ? "For practice: a passage counts the first time it's played."
-                : finding ? "For practice: a level is found with Timed passages."
-                : "For practice: a passage counts played whole, with both hands.";
+            note = !fresh ? "This one doesn’t count. A passage counts the first time it's played."
+                : finding ? "This one doesn’t count. Your level is found with Timed passages."
+                : "This one doesn’t count. A passage counts when it's played whole, with both hands.";
             return id;
         }
 
@@ -738,8 +738,8 @@ else
     {
         var moved = reading.Level > before.Level ? $"Level {reading.Level} from the next passage."
             : reading.Level < before.Level ? $"Back to level {reading.Level} from the next passage."
-            : reading.Tempo > before.Tempo ? $"Up a notch: ♩ {reading.Tempo:0} from the next passage."
-            : reading.Tempo < before.Tempo ? $"Down a notch: ♩ {reading.Tempo:0} from the next passage."
+            : reading.Tempo > before.Tempo ? $"Faster: {reading.Tempo:0} BPM from the next passage."
+            : reading.Tempo < before.Tempo ? $"Slower: {reading.Tempo:0} BPM from the next passage."
             : reading.Step > before.Step ? "The next passage brings in a little more of this level."
             : reading.Step < before.Step ? "The next passage takes a step back."
             : reading.ReadAheadBars < before.ReadAheadBars ? $"Read ahead narrows to the next {View(reading.ReadAheadBars)}."

@@ -14,7 +14,7 @@
 <p class="page-note">After the count-in, tap any key on each of the next 16 beats. Prima uses the result to adjust for timing delay.</p>
 
 <section class="mu-screen timing-screen" aria-label="Calibration">
-    <div class="mu-screen-head"><span>Calibration</span><span>@Plan.Bpm bpm · 4/4</span></div>
+    <div class="mu-screen-head"><span>Calibration</span><span>@Plan.Bpm BPM · 4/4</span></div>
     <div class="metro-beats" aria-hidden="true">
         @for (var i = 0; i < Beats; i++)
         {
@@ -40,7 +40,7 @@
     }
     else if (running)
     {
-        <p class="control-note">@(beat < Plan.FirstMusicBeat ? "Count-in…" : "Keep playing with the click…")</p>
+        <p class="control-note">@(beat < Plan.FirstMusicBeat ? "Count-in…" : "Keep playing with the metronome…")</p>
     }
     else
     {
@@ -59,14 +59,14 @@
         }
         @if (tooFew)
         {
-            <p class="control-note">Too few notes landed near a beat. Play one key on every click.</p>
+            <p class="control-note">Too few notes landed near a beat. Play one key on every beat.</p>
         }
     }
 </div>
 
 @if (Settings.CalibratedOn is { } day)
 {
-    <p class="page-note">In use: @($"{Settings.TimingOffsetMs:+0;−0;0}") ms, from @day.ToString("d MMMM", CultureInfo.InvariantCulture)@(Settings.TappingSpreadMs is { } s ? $", with a spread of {s:0} ms" : ""). Redo it after changing where the click sounds.</p>
+    <p class="page-note">In use: @($"{Settings.TimingOffsetMs:+0;−0;0}") ms, from @day.ToString("d MMMM", CultureInfo.InvariantCulture)@(Settings.TappingSpreadMs is { } s ? $", with a spread of {s:0} ms" : ""). Redo it after changing where the metronome plays.</p>
 }
 
 @code {

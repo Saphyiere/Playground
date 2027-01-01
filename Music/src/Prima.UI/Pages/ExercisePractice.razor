@@ -21,10 +21,12 @@ else
     var next = routineSession?.IsRoutine == true || Place is not null ? null : exercise.HanonNumber is int n ? Hanon.All.ElementAtOrDefault(n)
         : ExerciseCatalogue.Main.SkipWhile(e => e.Id != ExerciseCatalogue.Parent(Id)).Skip(1).FirstOrDefault(e => e.Section == exercise.Section);
     var section = routineSession?.Rcm is { } study ? $"RCM {study.Activity.LevelName} · {study.Activity.Name}"
-        : Place is not null ? Book ? "Complete Hanon" : "Hanon Through the Keys" : Exercises.Sections.First(s => s.Key == exercise.Section).Name;
+        : Place is not null ? Book ? "All of Hanon" : "Hanon in all keys" : Exercises.Sections.First(s => s.Key == exercise.Section).Name;
 
     var current = exercise.HanonNumber is null && routineSession?.Rcm is null ? ExerciseCatalogue.Option(ActiveOption) : null;
-    var context = current is not null && ExerciseCatalogue.Options(current.Id).Count > 1 ? current.Name : section;
+    // A section named as its one exercise (Thumb crossings) would say the title twice: its own choices then, as the panel lists them.
+    var context = current is not null && ExerciseCatalogue.Options(current.Id).Count > 1 ? current.Name
+        : current is not null && section == ExerciseCatalogue.Name(current.Id) && OptionsLine() is { Length: > 0 } own ? own : section;
 
     // Its words: what you do in a line, how, what to notice (why, for a way to practice), what it trains and the lesson its idea is
     // from, and the key that puts it in one of your routines. One that's played has them in About (practice mode's, with what
@@ -85,7 +87,7 @@ else
         {
             <a class="piece-row exercise-next" href="@(next.Route ?? $"exercises/{next.Id}")">
                 <span class="piece-title">@next.Name</span>
-                <span class="piece-meta">Next in this section</span>
+                <span class="piece-meta">Next exercise</span>
                 <span class="piece-level" aria-hidden="true">›</span>
             </a>
         }
@@ -139,7 +141,7 @@ else
                     }
                     @if (through)
                     {
-                        <span class="choice-fact"><svg class="cycle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17.5 2.8v4.1h-4.1M6.5 21.2v-4.1h4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>Through the keys</span>
+                        <span class="choice-fact"><svg class="cycle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17.5 2.8v4.1h-4.1M6.5 21.2v-4.1h4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>All keys</span>
                     }
                 </ChoiceCard>
             }
@@ -166,11 +168,11 @@ else
                    and round to the one before it, each running into the next. *@
                 @if (exercise.HanonNumber is null)
                 {
-                    <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"Through the keys: on. All {keys.Count}, from {exercise.KeyName(key)}" : "Through the keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>Through the keys</button>
+                    <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"All keys: on. All {keys.Count}, from {exercise.KeyName(key)}" : "All keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>All keys</button>
                 }
                 else if (Place is null && routineSession?.IsRoutine != true)
                 {
-                    <a class="mu-btn" data-piano="off" href="@($"routines/hanon/keys?study={exercise.HanonNumber}&fifths={key.Fifths}&minor={key.Minor}")">Through the Keys</a>
+                    <a class="mu-btn" data-piano="off" href="@($"routines/hanon/keys?study={exercise.HanonNumber}&fifths={key.Fifths}&minor={key.Minor}")">Hanon in all keys</a>
                 }
             }
             @if (family is not null && variant is not null)
@@ -220,19 +222,19 @@ else
             else if (next is not null)
             {
                 <a class="mu-btn play-next" data-piano="off" data-action="exercise-next" href="@(next.Route ?? $"exercises/{next.Id}")" aria-disabled="@(playing ? "true" : null)">
-                    <span class="play-next-where">Next in @section</span><span class="play-next-what">@next.Name ›</span>
+                    <span class="play-next-where">Next exercise</span><span class="play-next-what">@next.Name ›</span>
                 </a>
             }
             <RoutineBar Session="routineSession" BeforeLeaving="StopRoutine" />
         </text>;
-        RenderFragment? asks = routineSession?.Rcm is { } rcm ? @<span class="rcm-asks">@(hands == rcm.Hands ? rcm.Played : $"Rotation paused. Return to {rcm.Played}.") · RCM reference ♩ @rcm.Activity.Rcm @rcm.Activity.Note</span> : null;
+        RenderFragment? asks = routineSession?.Rcm is { } rcm ? @<span class="rcm-asks">@(hands == rcm.Hands ? rcm.Played : $"Rotation paused. Return to {rcm.Played}.") · RCM reference @rcm.Activity.Rcm BPM @rcm.Activity.Note</span> : null;
 
         @if (asks is null && exercise.Section == "trills")
         {
             var cue = exercise.Id switch
             {
-                "trill-bursts" when variant?["pattern"] == "resolve" => "Sing the end of the phrase. Fit the four quick notes into beat four so the tonic arrives on beat one of bar 3.",
-                "trill-bursts" => "Keep each burst light and land quietly on the long note. Choose Resolve to tonic in Change to use the turn in a phrase.",
+                "trill-bursts" when variant?["pattern"] == "resolve" => "Sing the end of the phrase. Fit the four quick notes into beat four so the home note arrives on beat one of bar 3.",
+                "trill-bursts" => "Keep each burst light and land quietly on the long note. Choose Ends on the home note in Change to use the turn in a phrase.",
                 "trill-1-3" => "Rock between the two notes of the third. Listen for an even alternation without a heavier thumb.",
                 _ => "Keep the beat steady as the notes get faster. Listen for one finger striking more loudly, then try the same figure softly.",
             };
@@ -323,7 +325,7 @@ else
             ? string.Join(" · ", family.For(hands).Where(v => v.Key is not ("pair" or "rhythm" or "pattern") || !CanSwitch && routineSession?.Option?.Variation is null)
                 .Select(v => ExerciseFamily.Fact(v.Key, v.Options.FirstOrDefault(o => o.Key == variant[v.Key]) ?? v.Options[0])))
             : null,
-        through ? "Through the keys" : null,
+        through ? "All keys" : null,
     }.Where(word => !string.IsNullOrEmpty(word)));
     // Its piece, and its music as its options write it, for practice mode.
     private string? pieceId;

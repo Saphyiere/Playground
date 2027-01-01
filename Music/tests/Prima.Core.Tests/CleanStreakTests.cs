@@ -137,14 +137,14 @@ public class CleanStreakTests
 
         Assert.Equal(
         [
-            "Bars 8–10: 3 clean in a row at ♩ 72, after 2 that went wrong.",
-            "Bars 20–22 let go after 10 times round that went wrong at ♩ 63: still to fix.",
-            "Bars 13–16: 2 clean in a row of 7 at ♩ 76 when you stopped.",
-            "Bars 9–10: 2 clean in a row at ♩ 63, none going wrong.",
+            "Bars 8–10: 3 clean in a row at 72 BPM, after 2 loops with mistakes.",
+            "Bars 20–22: moved on after 10 loops with mistakes at 63 BPM. Still to fix.",
+            "Bars 13–16: 2 clean in a row of 7 at 76 BPM when you stopped.",
+            "Bars 9–10: 2 clean in a row at 63 BPM.",
         ], session.Locks.Select(s => s.ToString()));
         Assert.Equal(Said.Place, session.Locks[0].Parts[0].As);
-        Assert.Equal("Locked in: 7 clean in a row at ♩ 76.", QuickReview.Locked(7, 76).ToString());
-        Assert.Equal("Done: 2 clean in a row at ♩ 63.", QuickReview.Locked(2, 63, "Done").ToString());
+        Assert.Equal("Fixed: 7 clean in a row at 76 BPM.", QuickReview.Locked(7, 76).ToString());
+        Assert.Equal("Done: 2 clean in a row at 63 BPM.", QuickReview.Locked(2, 63, "Done").ToString());
     }
 
     [Fact]

@@ -42,12 +42,12 @@
 {
     <div class="control-row" data-backup-storage>
         <span class="control-label">Backups</span>
-        <span class="control-note">@status.Copies @(status.Copies == 1 ? "copy" : "copies"), @SyncText.Size(status.Stored) total</span>
+        <span class="control-note">@status.Copies @(status.Copies == 1 ? "backup" : "backups"), @SyncText.Size(status.Stored) total</span>
     </div>
     <p class="section-note copies-kept">@Shared()</p>
 }
 <div class="control-row">
-    <button type="button" class="mu-btn" data-action="backup" disabled="@status.Busy" @onclick="BackUpNow">@if (status.Step == SyncStep.Copying) { <Busy /><span>Copying</span> } else { <span>Back up now</span> }</button>
+    <button type="button" class="mu-btn" data-action="backup" disabled="@status.Busy" @onclick="BackUpNow">@if (status.Step == SyncStep.Copying) { <Busy /><span>Backing up</span> } else { <span>Back up now</span> }</button>
     <button type="button" class="mu-btn" data-action="choose-backup" disabled="@status.Busy" aria-expanded="@(restoring ? "true" : "false")" @onclick="OpenRestore">Restore from a backup…</button>
     <button type="button" class="mu-btn" disabled="@status.Busy" @onclick="Export">@if (status.Step == SyncStep.Exporting) { <Busy /><span>Exporting</span> } else { <span>Export everything</span> }</button>
 </div>
@@ -71,7 +71,7 @@
         {
             @if (looking)
             {
-                <p class="section-note busy-line" role="status"><Busy />Looking for copies</p>
+                <p class="section-note busy-line" role="status"><Busy />Looking for backups</p>
             }
             else
             {
@@ -80,7 +80,7 @@
         }
         else
         {
-            <ul class="copies-list" aria-label="Copies to restore">
+            <ul class="copies-list" aria-label="Backups to restore">
                 @foreach (var copy in found)
                 {
                     <li>
@@ -103,7 +103,7 @@
         {
             <p class="section-note">@Replaced(choice) @(unkept == choice ? "Prima couldn’t back up your current data. You can cancel or restore without that backup." : "Prima backs up your current data first so you can undo the restore.")</p>
             <div class="control-row">
-                <button type="button" class="mu-btn mu-primary" data-action="restore" data-piano="off" disabled="@status.Busy" @onclick="() => Restore(choice, true)">Restore this copy</button>
+                <button type="button" class="mu-btn mu-primary" data-action="restore" data-piano="off" disabled="@status.Busy" @onclick="() => Restore(choice, true)">Restore this backup</button>
                 @if (unkept == choice)
                 {
                     @* What's here couldn't be kept first (the status says why): restoring without it is a choice of its own. *@
@@ -138,7 +138,7 @@
     // What's said under the buttons: what was just picked, or how the last piece of work went, or what the copies are.
     private string Note => note ?? (status.Message.Length > 0 ? status.Message : Sync.Store.SurvivesUninstall
         ? $"Prima backs up daily when you open the app or finish practicing, and before updates, restores and resets. Backups in {Sync.Store.Name} survive an uninstall."
-        : $"Android removes backups in {Sync.Store.Name} when you uninstall Prima. Use Export everything to save a copy elsewhere.");
+        : $"Android removes backups in {Sync.Store.Name} when you uninstall Prima. Use Export everything to keep a backup elsewhere.");
 
     // Why the copies take so little together: the music imported is kept once for them all, so each copy costs about a copy of the
     // data file.
@@ -174,7 +174,7 @@
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            note = $"This tablet's copies couldn't be read: {e.Message}";
+            note = $"This tablet's backups couldn't be read: {e.Message}";
         }
         looking = false;
     }
@@ -212,7 +212,7 @@
             var stores = await Picker.PickFolderAsync(CancellationToken.None);
             if (stores.Count == 0)
             {
-                note = "No folder of copies chosen.";
+                note = "No backup folder chosen.";
                 return;
             }
             var copies = new List<SyncCopy>();

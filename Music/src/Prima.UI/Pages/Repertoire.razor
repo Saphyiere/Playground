@@ -94,7 +94,7 @@ else if (note is not null)
                     <article class="rep-card">
                         <div class="rep-top">
                             <div>
-                                <p class="rep-kicker">@kicker@if (card.Learned) { <span class="rep-done">@(kicker.Length > 0 ? " · " : "")All bars in time</span> }</p>
+                                <p class="rep-kicker">@kicker@if (card.Learned) { <span class="rep-done">@(kicker.Length > 0 ? " · " : "")All bars learned</span> }</p>
                                 <h3 class="rep-title"><a href="@($"library/{Uri.EscapeDataString(piece.Id)}")">@title</a></h3>
                             </div>
                             <button type="button" class="lb-star" aria-pressed="true" aria-label="@($"{piece.Title} is in your repertoire: choose its collections")" @onclick="e => starring = (piece, e.ClientX, e.ClientY)">
@@ -131,7 +131,7 @@ else if (note is not null)
         }
         else if (shown is not null && !Kept(shown).Any())
         {
-            <p class="page-note">Nothing in “@shown.Name” yet. A tap on a starred piece's star puts it in.</p>
+            <p class="page-note">“@shown.Name” is empty. Tap a piece’s star to add it.</p>
         }
     }
 
@@ -174,7 +174,7 @@ else if (note is not null)
 <StarMenu Piece="starring?.Piece" X="@(starring?.X ?? 0)" Y="@(starring?.Y ?? 0)" OnClose="() => starring = null" OnSaid="said => note = said" />
 
 @code {
-    private static readonly (string Key, string Label)[] Sorts = [("last", "Last played"), ("least", "Fewest bars in time"), ("most", "Most bars in time"), ("az", "A–Z")];
+    private static readonly (string Key, string Label)[] Sorts = [("last", "Last played"), ("least", "Fewest bars learned"), ("most", "Most bars learned"), ("az", "A–Z")];
 
     // A card's meter: this many lamps for the whole piece.
     private const int Segments = 24;
@@ -279,7 +279,7 @@ else if (note is not null)
 
     // Where a piece stands, in words, for its meter.
     private static string Stands(PieceCard card) => card.Standing is not { Bars.Count: > 0 } standing ? (card.Done is null ? "Not played yet" : "Bar results unavailable")
-        : $"{standing.Bars.Count(b => b.State is BarState.InTime or BarState.AtTempo)} of {standing.Bars.Count} bars played in time. {standing.Count(BarState.Reading)} other bars practiced";
+        : $"{standing.Bars.Count(b => b.State is BarState.InTime or BarState.AtTempo)} of {standing.Bars.Count} bars learned. {standing.Count(BarState.Reading)} other bars practiced";
 
     // The pieces played in the last month that aren't kept, the latest first.
     private IEnumerable<(PieceRecord Piece, PieceHistory Done)> Lately(DateOnly today) =>

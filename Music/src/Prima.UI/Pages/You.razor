@@ -39,9 +39,9 @@
 <section class="settings-section" aria-labelledby="reading-heading">
     <h2 id="reading-heading" class="section-title">Sight-reading</h2>
     <div class="you-grid">
-        <div class="mu-screen you-figure"><div class="mu-readout"><span class="mu-readout-label">Reading score</span><span class="mu-readout-value you-hero">@(reading?.Score.ToString("0.0", CultureInfo.InvariantCulture) ?? "–")</span><span class="mu-readout-label">Level @(reading?.Level ?? 1) at @(reading?.Tempo ?? 60) bpm</span></div></div>
+        <div class="mu-screen you-figure"><div class="mu-readout"><span class="mu-readout-label">Reading score</span><span class="mu-readout-value you-hero">@(reading?.Score.ToString("0.0", CultureInfo.InvariantCulture) ?? "–")</span><span class="mu-readout-label">Level @(reading?.Level ?? 1) at @(reading?.Tempo ?? 60) BPM</span></div></div>
         <Trend Title="Notes correct and on time" Values="@Weekly(passages, a => a.Headline)" Labels="weekLabels" Format="@(v => $"{(v) * 100:0}%")" Range="(0.5, 1.0)" />
-        <Trend Title="Correct notes a minute" Values="@Weekly(passages, a => Measure(a, "perMinute"))" Labels="weekLabels" />
+        <Trend Title="Correct notes per minute" Values="@Weekly(passages, a => Measure(a, "perMinute"))" Labels="weekLabels" />
         <Trend Title="Passages a week" Values="@WeeklyCount(passages)" Labels="weekLabels" LastIsPartial="true" />
     </div>
     <p class="section-note">@BarsThisWeek() bars read this week.</p>
@@ -49,7 +49,10 @@
     <ul class="summary-words">
         <li>You played through @Share(passages.Where(ThisMonth), a => Measure(a, "keptGoing") == 1) of passages this month without stopping.</li>
         <li>Average per passage: @Mean(passages.Where(ThisMonth), a => Measure(a, "extra"), "0.0") extra notes and @Mean(passages.Where(ThisMonth), a => Measure(a, "missed"), "0.0") missed notes.</li>
-        <li>Timing variation (RMS): @Mean(passages.Where(ThisMonth), a => Measure(a, "rmsMs"), "0") ms. Tempo drift: @Mean(passages.Where(ThisMonth), a => Measure(a, "drift"), "0.0")%.</li>
+        @if (Average(passages.Where(ThisMonth), a => Measure(a, "rmsMs")) is { } spread)
+        {
+            <li>Your timing is within about @spread.ToString("0", CultureInfo.InvariantCulture) ms. @Drift(Average(passages.Where(ThisMonth), a => Measure(a, "drift")), "You")</li>
+        }
         @if (ReadAheadCompare() is { } compare)
         {
             <li>@compare</li>
@@ -67,7 +70,7 @@
         <p class="you-legend"><span class="heat-key heat0"></span>Mostly right <span class="heat-key heat1"></span>Missed sometimes <span class="heat-key heat2"></span>Missed often <span class="heat-key heat3"></span>Missed most</p>
     }
     <ul class="summary-words">
-        <li>@fluent of @cards.Count notes fluent (right and fast in the last three answers, over two days).</li>
+        <li>You know @fluent of @cards.Count notes well.</li>
         @if (MostMissed() is { Length: > 0 } missed)
         {
             <li>Most missed: @missed.</li>
@@ -86,8 +89,14 @@
         <Trend Title="Steadiness" Values="@Weekly(rhythms, a => Measure(a, "steadiness"))" Labels="weekLabels" Format="@(v => $"±{v:0.0}%")" />
     </div>
     <ul class="summary-words">
-        <li>This month you leaned @Mean(rhythms.Where(ThisMonth), a => Measure(a, "lean"), "+0.0;−0.0;0")% of the beat (measured from your calibration), steady to ±@Mean(rhythms.Where(ThisMonth), a => Measure(a, "steadiness"), "0.0")%.</li>
-        <li>Without the click you drifted @Mean(rhythms.Where(ThisMonth).Where(a => a.Variant != "Throughout"), a => Measure(a, "drift"), "+0.0;−0.0;0")% on average (positive is faster).</li>
+        @if (Average(rhythms.Where(ThisMonth), a => Measure(a, "lean")) is { } lean)
+        {
+            <li>@Lean(lean)</li>
+        }
+        @if (Average(rhythms.Where(ThisMonth).Where(a => a.Variant != "Throughout"), a => Measure(a, "drift")) is { } drift)
+        {
+            <li>@Drift(drift, "Without the metronome you")</li>
+        }
     </ul>
 </section>
 
@@ -95,7 +104,7 @@
     <h2 id="technique-heading" class="section-title">Technique</h2>
     @if (techniqueRows.Count == 0)
     {
-        <p class="section-note">Your scale, arpeggio and finger-pattern results will appear here.</p>
+        <p class="section-note">Your scale, arpeggio and finger independence results will appear here.</p>
     }
     else
     {
@@ -113,10 +122,10 @@
 </section>
 
 <section class="settings-section" aria-labelledby="habit-heading">
-    <h2 id="habit-heading" class="section-title">Habit</h2>
+    <h2 id="habit-heading" class="section-title">Practice time</h2>
     <div class="you-grid">
         <Trend Title="Minutes a week" Values="@weeklyMinutes" Labels="weekLabels" LastIsPartial="true" />
-        <div class="mu-screen you-figure"><div class="mu-readout"><span class="mu-readout-label">Streak</span><span class="mu-readout-value you-hero">@(streak?.Days ?? 0)</span><span class="mu-readout-label">@(streak?.DaysThisWeek ?? 0) of the last 7 days</span><span class="mu-readout-label">@(streak?.FreezesBanked ?? 0) @(streak?.FreezesBanked == 1 ? "freeze" : "freezes") banked</span></div></div>
+        <div class="mu-screen you-figure"><div class="mu-readout"><span class="mu-readout-label">Streak</span><span class="mu-readout-value you-hero">@(streak?.Days ?? 0)</span><span class="mu-readout-label">@(streak?.DaysThisWeek ?? 0) of the last 7 days</span><span class="mu-readout-label">@(streak?.FreezesBanked ?? 0) @(streak?.FreezesBanked == 1 ? "freeze" : "freezes")</span></div></div>
     </div>
 </section>
 
@@ -162,7 +171,7 @@
         BuildTechnique(all, await Store.GetTracksAsync("technique:"));
         BuildHeat();
         // The pieces played, the latest first, each with its title and what's been done on it.
-        var titles = (await Store.GetPiecesAsync()).ToDictionary(p => p.Id, p => p.Title);
+        var titles = (await Store.GetPiecesAsync()).ToDictionary(p => p.Id, p => PieceWords.Title(p.Id, p.Title)!);
         pieceRows = [.. (await Store.GetPieceRunsAsync()).GroupBy(r => r.Piece).Select(g => (Id: g.Key, Done: PieceHistory.Of(g.Select(r => r.Run))))
             .Where(p => p.Done is not null && titles.ContainsKey(p.Id)).OrderByDescending(p => p.Done!.Last.At).Take(12).Select(p => (p.Id, titles[p.Id], p.Done!))];
     }
@@ -196,6 +205,25 @@
         var values = attempts.Select(value).Where(v => !double.IsNaN(v)).ToArray();
         return values.Length == 0 ? "–" : values.Average().ToString(format, CultureInfo.InvariantCulture);
     }
+
+    // A mean of what was measured, or none with nothing measured.
+    private static double? Average(IEnumerable<AttemptRecord> attempts, Func<AttemptRecord, double> value)
+    {
+        var values = attempts.Select(value).Where(v => !double.IsNaN(v)).ToArray();
+        return values.Length == 0 ? null : values.Average();
+    }
+
+    // How the tempo moved over a run, in percent (faster is above zero), as a sentence about who: "You speed up by about 1.2%."
+    private static string Drift(double? percent, string who) => percent switch
+    {
+        null => "",
+        var p when Math.Abs(p.Value) < 0.05 => $"{who} keep the tempo.",
+        var p => $"{who} {(p > 0 ? "speed up" : "slow down")} by about {Math.Abs(p.Value).ToString("0.#", CultureInfo.InvariantCulture)}%.",
+    };
+
+    // Where the taps fell against the beat on average, in percent of a beat (late is above zero).
+    private static string Lean(double percent) => Math.Abs(percent) < 0.5 ? "This month you played on the beat."
+        : $"This month you played {(Math.Abs(percent) < 10 ? "slightly " : "")}{(percent > 0 ? "late" : "early")}, by {Math.Abs(percent).ToString("0", CultureInfo.InvariantCulture)}% of a beat on average.";
 
     private int BarsThisWeek() => (int)passages.Where(a => WeekStart(a.Day) == WeekStart(Day0)).Sum(a => Measure(a, "bars") is var b && double.IsNaN(b) ? 0 : b);
 
@@ -235,7 +263,7 @@
             }
             var name = group.Key.SetId!;
             if (group.First().Kind == "independence" && Enum.TryParse<HandUse>(group.Key.Variant, out var hands)) name = Technique.PatternName(name, hands);
-            techniqueRows.Add((name, group.Key.Variant ?? "", last?.Headline is { } sd ? $"±{sd:0.0}%" : "–", state?.BestEvenTempo is { } best ? $"{best:0} bpm" : "–", Hand("CrossingMs", "+0;−0;0", " ms"), Hand("SeamMs", "+0;−0;0", " ms"), Hand("VelocitySd", "±0", ""), Hand("LegatoMs", "+0;−0;0", " ms"), sync));
+            techniqueRows.Add((name, group.Key.Variant ?? "", last?.Headline is { } sd ? $"±{sd:0.0}%" : "–", state?.BestEvenTempo is { } best ? $"{best:0} BPM" : "–", Hand("CrossingMs", "+0;−0;0", " ms"), Hand("SeamMs", "+0;−0;0", " ms"), Hand("VelocitySd", "±0", ""), Hand("LegatoMs", "+0;−0;0", " ms"), sync));
         }
     }
 

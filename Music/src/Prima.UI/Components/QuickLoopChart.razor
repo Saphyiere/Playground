@@ -30,7 +30,7 @@
             <b class="@Step(count)">@count</b>
         }
     }
-    <span class="ql-key ql-axis">Time round</span>
+    <span class="ql-key ql-axis">Loop</span>
     @for (var r = 0; r < Loop.Rounds; r++)
     {
         <span class="ql-num">@(r + 1)</span>
@@ -39,7 +39,7 @@
 <div class="qr-legend ql-legend">
     <span><i class="qr-kind-notes" aria-hidden="true"></i>wrong notes</span>
     <span><i class="qr-kind-beat" aria-hidden="true"></i>off the beat</span>
-    <span>The number over a column is both together; under it, each bar that time round.</span>
+    <span>The number over a column is both together; under it, each bar in that loop.</span>
 </div>
 
 @code {

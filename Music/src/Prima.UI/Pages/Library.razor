@@ -192,14 +192,14 @@
             {
                 <div class="library-put-back">
                     <p class="section-note">@said</p>
-                    <button type="button" class="mu-btn" @onclick="PutBack">@(ownOut is { All: false, Removed.Count: 1 } ? "Put it back" : "Put them back")</button>
+                    <button type="button" class="mu-btn" @onclick="PutBack">Restore</button>
                 </div>
             }
             @if (collectionOut.Count > 0)
             {
                 <div class="library-put-back">
-                    <p class="section-note">@(collectionOut.Count == 1 ? "1 of your collection's pieces is out of the Library: you removed it, and importing its collection again leaves it out." : $"{collectionOut.Count} of your collection's pieces are out of the Library: you removed them, and importing their collection again leaves them out.")</p>
-                    <button type="button" class="mu-btn" @onclick="LetBackIn">@(collectionOut.Count == 1 ? "Let it back in" : "Let them back in")</button>
+                    <p class="section-note">@(collectionOut.Count == 1 ? "You removed 1 piece from your collection." : $"You removed {collectionOut.Count} pieces from your collection.")</p>
+                    <button type="button" class="mu-btn" @onclick="LetBackIn">Restore</button>
                 </div>
             }
             <p class="section-note library-credits">The level shown is the difficulty of the hardest excerpt.@(listings.Count > 0 ? " RCM levels come from its 2022 piano syllabus." : "") <a href="library/credits">Music credits and licenses</a></p>
@@ -223,7 +223,7 @@
                     {
                         <p class="page-note">The bundled pieces were removed. Restore the collection or import your own sheet music.</p>
                         <div class="control-row library-put-back">
-                            <button type="button" class="mu-btn mu-primary" @onclick="PutBack">Put Prima's pieces back</button>
+                            <button type="button" class="mu-btn mu-primary" @onclick="PutBack">Restore Prima's pieces</button>
                         </div>
                     }
                     else
@@ -543,7 +543,7 @@
                 <input class="text-field" type="text" maxlength="200" value="@titleNow" @oninput="e => titleNow = e.Value?.ToString() ?? string.Empty" />
                 @if (detailed.Source is { Length: > 0 } file)
                 {
-                    <span class="hint">It came in as “@Path.GetFileNameWithoutExtension(file)”.</span>
+                    <span class="hint">File name: @Path.GetFileNameWithoutExtension(file)</span>
                 }
             </label>
             <label class="lb-field">
@@ -558,11 +558,11 @@
             <div>
                 <p class="col-title">What it has</p>
                 <div class="part-row">
-                    <span><span class="mu-led @(detailed.IsPdf ? "on" : "")"></span><span>Pages<small>@(detailed.IsPdf ? "Its PDF: the print, a key away on its own screen" : "None: Prima engraves its notes")</small></span></span>
+                    <span><span class="mu-led @(detailed.IsPdf ? "on" : "")"></span><span>Pages<small>@(detailed.IsPdf ? "Has a PDF" : "None: Prima engraves its notes")</small></span></span>
                     <button type="button" class="text-key" @onclick="GivePages">@(detailed.IsPdf ? "Replace…" : "Add its pages…")</button>
                 </div>
                 <div class="part-row">
-                    <span><span class="mu-led @(detailed.PlaysAlong ? "on" : "")"></span><span>Notes<small>@(detailed.PlaysAlong ? Line(Bars(detailed), "to play along with") : "None yet: its pages show, and nothing plays along")</small></span></span>
+                    <span><span class="mu-led @(detailed.PlaysAlong ? "on" : "")"></span><span>Notes<small>@(detailed.PlaysAlong ? Line(Bars(detailed), "to play along with") : "No notes yet, so Prima can't play along")</small></span></span>
                     <button type="button" class="text-key" @onclick="GiveNotes">@(detailed.PlaysAlong ? "Replace…" : "Add its notes…")</button>
                 </div>
                 <p class="hint">Its notes come from a MIDI, MusicXML, MEI or ABC file of it; Convert PDF, on its own screen, reads them from its pages.</p>

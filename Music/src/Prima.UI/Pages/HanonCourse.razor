@@ -9,7 +9,7 @@
 {
     @if (place.Complete)
     {
-        <PageHead Title="Complete Hanon" Kicker="End of the book" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?show=hanon"))" />
+        <PageHead Title="All of Hanon" Kicker="End of the book" Back="@(Navigation.PreviousName ?? "Exercises")" OnBack="@(() => Navigation.BackAsync("exercises?show=hanon"))" />
         <div class="control-row">
             <button type="button" class="mu-btn mu-primary" data-piano="off" @onclick="() => Save(new())">Start again at No. 1</button>
             <a class="mu-btn" href="exercises?show=hanon">Hanon exercises</a>
@@ -39,7 +39,7 @@
             var opening = new HanonPlace(Cycle: Mode == "keys");
             place = await Store.GetTrackAsync<HanonPlace>($"hanon:{Mode}") ?? opening;
             if (place.Number is < 1 or > 60) place = opening;
-            Navigation.Name(Mode == "book" ? "Complete Hanon" : "Hanon Through the Keys");
+            Navigation.Name(Mode == "book" ? "All of Hanon" : "Hanon in all keys");
         }
         if (Study is >= 1 and <= 60)
         {

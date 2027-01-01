@@ -21,7 +21,7 @@
             @if (take.Locks.Count > 0)
             {
                 @* Each spot Lock in went round, and each loop counted to its clean times round in a row, in the order played. *@
-                <ul class="qs-locks" aria-label="Locked in">
+                <ul class="qs-locks" aria-label="Bars you fixed">
                     @foreach (var line in take.Locks)
                     {
                         <li><QuickWords Sentence="line" /></li>
@@ -106,7 +106,7 @@
                         <span class="mu-readout-label">@Count(stretch)</span>
                     </div>
                     <div class="look-spark">
-                        <svg class="look-line" viewBox="0 0 @Width @Height" role="img" aria-label="@($"{BarWords.Count(values.Count, stretch.To is null ? "run" : "pass", stretch.To is null ? "runs" : "passes")}. Latest result: {Said(stretch, stretch.Last)}.")">
+                        <svg class="look-line" viewBox="0 0 @Width @Height" role="img" aria-label="@($"{BarWords.Count(values.Count, stretch.To is null ? "run" : "loop", stretch.To is null ? "runs" : "loops")}. Latest result: {Said(stretch, stretch.Last)}.")">
                             @foreach (var (i, _) in steps)
                             {
                                 <line x1="@Place(xs[i])" x2="@Place(xs[i])" y1="12" y2="@Place(Height - 12)" class="look-step" />
@@ -266,7 +266,7 @@
     private static string Count(Stretch stretch)
     {
         var time = stretch.Time is { } took ? $" · {Math.Max(1, Math.Round(took.TotalMinutes)):0} min" : "";
-        if (stretch.To is not null) return (stretch.Points.Count == 1 ? "1 pass" : $"{stretch.Points.Count} passes") + time;
+        if (stretch.To is not null) return (stretch.Points.Count == 1 ? "1 loop" : $"{stretch.Points.Count} loops") + time;
 
         var stopped = stretch.Runs - stretch.Throughs;
         if (stretch.Throughs == 0) return (stretch.Runs == 1 ? "1 run" : $"{stretch.Runs} runs") + time;

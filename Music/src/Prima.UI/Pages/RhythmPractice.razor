@@ -52,13 +52,13 @@ else
                         <li>In the rhythm your taps averaged @Lean(r.LeanPercent). Timing varied by ±@r.SteadinessPercent.ToString("0")% of a beat.</li>
                         @if (r.DriftPercent is { } drift && playedStage != ClickStage.Throughout)
                         {
-                            <li>Without the click your pulse drifted @Math.Abs(drift).ToString("0")% @(drift > 0 ? "faster" : "slower").</li>
+                            <li>Without the metronome your pulse drifted @Math.Abs(drift).ToString("0")% @(drift > 0 ? "faster" : "slower").</li>
                         }
                     }
                 }
             </Supplement>
             <FootWhat>
-                <div class="mu-readout"><span class="mu-readout-label">Click</span><span class="mu-readout-value">@StageName</span></div>
+                <div class="mu-readout"><span class="mu-readout-label">Metronome</span><span class="mu-readout-value">@StageName</span></div>
                 <LoopKey On="loop" Changed="SetLoop" OnLabel="Loop: on. The next try starts by itself" OffLabel="Loop: off. Each try waits for you" Class="drill-loop" />
                 <button type="button" class="mu-btn @(SetDone ? "mu-primary" : "")" data-action="new-rhythm" data-piano="@(SetDone ? "go" : "off")"
                         disabled="@playing" @onclick="PickAnother">New rhythm</button>
@@ -96,8 +96,8 @@ else
     private string StageName => Stage switch { ClickStage.Throughout => "Throughout", ClickStage.CountInOnly => "Count-in only", _ => "Silent" };
     private string StageWords => Stage switch
     {
-        ClickStage.Throughout => "The click plays throughout.",
-        ClickStage.CountInOnly => "The click stops after the count-in.",
+        ClickStage.Throughout => "The metronome plays throughout.",
+        ClickStage.CountInOnly => "The metronome stops after the count-in.",
         _ => "Watch the silent count-in, then keep the pulse yourself.",
     };
 

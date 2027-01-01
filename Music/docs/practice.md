@@ -21,8 +21,8 @@ The current feedback controls and practice history are described in [the app con
 
 - **Practice** starts a practice session on the piece, and the page is the practice screen every screen with music is
   ([concept.md](concept.md#playing-to-a-tempo)): the head (the way back, the title, About, full screen), the music, a run's
-  review under it, the play bar near the hands (the practice settings, the hands Left · Right · Both, In time and Wait for
-  me, the tempo, Loop, Listen, Play), and the foot, with the strip of bars to start from and loop on its left. The practice
+  review under it, the play bar near the hands (the practice settings, the hands Left · Right · Both, Timed and Wait for
+  notes, the tempo, Loop, Listen, Play), and the foot, with the strip of bars to start from and loop on its left. The practice
   settings have the rest, a section each: the key it's played in, Mistakes, Play along, Metronome, Display (the view and
   lyrics, the cursor and the marks) and Feedback (how much Practice tells you).
   You start each run as before.
@@ -49,24 +49,24 @@ waits):
 | | Simple | Standard | Hands-on |
 | --- | --- | --- | --- |
 | After a run | nothing: it's ready to go again | its summary under the music | its review takes the screen |
-| Round a loop, each pass's figure | no: the bar counts the passes only | in the bar | in the bar |
-| A loop, after each pass | goes straight on | goes straight on | waits for you |
+| Round a loop, how the last loop went | no: the bar counts the loops only | on the bar | on the bar |
+| A loop, after each time round | goes straight on | goes straight on | pauses |
 | At a run's end | waits for you | waits for you | waits for you |
 
-- **Simple** is for learning: loops, In time, Wait for me, hands, everything but the reviews. Nothing tells you how it went.
-  The marks stay on the music after a run if Marks as you play is on; with it off, nothing marks the music at all *(pick)*.
+- **Simple** is for learning: loops, Timed, Wait for notes, hands, everything but the reviews. Nothing tells you how it went.
+  The marks stay on the music after a run if Mark notes as I play is on; with it off, nothing marks the music at all *(pick)*.
 - **Standard** is the app as it was.
 - **Hands-on** gives each run the in-depth review, for that one run, with **Again** (the run again from the same bar; the
   go key presses it) and **Back to practicing**, which goes back with all of the run's marks on the music.
-- **Round a loop** is a setting of its own in every way: **Go straight on**, to drill a riff over and over, or **Wait after
-  each pass**, for a breather to look at what happened. Waiting, each pass is a run of its own, ended and kept as one (in
+- **Pause after each loop** is a setting of its own in every way: off, to drill a riff over and over, or on,
+  for a breather to look at what happened. Paused, each time round is a run of its own, ended and kept as one (in
   Hands-on, its review takes the screen), and the next starts with the loop's key, the go key or Again; the loop still counts
-  on, its pass and how the last went in the bar and every pass so far in the summary (in Hands-on, at the review's head), while
+  on, its number and how the last went on the bar and every time round so far in the summary (in Hands-on, at the review's head), while
   it's the same loop, hand and mode (round 2's reviews).
-- **At a run's end** is too: **Wait for me**, or **Go again**, where a run that comes to its end starts over after its
+- **Repeat automatically** is too: off, or on, where a run that comes to its end starts over after its
   count-in, until you stop it. Every way starts on waiting.
 - **The marks on the music** (while you play, and afterwards) and **the cursor** stay settings of their own, as before.
-- Whatever you choose, every run and every pass is kept, with what went wrong in each bar and the marks it left, so the look
+- Whatever you choose, every run and every time round is kept, with what went wrong in each bar and the marks it left, so the look
   back and the in-depth review have them all.
 
 ## Mistakes: Off, Back a bar, Fix the bar
@@ -78,39 +78,39 @@ practice settings, **Mistakes**, kept for each piece; Off until it's changed. Un
 with Keep going and Lock in, and Timing too and In a row under them; the owner: "Lock in, no idea what that means … things
 need to be pretty concise so that people aren't struggling to figure out what things do". The names now are their picks from
 the page 'Prima wording proposals' (Loop the bar, Drill the bar, Repeat the bar, Don't stop, Keep playing and Ignore were
-turned down first). The code keeps the first names (`SlipWay.KeepGoing`, `SlipWay.LockIn`), and the review's "Locked in" and
-the lines said while a spot goes round wait for the wording pass that follows.
+turned down first). The code keeps the first names (`SlipWay.KeepGoing`, `SlipWay.LockIn`); the review's "Fixed" and
+the lines said while a spot goes round are in the new words too (the wording pass, 31 December 2026).
 
-- **A slip** is a note heard wrong or missed as it's played: a wrong key at once, a missed note when its window shuts (four
+- **A mistake** is a note heard wrong or missed as it's played: a wrong key at once, a missed note when its window shuts (four
   tenths of a beat, 0.12 to 0.30 s). An extra key away from any note is only heard in the run's review afterwards, so it
-  never stops a run. Timing never stops one either. In time only: Wait for me waits at the note anyway.
+  never stops a run. Timing never stops one either. Timed only: Wait for notes waits at the note anyway.
 - **Off** plays on, as a run always has.
-- **Back a bar**: the click stops at the slip (a wrong key's run stops 0.15 s later, so the rest of its chord lands), its mark
+- **Back a bar**: the metronome stops at the mistake (a wrong key's run stops 0.15 s later, so the rest of its chord lands), its mark
   stays on the music even with Mark notes as I play off, and the bar keeps its running look; a second later it counts in from
-  the bar before the slip, inside the loop if one is set (a slip in the loop's first bar counts in from there). Stop in that
-  second ends the go at the slip; taps and ‹ Bar are ignored until it's counting in.
-- **One go**: what was played up to each slip is a part of the go, and the go is kept as one run from where it started: every
+  the bar before the mistake, inside the loop if one is set (a mistake in the loop's first bar counts in from there). Stop in that
+  second ends the go at the mistake; taps and ‹ Bar are ignored until it's counting in.
+- **One go**: what was played up to each mistake is a part of the go, and the go is kept as one run from where it started: every
   part's notes scored together (a bar played again counts twice), every time round in order round a loop, and on the music
-  each note marked the worst it was played, so the slip still shows after the bar was played right. The review and the look
-  back see the slip where it was. The piece's own start bar and loop don't move.
-- **Fix the bar**: stopped as with Back a bar, then the slip's bar with one either side (never outside your loop or the
+  each note marked the worst it was played, so the mistake still shows after the bar was played right. The review and the look
+  back see the mistake where it was. The piece's own start bar and loop don't move.
+- **Fix the bar**: stopped as with Back a bar, then the mistake's bar with one either side (never outside your loop or the
   piece) goes round, without a pause between times round, until it's clean so many times in a row: **Times in a row**, 3, 5 or
   7, the same for
   every piece, 7 to start with (the owner's habit; teachers use three to seven, and no study fixes a number: Gebrian 2024 asks
-  five at least). A dot each on the bar, lit as they come; a slip puts them all out, and counts in on the spot's first bar
-  again. A line over the bar's end says what it's doing for a few seconds: "Bars 8–10 until 7 clean in a row".
-  - Two spoiled times round in a row go a notch slower (the metronome's marks, 76 → 72), for as long as the spot goes round.
-  - After ten spoiled in all it's let go, rather than keep you there: the run goes on from the bar after it at your tempo (past
+  five at least). A dot each on the bar, lit as they come; a mistake puts them all out, and counts in on the spot's first bar
+  again. A line over the bar's end says what it's doing for a few seconds: "Fixing bars 8–10 until 7 clean in a row".
+  - Two spoiled times round in a row go one tempo mark slower (76 → 72: "Two mistakes in a row. Slowing to 72 BPM."), for as long as the spot goes round.
+  - After ten spoiled in all it moves on, rather than keep you there ("Moving on to bar 11. Come back to bars 8–10 later."): the run goes on from the bar after it at your tempo (past
     the piece's end, the go ends).
-  - At the number, "7 clean in a row: on from bar 8": it counts in from the spot's first bar and plays on at your tempo.
-  - The spot is kept as a loop of its own (its bars, every time round in order, those a slip cut short too, its tempo, and how
+  - At the number, "Fixed: 7 clean in a row. Playing on from bar 8.": it counts in from the spot's first bar and plays on at your tempo.
+  - The spot is kept as a loop of its own (its bars, every time round in order, those a mistake cut short too, its tempo, and how
     it ended: done, let go or stopped), so the look back sees it; the go round it is one run, as with Back a bar. Stopped round
-    a spot, the review shows the spot's Loop by loop, and the go before it is kept as a run stopped at its slip; stopped in the
-    second after the slip that locks it, before it's gone round at all, there's no spot, only that run.
+    a spot, the review shows the spot's Loops, and the go before it is kept as a run stopped at its mistake; stopped in the
+    second after the mistake that starts it, before it's gone round at all, there's no spot, only that run.
   - **Your own loop** stays your loop: no bigger than a spot, it is the spot; bigger, its spots are inside it, and after each it
     goes on round itself from the spot's first bar. It's counted too, and at the number clean in a row the run ends, its review
-    saying "Locked in: 7 clean in a row at ♩ 76." with **A notch faster** (the same loop a notch up, counted afresh) and **Play
-    on** (the loop off, from its first bar to the end). Where a loop waits after each pass, its count carries on from run to
+    saying "Fixed: 7 clean in a row at 76 BPM." with **Faster, 80 BPM** (the same loop one tempo mark up, counted afresh) and **Play
+    on** (the loop off, from its first bar to the end). Where a loop pauses after each time round, its count carries on from run to
     run while it's the same loop.
   - **Count timing mistakes** (off to start with) has a note off the beat spoil a time round. It never stops a run.
   - A tap on a bar, or ‹ Bar, while a spot goes round leaves it, kept as it was, at your tempo.
@@ -128,11 +128,11 @@ read it ("there's no legend… what is opaque versus just a flat no bar?"). Roun
 reads (agents given only the pictures): every chart reads from its marks and its legend alone, and every number the words
 say is on the chart under them. Everything below is a pick *(pick)*, its thresholds too, to change once lived with.
 
-- **Two kinds of mistake**, everywhere: **wrong notes** (wrong, missed, or a wrong key put right at once; in Wait for me a
+- **Two kinds of mistake**, everywhere: **wrong notes** (wrong, missed, or a wrong key put right at once; in Wait for notes a
   chord a key at a time too) and **off the beat** (a right note more than a tenth of a beat early or late, once your lean is
-  taken out; In time only). Wrong notes are the chart's red; off the beat its second colour, so the two differ by more
+  taken out; Timed only). Wrong notes are the chart's red; off the beat its second colour, so the two differ by more
   than their place. A bar not played is hatched on every chart. Notes let go early,
-  touch and pedal stay in Details. Tempos are metronome marks (♩ 69): a cold reader took a bare "69" on a key for a score.
+  touch and pedal stay in Details. Tempos are written with BPM (69 BPM): a cold reader took a bare "69" on a key for a score.
 - **After a run** (a piece's, under the music; not a loop): one box. In its left column the figure, **Correct and on time**,
   with the run before's under it ("previous run 92%"; after a stop, the bars it counts); then one sentence and the keys; under
   them two rows sharing the bars' numbers, **Wrong notes** and **Off the beat**, each named with the run's total, a column a
@@ -140,27 +140,27 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
 
   | What it came to | It's that when | It says | First key |
   | --- | --- | --- | --- |
-  | One place | the fewest bars, four at most, holding 85% of the worst four bars' mistakes, with half the run's or more (three at least) | "Bars 21–22 need help: 13 wrong notes. 2 more mistakes elsewhere."; timing alone, "every note right, but 18 off the beat: you rushed" (two thirds of them early) or "you held back" (two thirds late) | Loop bars 21–22 |
-  | Mistakes all through | mistakes in more than half the bars played, and no place with half of them | "Mistakes all through: 49 wrong notes and 77 off the beat, in 32 of the 32 bars. Try it slower, ♩ 69 instead of 76, or a hand at a time." | Again at ♩ 69, two notches down |
+  | One place | the fewest bars, four at most, holding 85% of the worst four bars' mistakes, with half the run's or more (three at least) | "Bars 21–22 need help: 13 wrong notes. 2 more mistakes elsewhere."; timing alone, "every note right, but 18 off the beat: you rushed" (two thirds of them early) or "you were late" (two thirds late) | Loop bars 21–22 |
+  | Mistakes all through | mistakes in more than half the bars played, and no place with half of them | "Mistakes all through: 49 wrong notes and 77 off the beat, in 32 of the 32 bars. Try it slower, at 69 BPM, or a hand at a time." | Again at 69 BPM, two tempo marks down |
   | A stretch | six bars or more holding three quarters of them, grown through the bars either side that went wrong; near half the run, that half | "Bars 17–32, the second half: all the run's mistakes, 49 wrong notes and 52 off the beat. The first half was clean." | Loop bars 17–32 |
   | A stop | stopped on the way | "You stopped at bar 14, after 11 wrong notes and 4 off the beat in bars 12–13. Before that, 1 mistake." | Loop bars 12–14, Again |
-  | Clean | nothing wrong | "Clean: every note right and on the beat. Try it a notch faster, ♩ 80 instead of 76." | Again at ♩ 80 |
-  | A slip here and there | anything else | "A slip here and there, no one place: 2 wrong notes." | none |
+  | Clean | nothing wrong | "Clean: every note right and on time. Try 80 BPM next." | Again at 80 BPM |
+  | Spread out | anything else | "2 wrong notes, spread out." | none |
 
   **Again at** sets the tempo, and the go key or Play starts the run. **Details** opens what was the summary: the three
   panels, the expression line and the bar map, without loudness. A piece of more than 40 bars has narrow columns: the counts
   show over the bars named, the numbers every five.
-- **Round a loop**: **Loop by loop**, one chart by time round. A column each time round, wrong notes under and off the beat
+- **Round a loop**: **Loops**, one chart by time round. A column each time round, wrong notes under and off the beat
   over, the two together on top (the number the sentence quotes); under each column what each bar of the loop got wrong that
   time round, 0 when clean, so each column of counts adds up to the number over it and a bar coming right shows along its
   row. Its head has the times round, the bars and the tempo. It's **getting better** when its last two times round (the last,
   under four) have at most 60% of the mistakes its first two had, **getting worse** at 125% or more, otherwise **no better
   yet**. A bar came right with two mistakes or more its first times round and none its last; a bar still goes wrong with two
   or more its last, and a neighbour at least half as bad goes with it. Keys: getting better, **Loop** the bars still wrong and
-  **Again**; no better or worse, **Again at** a notch slower; clean by the end, a notch faster.
+  **Again**; no better or worse, **Again at** one tempo mark slower; clean by the end, one faster.
 - **After a session** (Finish practice): what it came to and a line under it, then **Where it went wrong** ⇄ **Over time**:
   - **Where it went wrong** is the heat map: a row for each run through the piece (from a bar to the end or stopped; not a
-    loop's times round), "Run 3 · ♩ 72", and a cell a bar with its count printed in it, blank for none, hatched where the run
+    loop's times round), "Run 3 · 72 BPM", and a cell a bar with its count printed in it, blank for none, hatched where the run
     didn't play the bar. **Notes** ⇄ **Timing** picks the kind it counts. More than eight runs: the first two and the last six;
     a piece of more than 40 bars goes down the screen in lines of 30, with the first two runs and the last two.
   - **Over time** is the timeline: each run a dot and each time round a loop a ring, left to right in the order played, as
@@ -175,16 +175,16 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
     the whole piece 2.5 points up on the first at the same tempo or faster, or faster and within 3 points, or a stretch came
     right; **slipping by the end** at 5 points or more down; otherwise **holding steady**. The line under it says what came
     right and the first and last runs through, with their tempos.
-  - **Next**: the first place looped a notch under the tempo you ended at, until two times round in a row are clean, with
-    **Practice it** (the loop, the tempo and Timed set, and the session carried on); with nothing to fix, the piece a notch
+  - **Next**: the first place looped one tempo mark under the tempo you ended at, until two loops in a row are clean, with
+    **Practice it** (the loop, the tempo and Timed set, and the session carried on); with nothing to fix, the piece one tempo mark
     faster. Practice it's loop is counted, whatever Mistakes is set to: two dots on the bar, lit as clean times round come
     (a note off the beat spoils one where the place needs its timing), and at two in a row the run ends, its review saying
-    "Done: 2 clean in a row at ♩ 63." with **A notch faster** and **Play on**, as Fix the bar's own loop does. It's counted while
+    "Done: 2 clean in a row at 63 BPM." with **Faster** and **Play on**, as Fix the bar's own loop does. It's counted while
     the loop is still those bars.
-  - **Locked in**: under the words, a line for each spot Fix the bar went round and each loop counted to its clean times round in
-    a row, in the order played: "Bars 8–10: 7 clean in a row at ♩ 72, after 3 that went wrong.", "Bars 20–22 let go after 10
-    times round that went wrong at ♩ 63: still to fix.", "Bars 13–16: 2 clean in a row of 7 at ♩ 76 when you stopped." Its
-    times round are on the timeline with the other loops', a slip's cut short among them.
+  - **Bars you fixed**: under the words, a line for each spot Fix the bar went round and each loop counted to its clean loops in
+    a row, in the order played: "Bars 8–10: 7 clean in a row at 72 BPM, after 3 loops with mistakes.", "Bars 20–22: moved on after 10
+    loops with mistakes at 63 BPM. Still to fix.", "Bars 13–16: 2 clean in a row of 7 at 76 BPM when you stopped." Its
+    times round are on the timeline with the other loops', a mistake's cut short among them.
   - Keys: **Keep practicing**, **Details** (the in-depth review) and **Done**. **Passages and results**, each stretch's line
     from first to last, stays folded under it.
 - **Loudness** against the dynamics and crescendos isn't judged any more, in the review or in Details. A marking has no fixed
@@ -196,7 +196,7 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
 
 - The session as a whole, taking the screen as on the canvas: its figures, led by where it ended (its last stretch, first →
   last, and that stretch's tempo), not the session's average; its lines (notes, timing, held, Look at and Fixed, by the look
-  back's rule) over every run and pass, slips put right and Wait for me's chord notes not together named apart from wrong notes;
+  back's rule) over every run and time round, mistakes corrected and Wait for notes' chord notes not together named apart from wrong notes;
   the bars shaded by what went wrong against the worst bar; and the music of the bar you tap, outlined, marked as the latest
   run that played it left it. It opens on the bar still hard. **Back** returns to the look back, **Practice bar N** loops the
   bar picked, **Done** goes to the front. Its line on notes let go early names the three bars with the most (it named every
@@ -211,7 +211,7 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
 - **Play** opens the piece full screen, the page and nothing else: a slim strip at the top with the piece's name, the tempo
   (tap it to change it), **Start** and **Done**, so the tempo can be set first. Start, or the piano's go key, counts in; the
   strip then says the bar and the time, with Stop; at the end it keeps only the tempo, the quick review having the keys.
-- No cursor and no marks while it plays, whatever the settings say. It's In time, with the click, from the first bar to the
+- No cursor and no marks while it plays, whatever the settings say. It's Timed, with the metronome, from the first bar to the
   end, both hands, whatever bar and hand Practice had. Following you without a click is the advanced reviewer's ask, on hold
   with the other seats.
 - **At the end** (or Stop): every note marked on the music, and a very quick review at the bottom: the headline and a few
@@ -225,7 +225,7 @@ say is on the chart under them. Everything below is a pick *(pick)*, its thresho
   paused and when something was last played, and the way it was practiced), kept every half minute. Its clock is
   `PracticeClock` in Prima.Core, tested with the rest of the core.
 - **Each run** keeps the session it was played in, or that it was Play's; what went wrong in each bar, for the run and for
-  each pass round a loop; how long it took, its timing and its markings; and the marks it left on the music (`KeptRun` in
+  each time round a loop; how long it took, its timing and its markings; and the marks it left on the music (`KeptRun` in
   Prima.UI writes it, the store reads it back). `SessionReview` in Prima.Core sums a session's runs up into its stretches,
   the bars still hard and each bar's trouble, for the look back and the in-depth review.
 - **The quick review** is `QuickReview` in Prima.Core, tested sentence by sentence (`QuickReviewTests`): a run's, a loop's and

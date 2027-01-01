@@ -55,7 +55,7 @@ else
         }
         @if (go is not null)
         {
-            <button type="button" class="mu-btn mu-primary" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(go.Id)">@(standing.DoneToday.Count > 0 ? "Go on" : "Start")</button>
+            <button type="button" class="mu-btn mu-primary" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(go.Id)">@(standing.DoneToday.Count > 0 ? "Continue" : "Start")</button>
         }
         else if (routine.Items.Count > 0)
         {
@@ -103,7 +103,7 @@ else
         <div class="rt-main">
             @if (routine.Items.Count == 0)
             {
-                <p class="page-note">Nothing in it yet. The + on any exercise puts it here.</p>
+                <p class="page-note">Empty. Add exercises with their + button.</p>
             }
             <ol class="rt-tracks">
                 @for (var index = 0; index < routine.Items.Count; index++)
@@ -211,7 +211,7 @@ else
                                 @if (adjustment.SuggestedPreparationBeats is { } beats) { <span>@beats preparation beats. </span> }
                                 else if (adjustment.SuggestedStep is { } step) { <span>Step @step. </span> }
                                 else if (adjustment.SuggestedMode is { } mode) { <span>@(mode == "time" ? "Timed" : "Wait for notes"). </span> }
-                                else { <span>@adjustment.CurrentTempo.ToString("0") → @adjustment.SuggestedTempo.ToString("0") bpm. </span> }
+                                else { <span>@adjustment.CurrentTempo.ToString("0") → @adjustment.SuggestedTempo.ToString("0") BPM. </span> }
                                 @adjustment.Reason
                             </li>
                         }
@@ -338,7 +338,7 @@ else
             rotations[item.Id] = place;
             var name = OwnRoutines.ExerciseOf(item)?.Name;
             var source = name is null || activity.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase) ? "" : $"{name} · ";
-            return $"{source}{activity.At(place.Index).Played} · RCM ♩ {activity.Rcm:0} {activity.Note}";
+            return $"{source}{activity.At(place.Index).Played} · RCM {activity.Rcm:0} BPM {activity.Note}";
         }
         var prepared = routine!.Items.First(i => i.Recipe.Id == item.Id);
         if (prepared.Guide is not null)
@@ -371,8 +371,8 @@ else
             var keys = Exercises.KeysOf(exercise);
             var key = kept is not null && keys.Contains(new Key(kept.Fifths, kept.Minor)) ? new Key(kept.Fifths, kept.Minor) : keys[0];
             var hands = kept is not null && exercise.Hands.Contains(kept.Hands) ? kept.Hands : exercise.Hands[0];
-            var through = kept?.Through == true ? $"Through the keys from {exercise.KeyName(key)}" : exercise.KeyName(key);
-            return $"{through} · {Hands(hands)} · ♩ {kept?.Tempo ?? exercise.Tempo:0}";
+            var through = kept?.Through == true ? $"All keys from {exercise.KeyName(key)}" : exercise.KeyName(key);
+            return $"{through} · {Hands(hands)} · {kept?.Tempo ?? exercise.Tempo:0} BPM";
         }
         if (item.TargetId is "scales" or "arpeggios" or "independence")
         {
@@ -389,13 +389,13 @@ else
     // What's played: as an activity of yours was last left, or as one of Claude's recipes asks.
     private string Played(RoutineItem item) => played.TryGetValue(item.Id, out var line) ? line : item switch
     {
-        { Kind: "drill", TargetId: "rhythm" } => $"Level {item.Step} · ♩ {item.Tempo:0}",
+        { Kind: "drill", TargetId: "rhythm" } => $"Level {item.Step} · {item.Tempo:0} BPM",
         { Kind: "drill", TargetId: not ("scales" or "arpeggios" or "independence") } => $"Step {item.Step}",
         { Kind: "generated" or "excerpt" } => $"From your piece · {Hands(item.Hands)} · {Mode(item)}",
         _ => $"{new Key(item.Fifths, item.Minor).Name} · {Hands(item.Hands)} · {Mode(item)}",
     };
 
-    private static string Mode(RoutineItem item) => item.Mode == "wait" ? "Wait for notes" : $"♩ {item.Tempo:0}";
+    private static string Mode(RoutineItem item) => item.Mode == "wait" ? "Wait for notes" : $"{item.Tempo:0} BPM";
 
     // How it's going there: faster In time since its first run, or else its clean runs, or new.
     private string Trend(RoutineItem item) => standing!.Activities.GetValueOrDefault(item.Id) switch

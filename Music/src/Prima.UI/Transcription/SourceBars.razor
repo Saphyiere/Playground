@@ -5,7 +5,7 @@
     <p class="pdfread-words">Each box must contain one complete bar across both staves. Check every system, then confirm them together. Select a divider to move it, add a missing divider, or remove an extra one. Nothing is sent for conversion here.</p>
     @if (ReadBarIds is not null)
     {
-        <p class="pdfread-words">@(removedMargins > 0 ? $"The revised map excludes {removedMargins} margin {(removedMargins == 1 ? "box" : "boxes")} outside the printed staves. " : "")Confirm to save the unfinished batches’ boundaries. The conversion will stay paused.</p>
+        <p class="pdfread-words">@(removedMargins > 0 ? $"The revised map excludes {removedMargins} margin {(removedMargins == 1 ? "box" : "boxes")} outside the printed staves. " : "")Confirm to save the unfinished parts’ boundaries. The conversion will stay paused.</p>
     }
     @foreach (var system in systems)
     {

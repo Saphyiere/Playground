@@ -99,14 +99,14 @@ public static class ExerciseFamilies
     private static readonly (Exercise Exercise, ExerciseFamily Family, ExerciseLesson Lesson)[] Families =
     [
         Family("scale-parting", "scales", "Scale that parts in the middle", ExerciseLevel.Beginner,
-            "A scale in both hands that splits halfway: up together, apart and back, on up, and the same coming home.",
-            ["The hands climb together to the middle. There they part, the left going back down as the right goes on up, and come in again.", "On up together, back to the middle, apart and in once more, and home.", "Each hand keeps the scale's own fingering; a minor key's is the harmonic minor.", "Change one thing each time you play it: detached, soft, loud, growing and fading, or the next key."],
+            "Both hands go up, move apart, come back and finish together.",
+            ["The hands climb together to the middle. There they part, the left going back down as the right goes on up, and come in again.", "On up together, back to the middle, apart and in once more, and home.", "Each hand keeps the scale's own fingering; a minor key's is the harmonic minor.", "Change one thing each time you play it: staccato, soft, loud, louder then softer, or the next key."],
             "Both hands turning at the same instant, and the notes as even going apart as going together.",
             ExerciseKeys.All, Both, 72, 28,
             [
                 new("size", "Size", [new("1", "One octave each way"), new("2", "Two octaves each way")]),
-                new("touch", "Touch", [new("joined", "Joined"), new("detached", "Detached")]),
-                new("loud", "Loudness", [new("plain", "As it comes"), new("soft", "Soft"), new("loud", "Loud"), new("swell", "Growing and fading")]),
+                new("touch", "Touch", [new("joined", "Legato"), new("detached", "Staccato")]),
+                new("loud", "Loudness", [new("plain", "As it comes"), new("soft", "Soft"), new("loud", "Loud"), new("swell", "Louder, then softer")]),
             ],
             (key, hands, v) => FamilyMusic.PartingScale(key, hands, int.Parse(v["size"]), v["touch"] == "detached" ? Articulation.Staccato : Articulation.None,
                 v["loud"] switch { "soft" => Shading.Soft, "loud" => Shading.Loud, "swell" => Shading.Swell, _ => Shading.Plain })),
@@ -114,7 +114,7 @@ public static class ExerciseFamilies
         Family("arpeggio-groups", "broken", "Arpeggio counted in fours", ExerciseLevel.Beginner,
             "An arpeggio with a lean on every fourth note, so the stress keeps landing on a different finger.",
             ["A chord has three notes, so counted in threes the lean always falls on the same one.", "Count it in fours instead: a small lean on each “one”, the notes between them light.", "Over four octaves the lean goes round every note of the chord.", "Counted in threes is here too, to hear the difference."],
-            "The marked notes a little stronger than their neighbours, and no bump where the thumb goes under. Prima says when a marked note came out no stronger than the rest.",
+            "The marked notes a little stronger than their neighbors, and no bump where the thumb goes under. Prima says when a marked note came out no stronger than the rest.",
             ExerciseKeys.All, Any, 54, 111,
             [
                 new("count", "Count", [new("4", "In fours"), new("3", "In threes")]),
@@ -125,7 +125,7 @@ public static class ExerciseFamilies
         // Its id is from when it was one exercise, under three fingers, so what's been played of it is still its own.
         Family("thumb-three", "thumb", "Thumb under", ExerciseLevel.Beginner,
             "Up a few fingers, the thumb passes under to the next note, and back: under two, three, four or five fingers.",
-            ["The thumb starts moving as soon as it has played, and stays loose.", "Two ways to do it, on different days: let the arm carry the hand along, as in a scale; or keep the hand still, so the thumb does the travelling.", "Under two is the short pass. Under five is a long way for the thumb: slowly, and not if it pulls.", "Left hand: the same, going down from its thumb."],
+            ["The thumb starts moving as soon as it has played, and stays loose.", "Two ways to do it, on different days: let the arm carry the hand along, as in a scale; or keep the hand still, so the thumb does the traveling.", "Under two is the short pass. Under five is a long way for the thumb: slowly, and not if it pulls.", "Left hand: the same, going down from its thumb."],
             "No bump on the thumb's note, round and round as evenly as a scale.",
             ExerciseKeys.WhiteThumb, Either, 60, 173,
             [new("under", "Under", [new("2", "2 fingers"), new("3", "3 fingers"), new("4", "4 fingers"), new("5", "5 fingers")]) { Usual = "3" }],
@@ -135,7 +135,7 @@ public static class ExerciseFamilies
             keysFor: v => v["under"] is "3" or "4" ? Exercises.WhiteAt(0, 3, 4) : Exercises.WhiteAt(0, 2, 5)),
 
         Family("thirds", "double", "Thirds, three up and back", ExerciseLevel.Beginner,
-            "Two notes at once, a third apart and joined: three neighbouring thirds up and back, round and round.",
+            "Two notes at once, a third apart and joined: three neighboring thirds up and back, round and round.",
             ["Fingers 1 and 3, then 2 and 4, then 3 and 5, and 2 and 4 again; the left hand's are the same ones.", "Join each third to the next: one pair of fingers stays down until the next pair has played.", "In one place first. Then up the scale: a bar on each step, the hand moving up in the breath at the bar line.", "With both hands, mirror is the easier way: the same fingers play together."],
             "The two keys of each third going down at the same instant, and no gap from one third to the next.",
             ExerciseKeys.All, Any, 50, 219,
@@ -173,7 +173,7 @@ public static class ExerciseFamilies
             ["Play the four notes as one gesture, then rest on the long note and let the hand go soft.", "Going up, the lower finger starts each burst; coming down, the upper one.", "Choose the pair of fingers. With both hands the left takes the opposite pair, 5 and 4 against the right's 1 and 2, and the two hands' notes sound exactly together.", "Faster only once the four notes are even."],
             "Four even notes, and a stop that's really still.",
             ExerciseKeys.All, Any, 54, 389,
-            [Fingers, new("pattern", "Pattern", [new("", "Up the scale"), new("resolve", "Resolve to tonic")])],
+            [Fingers, new("pattern", "Pattern", [new("", "Up the scale"), new("resolve", "Ends on the home note")])],
             (key, hands, v) => FamilyMusic.TrillBursts(key, hands, int.Parse(v["fingers"]), v["pattern"] == "resolve")),
 
         Family("hold-turn", "arm", "Hold one, turn to the next", ExerciseLevel.Beginner,
@@ -185,7 +185,7 @@ public static class ExerciseFamilies
             (key, hands, v) => FamilyMusic.HoldAndTurn(key, hands, int.Parse(v["reach"]))),
 
         Family("hold-one", "five", "One finger holds, four play", ExerciseLevel.Beginner,
-            "One finger keeps its key down while the other four play their notes up and back.",
+            "Keep one key down while the other fingers play.",
             ["Five notes under five fingers; the hand doesn't move.", "Hold with only the weight the key needs. No pressing.", "Each finger takes its turn to hold, or choose the one to work on: the third and fourth are the hard ones.", "Short and light: a few bars, then shake the hand out. Stop if the forearm tightens."],
             "The held key staying down, which Prima checks, and the moving notes even all the same. It's the feel of one finger staying while the others move that this gives, which a great deal of music asks for.",
             ExerciseKeys.All, Either, 50, 533,

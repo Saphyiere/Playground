@@ -50,7 +50,7 @@ public class PracticePanelTests
         view.WaitForAssertion(() => Assert.Equal(["Exercise", "Mistakes", "Play along", "Metronome", "Display", "Feedback"], Names(view)));
         Assert.Equal("Practice settings", view.Find(".play-more").GetAttribute("aria-label"));
         Assert.Equal("Practice settings", view.Find("[data-action=more]").GetAttribute("aria-label"));
-        Assert.Equal("C major · Even · Repeat off", Line(view, "own"));
+        Assert.Equal("C major · Basic · Repeat off", Line(view, "own"));
         Assert.Equal("Off", Line(view, "mistakes"));
         Assert.Equal("Off", Line(view, "play-along"));
         Assert.Equal("Tablet · Wood · 80%", Line(view, "metronome"));
@@ -106,14 +106,14 @@ public class PracticePanelTests
 
         Assert.Equal(["Off", "Forever", "Set a goal"], [.. view.FindAll(".play-more [data-repeat]").Select(way => way.TextContent.Trim())]);
         await Tap(view, ".play-more [data-repeat=continuous]");
-        view.WaitForAssertion(() => Assert.Equal("C major · Even · Repeat forever", Line(view, "own")));
+        view.WaitForAssertion(() => Assert.Equal("C major · Basic · Repeat forever", Line(view, "own")));
         Assert.Equal("Forever", RepeatChoice.Description(new ExerciseRepeat(RepeatGoal.Continuous), routine: false));
 
         // A goal's runs: a number stepped or typed, said in the list.
         await Tap(view, ".play-more [data-repeat=goal]");
-        view.WaitForAssertion(() => Assert.Equal("C major · Even · Repeat ×2", Line(view, "own")));
+        view.WaitForAssertion(() => Assert.Equal("C major · Basic · Repeat ×2", Line(view, "own")));
         await Tap(view, ".play-more .repeat-options [data-step=up]");
-        view.WaitForAssertion(() => Assert.Equal("C major · Even · Repeat ×3", Line(view, "own")));
+        view.WaitForAssertion(() => Assert.Equal("C major · Basic · Repeat ×3", Line(view, "own")));
         Assert.Equal("3", view.Find(".play-more [data-repeat-count]").GetAttribute("value"));
     }
 

@@ -106,7 +106,7 @@ public class RepertoireScreenTests
         view.WaitForAssertion(() => Assert.EndsWith($"repertoire?in={made.Id}", nav.Uri, StringComparison.Ordinal));
         view.WaitForAssertion(() => Assert.Equal(["false", "true"], view.FindAll(".settings-tab").Select(t => t.GetAttribute("aria-selected"))));
         Assert.Equal(["Everything·2", "Learning pieces 5·0"], view.FindAll(".settings-tab").Select(t => t.TextContent));
-        Assert.Equal("Nothing in “Learning pieces 5” yet. A tap on a starred piece's star puts it in.", view.Find(".page-note").TextContent);
+        Assert.Equal("“Learning pieces 5” is empty. Tap a piece’s star to add it.", view.Find(".page-note").TextContent);
 
         // A piece put in it (from its star's menu) is its card.
         await view.InvokeAsync(() => book.PutAsync(made.Id, "sweden", true));

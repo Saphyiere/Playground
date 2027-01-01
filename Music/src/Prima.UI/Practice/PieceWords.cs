@@ -1,4 +1,5 @@
 using System.Globalization;
+using Prima.Core.Generation;
 using Prima.Core.Practice;
 
 namespace Prima.UI.Practice;
@@ -6,6 +7,12 @@ namespace Prima.UI.Practice;
 /// <summary>A piece's runs in words, the same wherever they show: on the piece, in the Library, on You and in the day's line.</summary>
 public static class PieceWords
 {
+    /// <summary>
+    /// A piece's title as it's said: a written exercise by the name the exercises give it, and not by its file's title, which
+    /// keeps the one it was first written under. Any other piece by the title it's kept with.
+    /// </summary>
+    public static string? Title(string id, string? kept) => ExercisePieces.Find(id) is { } written ? ExerciseCatalogue.Name(written.Exercise.Id) : kept;
+
     /// <summary>A day looked back on from today: "today", "yesterday", "3 days ago", "on 3 November".</summary>
     public static string When(DateOnly day, DateOnly today) => (today.DayNumber - day.DayNumber) switch
     {
@@ -44,7 +51,7 @@ public static class PieceWords
     {
         var pass = run.Passes.LastOrDefault();
         var trouble = Highlight(run);
-        var when = pass is null ? "" : " on the last pass";
+        var when = pass is null ? "" : " on the last loop";
         if (trouble is not null) return Observation(trouble) + when + ".";
         var notes = pass?.Notes ?? run.Notes;
         var right = pass?.Right ?? run.Right;

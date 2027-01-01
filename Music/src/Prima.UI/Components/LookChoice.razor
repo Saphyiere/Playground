@@ -27,12 +27,12 @@
 
 @code {
     /// <summary>The lengths offered, in seconds; 0 is no limit, the run waiting for Play.</summary>
-    public static readonly (int Seconds, string Label)[] Choices = [(10, "10 s"), (20, "20 s"), (30, "30 s"), (0, "Until I start")];
+    public static readonly (int Seconds, string Label)[] Choices = [(10, "10 s"), (20, "20 s"), (30, "30 s"), (0, "No limit")];
 
     /// <summary>The choices' words in a line, for a search of the settings.</summary>
     public static string Words => string.Join(' ', Choices.Select(c => c.Label));
 
-    [Parameter] public string Label { get; set; } = "Look";
+    [Parameter] public string Label { get; set; } = "Preview time";
 
     /// <summary>Its keys as one set, as a panel of choices has them; off, they're the row's own, as a row of Settings has them.</summary>
     [Parameter] public bool Set { get; set; } = true;

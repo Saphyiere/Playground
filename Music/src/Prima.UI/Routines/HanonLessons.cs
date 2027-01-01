@@ -28,13 +28,13 @@ public static class HanonLessons
                 "Avoid an extra accent as you change fingers.", "Play F–G–E–F alone.", Left, last: 1),
             Study("hanon-11", 2, "No. 11 · change the approach", "Begin C–E–A with fingers 5–3–1. Keep counting as A alternates with G.",
                 "Does the thumb speak more loudly than finger 2?", "Use just A–G–A–G.", Left, last: 1),
-            Study("alberti", 2, "A singing line above", "Keep C–G–E–G behind a hummed tune. Play two notes per click.",
+            Study("alberti", 2, "A singing line above", "Keep C–G–E–G behind a hummed tune. Play two notes per beat.",
                 "Hear the bass under the melody.", "Hum over one quiet bass note.", Left, tempo: 48, last: 1),
             Reflect(1, "Return without a lead-in", "Recall the first group of No. 11, then play the accompaniment again.",
                 "Was the thumb still quiet?", "Alternate E and G softly."));
 
-        Add("hanon-coordination", "Hanon", Middle, "Hanon — Turns against the pulse",
-            "Fit a fast neighbour figure into a steady beat and leave it on time.", "Keep a pulse in one hand while playing a short figure in the other.",
+        Add("hanon-coordination", "Hanon", Middle, "Hanon — Off-beat turns",
+            "Fit a fast neighbor figure into a steady beat and leave it on time.", "Keep a pulse in one hand while playing a short figure in the other.",
             Study("hanon-23", 2, "No. 23 · two turns", "Play C–D–E–D twice with the right hand. Rest the left hand on your knee and tap each beat.",
                 "Does the second turn fit the same space?", "Sing four notes per tap.", last: 1),
             Study("hanon-23", 2, "No. 23 · align both hands", "Bring the hands together an octave apart. Count four notes to each beat.",
@@ -61,7 +61,7 @@ public static class HanonLessons
             "Keep the harmony audible while the hand travels.", "Play one-octave arpeggios and identify a dominant seventh. Release each shape before moving.",
             Study("inversions", 1, "Find the chord", "Play the first two shapes of C major. Say which note is at the bottom.",
                 "Hear the same harmony in each shape.", "Block just C–E–G.", last: 1),
-            Study("arpeggios", 2, "Carry C up two octaves", "Move the right hand towards the next C. Play two notes per click.",
+            Study("arpeggios", 2, "Carry C up two octaves", "Move the right hand towards the next C. Play two notes per beat.",
                 "Keep the spacing even on either side of the thumb.", "Use one octave.", tempo: 48, octaves: 2),
             Study("hanon-41", 2, "No. 41 · across the keyboard", "Follow C–E–G through each position. Move the arm with the hand.",
                 "Does each return to C sound part of the same line?", "Play a group of three and release.", last: 1),
@@ -73,7 +73,7 @@ public static class HanonLessons
                 "Does the answer sound settled?", "Sing B♭ down to A over the bass."));
 
         Add("hanon-repetition", "Hanon", Fluent, "Hanon — Repeated notes and trills",
-            "Release a key in time to sound it again, then compare a neighbouring-note trill.", "Play two quiet attacks without tightening. Rest after each group.",
+            "Release a key in time to sound it again, then compare a neighboring-note trill.", "Play two quiet attacks without tightening. Rest after each group.",
             Study("hanon-45", 1, "No. 45 · repeat on the way up", "Play C–D–D–E. Allow D to rise before the thumb repeats it.",
                 "Can you hear both Ds?", "Try D twice and release.", last: 1),
             Study("hanon-44", 1, "No. 44 · three on C", "Use 3–2–1 on C, three attacks per beat. Keep the hand close.",

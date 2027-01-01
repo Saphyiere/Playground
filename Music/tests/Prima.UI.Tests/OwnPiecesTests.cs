@@ -36,7 +36,7 @@ public class OwnPiecesTests
 
         // Asked first, saying it stays out.
         await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove from the Library…").ClickAsync(new MouseEventArgs()));
-        Assert.Equal("One of Prima's own pieces: it stays out of the Library, and Prima won't put it back by itself (the Library has a key that puts Prima's own back). Your runs on it still count.",
+        Assert.Equal("This is one of Prima's own pieces. You can restore Prima's pieces from the Library. Your runs on it still count.",
             page.Find(".piece-about [role=status]").TextContent);
         await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove it").ClickAsync(new MouseEventArgs()));
 
@@ -58,7 +58,7 @@ public class OwnPiecesTests
         await host.Store.RemovePieceAsync("own-musette");
         await host.Store.RemoveLibraryAsync();
         var view = host.Context.Render<Pages.Library>();
-        Assert.Equal("Put Prima's pieces back", view.WaitForElement(".library-put-back button").TextContent);
+        Assert.Equal("Restore Prima's pieces", view.WaitForElement(".library-put-back button").TextContent);
 
 
         await view.InvokeAsync(() => view.Find(".library-put-back button").ClickAsync(new MouseEventArgs()));
@@ -70,9 +70,9 @@ public class OwnPiecesTests
         // One removed by hand after that: the home's last line says so, with a key to put it back too.
         await host.Store.RemovePieceAsync("own-minuet");
         var again = host.Context.Render<Pages.Library>();
-        again.WaitForAssertion(() => Assert.Equal("1 of Prima's own pieces is out of the Library: you removed it, and Prima won't put it back by itself.",
+        again.WaitForAssertion(() => Assert.Equal("You removed 1 of Prima's own pieces.",
             again.Find(".library-put-back .section-note").TextContent));
-        Assert.Equal("Put it back", again.Find(".library-put-back button").TextContent);
+        Assert.Equal("Restore", again.Find(".library-put-back button").TextContent);
 
         await again.InvokeAsync(() => again.Find(".library-put-back button").ClickAsync(new MouseEventArgs()));
 

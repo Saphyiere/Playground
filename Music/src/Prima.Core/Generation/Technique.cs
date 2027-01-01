@@ -187,15 +187,20 @@ public static class Technique
         // The left hand plays the same notes an octave down, so its trill pair is 3–2 or 2–1 by position; the right hand's are the weak ones.
         var right = pattern.Degrees.Select((d, i) => (key.Degree(d, rightOctave), pattern.Right[i])).ToList();
         var left = pattern.Degrees.Select((d, i) => (key.Degree(d, leftOctave), pattern.Left[i])).ToList();
-        var id = step <= 1 ? $"{key.Name} five-finger pattern" : $"{key.Name} trill, {(step == 2 ? FirstPair : SecondPair)}";
+        var id = step <= 1 ? $"{key.Name} {FivePattern}" : $"{key.Name} trill, {(step == 2 ? FirstPair : SecondPair)}";
         return Build(PatternName(id, hands), key, ScaleKind.BrokenTriad, 1, hands, right, left, 4) with { ProgressKey = id };
     }
 
-    private const string FirstPair = "fingers 3 and 4", SecondPair = "fingers 4 and 5";
+    // What the progress ids say, as they were first kept; PatternName says them as the screen does.
+    private const string FivePattern = "five-finger pattern", FirstPair = "fingers 3 and 4", SecondPair = "fingers 4 and 5";
 
-    /// <summary>Old progress IDs name only the right hand. Use the actual fingers on screen, including for earlier runs.</summary>
+    /// <summary>
+    /// Old progress IDs name only the right hand, and the five notes as a pattern. Use the actual fingers and the name the
+    /// exercises have now on screen, including for earlier runs.
+    /// </summary>
     public static string PatternName(string id, HandUse hands) =>
-        id.Replace(FirstPair, TrillFingers(2, hands), StringComparison.Ordinal).Replace(SecondPair, TrillFingers(3, hands), StringComparison.Ordinal);
+        id.Replace(FirstPair, TrillFingers(2, hands), StringComparison.Ordinal).Replace(SecondPair, TrillFingers(3, hands), StringComparison.Ordinal)
+            .Replace(FivePattern, "five-note scale", StringComparison.Ordinal);
 
     public static string TrillFingers(int step, HandUse hands)
     {

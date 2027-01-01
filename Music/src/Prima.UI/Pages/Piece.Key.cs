@@ -108,7 +108,7 @@ public partial class Piece
     // The words under More's key: what it does, and in another key, where it's from and what's left out.
     private string KeyNote()
     {
-        if (!transposed.Moves) return "Tap a key to play the piece in it: the music, Listen and the marks all follow. It stays in that key until you change it.";
+        if (!transposed.Moves) return "Tap a key to change the music to it.";
 
         var level = keyGrade is { } grade && piece?.Level is { } own && grade.Level != own ? $" It reads at level {grade.Level} in {KeyNow.Name}, {own} as written." : "";
         var fingers = writtenMei?.Contains("<fing", StringComparison.Ordinal) == true ? " Its finger numbers are left out: they were for the key it's written in." : "";

@@ -99,10 +99,10 @@
                 <div class="control-row">
                     @if (focusRoutine is not null)
                     {
-                        <a class="mu-btn" data-piano="off" href="@($"routines/{focusRoutine}")">Hanon Focus</a>
+                        <a class="mu-btn" data-piano="off" href="@($"routines/{focusRoutine}")">Hanon 5 and 6</a>
                     }
-                    <a class="mu-btn" data-piano="off" href="routines/hanon/keys">Through the Keys</a>
-                    <a class="mu-btn" data-piano="off" href="routines/hanon/book">Complete Hanon</a>
+                    <a class="mu-btn" data-piano="off" href="routines/hanon/keys">Hanon in all keys</a>
+                    <a class="mu-btn" data-piano="off" href="routines/hanon/book">All of Hanon</a>
                 </div>
             }
             @* Keyed by the list shown, so another list's cards arrive whole. *@
@@ -249,18 +249,11 @@
     private static bool HasLevel(Exercise e, int level) =>
         ExerciseCatalogue.Options(e.Id).Any(o => ExerciseGuide.Entries[o.TargetId].Stage == level);
 
-    // A type's name in the list: its section's, to its first comma or "and" where it's long ("Broken chords and left-hand patterns").
+    // A type's name in the list: its section's own, but for the two long ones ("Broken chords and left-hand patterns").
     private static string Short(ExerciseSection section) => section.Key switch
     {
-        "arm" => "Arm and wrist",
-        "five" => "Five fingers",
         "broken" => "Broken chords",
         "chords" => "Chords",
-        "hands" => "Two hands",
-        "touch" => "Touch",
-        "setup" => "Sitting",
-        "warm" => "Warm-ups",
-        "ways" => "Ways to practice",
         _ => section.Name,
     };
 

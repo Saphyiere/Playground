@@ -121,10 +121,10 @@ public class LibraryImportTests
         Assert.Equal("1 piece you removed stays out. Everything else in prima-collection-pdmx.zip is in the Library already.", note);
         Assert.Equal(["kept-one"], (await host.Store.GetPiecesAsync()).Select(p => p.Id));
         var home = host.Context.Render<Pages.Library>();
-        home.WaitForAssertion(() => Assert.Equal("1 of your collection's pieces is out of the Library: you removed it, and importing its collection again leaves it out.",
+        home.WaitForAssertion(() => Assert.Equal("You removed 1 piece from your collection.",
             home.FindAll(".library-put-back .section-note").Single().TextContent));
 
-        await home.InvokeAsync(() => home.FindAll(".library-put-back button").Single(b => b.TextContent == "Let it back in").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        await home.InvokeAsync(() => home.FindAll(".library-put-back button").Single(b => b.TextContent == "Restore").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
 
         home.WaitForAssertion(() => Assert.Empty(home.FindAll(".library-put-back")));
         Assert.Equal("It comes back the next time its collection is imported.", home.Find(".control-note").TextContent);

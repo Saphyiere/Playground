@@ -27,10 +27,10 @@
     <div class="control-row rep-name" role="group" aria-label="Hanon">
         @if (standings.FirstOrDefault(r => r.Routine.BuiltIn && r.Routine.StandardKey == "hanon-focus")?.Routine is { } focus)
         {
-            <a class="mu-btn" data-piano="off" href="@($"routines/{focus.Revision}")">Hanon Focus</a>
+            <a class="mu-btn" data-piano="off" href="@($"routines/{focus.Revision}")">Hanon 5 and 6</a>
         }
-        <a class="mu-btn" data-piano="off" href="routines/hanon/keys">Through the Keys</a>
-        <a class="mu-btn" data-piano="off" href="routines/hanon/book">Complete Hanon</a>
+        <a class="mu-btn" data-piano="off" href="routines/hanon/keys">Hanon in all keys</a>
+        <a class="mu-btn" data-piano="off" href="routines/hanon/book">All of Hanon</a>
         <a class="mu-btn" data-piano="off" href="exercises?show=hanon">All 60 exercises</a>
     </div>
 }
@@ -130,13 +130,13 @@ else
                         <div class="rep-foot">
                             @if (routine.Items.Count == 0)
                             {
-                                <p class="rep-line"><b>Empty</b> · the + on an exercise puts it in</p>
+                                <p class="rep-line"><b>Empty.</b> Add exercises with their + button.</p>
                                 <a class="mu-btn lb-small" data-piano="off" href="exercises">Exercises</a>
                             }
                             else if (go is not null)
                             {
                                 <p class="rep-line"><b>Next</b> · @OwnRoutines.NameOf(routine.Items.First(i => i.Recipe.Id == go.Id))</p>
-                                <button type="button" class="mu-btn mu-primary lb-small" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(routine, go.Id)">@(standing.DoneToday.Count > 0 ? "Go on" : "Start")</button>
+                                <button type="button" class="mu-btn mu-primary lb-small" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(routine, go.Id)">@(standing.DoneToday.Count > 0 ? "Continue" : "Start")</button>
                             }
                             else
                             {
@@ -150,7 +150,7 @@ else
         }
         else if (rest.Count > 0)
         {
-            <p class="section-note">A star keeps a routine here on top, as a card: three of them at most.</p>
+            <p class="section-note">Star up to three routines to keep them at the top.</p>
         }
         @if (rest.Count > 0)
         {
@@ -188,7 +188,7 @@ else
     @if (asked.Count > 0 && Whose is null or "" or "claude")
     {
         <section class="settings-section" aria-labelledby="asked-heading">
-            <h2 id="asked-heading" class="section-title">Asked of Claude</h2>
+            <h2 id="asked-heading" class="section-title">Requests to Claude</h2>
             <p class="section-note">Not routines yet: open one to look over what came back, ask again, or see why it didn't finish. Dismiss one you don't want, once it isn't being asked.</p>
             <ul class="piece-list routine-requests">
                 @foreach (var job in asked)
@@ -237,7 +237,7 @@ else
 }
 
 @code {
-    private static readonly (string Key, string Label)[] Tabs = [("", "Everything"), ("lessons", "Built-in"), ("yours", "Yours"), ("claude", "From Claude")];
+    private static readonly (string Key, string Label)[] Tabs = [("", "All"), ("lessons", "Built-in"), ("yours", "Yours"), ("claude", "From Claude")];
 
     [SupplyParameterFromQuery(Name = "collection")] public string? SelectedCollection { get; set; }
     private string collection = "";
@@ -419,7 +419,7 @@ else
 
     private static string JobState(RoutineGenerationJob job) => job.State switch
     {
-        RoutineGenerationState.Queued => "Waiting to be asked",
+        RoutineGenerationState.Queued => "Not sent yet",
         RoutineGenerationState.Running => "Asking Claude",
         RoutineGenerationState.Ready => "Ready to look over",
         RoutineGenerationState.Failed => "Didn't finish",

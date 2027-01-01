@@ -1,4 +1,4 @@
-// The technique drills (Scales, Arpeggios, Finger independence) played by the preview's stand-in piano: a run In time, a looped
+// The technique drills (Scales, Arpeggios, Finger independence) played by the preview's stand-in piano: a Timed run, a looped
 // run and a run through the keys; then reading drills with their Loop on: a set played right, and the next begins by itself.
 // A line for each with what it came to, and pictures. See README.md.
 // node Music/tools/checks/drills.mjs <folder for pictures>
@@ -27,7 +27,7 @@ const tempo = async bpm => {
   await sleep(250);
 };
 const start = async () => { await page.tapSel('.play-bar [data-piano=go]'); await sleep(800); };
-const passes = n => page.until(`(() => { const r = [...document.querySelectorAll('.play-bar .mu-readout')].find(r => r.querySelector('.mu-readout-label')?.textContent.trim() === 'Pass'); return Number(r?.querySelector('.mu-readout-value')?.textContent) >= ${n}; })()`, 120000, 100);
+const passes = n => page.until(`(() => { const r = [...document.querySelectorAll('.play-bar .mu-readout')].find(r => r.querySelector('.mu-readout-label')?.textContent.trim() === 'Loop'); return Number(r?.querySelector('.mu-readout-value')?.textContent) >= ${n}; })()`, 120000, 100);
 
 for (const drill of ['scales', 'arpeggios', 'independence']) {
   page.logs.length = 0;
@@ -35,14 +35,14 @@ for (const drill of ['scales', 'arpeggios', 'independence']) {
   await page.until(`document.querySelector('.sheet-music svg')`, 10000);
   await loop(false); await through(false);
   const opened = await page.evaluate(state);
-  // In time, once: evenness is measured.
-  await mode('In time');
+  // Timed, once: evenness is measured.
+  await mode('Timed');
   await tempo(100);
   await start();
   await page.get('keys/perform?right=1&spread=3&lean=0');
   await sleep(1200);
   const once = await page.evaluate(state);
-  // Looped: two passes, Stop; the evenness is the last pass's.
+  // Looped: two loops, Stop; the evenness is the last loop's.
   await loop(true);
   const looped = await page.evaluate(state);
   await start();
@@ -54,7 +54,7 @@ for (const drill of ['scales', 'arpeggios', 'independence']) {
   const after = await page.evaluate(state);
   await page.shot(`${out}/${drill}-looped.png`);
   await loop(false);
-  // Through the keys: one piece, played once.
+  // All keys: one piece, played once.
   await through(true);
   const all = await page.evaluate(state);
   await page.shot(`${out}/${drill}-through.png`);
@@ -64,7 +64,7 @@ for (const drill of ['scales', 'arpeggios', 'independence']) {
   const gone = await page.evaluate(state);
   await through(false);
   const logs = page.logs.filter(l => !l.includes('No header'));
-  console.log(`${drill}: ${opened.bars} bars ${opened.notes} notes | once: ${JSON.stringify(once.figures)} | loop: ${looped.bars} bars; pass ${during.readouts.Pass}, last ${during.readouts['Last pass']}; after ${JSON.stringify(after.figures)} run key "${after.go}" | through: ${all.bars} bars ${all.notes} notes; ${JSON.stringify(gone.summary.slice(0, 2))}${logs.length ? ' LOGS ' + logs.slice(0, 2).join(' || ') : ''}`);
+  console.log(`${drill}: ${opened.bars} bars ${opened.notes} notes | once: ${JSON.stringify(once.figures)} | loop: ${looped.bars} bars; loop ${during.readouts.Loop}, last ${during.readouts['Last loop']}; after ${JSON.stringify(after.figures)} run key "${after.go}" | all keys: ${all.bars} bars ${all.notes} notes; ${JSON.stringify(gone.summary.slice(0, 2))}${logs.length ? ' LOGS ' + logs.slice(0, 2).join(' || ') : ''}`);
 }
 
 // A reading drill with its Loop on: a set played right, and the next begins by itself.

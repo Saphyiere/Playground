@@ -86,8 +86,8 @@ else if (!finder.FoundAny)
 </SettingsSection>
 
 <SettingsSection Tab="practice" Id="reading" Title="Sight-reading and note drills">
-    <Setting Name="Sight-reading preview" Words="@LookChoice.Words" Note="Time to look at a new passage before the count-in.">
-        <LookChoice Label="Sight-reading preview" Set="false" />
+    <Setting Name="Preview time" Words="@($"Sight-reading preview look {LookChoice.Words}")" Note="Time to look at a new passage before the count-in.">
+        <LookChoice Set="false" />
     </Setting>
     <Setting Name="Clefs for note drills" Words="@(string.Join(' ', ClefChoices.Select(c => c.Label)))">
         <div class="control-row">
@@ -162,18 +162,18 @@ else if (!finder.FoundAny)
 </SettingsSection>
 
 <SettingsSection Tab="keyboard" Id="click" Title="Metronome">
-    <Setting Name="Play click through" Words="Tablet, On the piano, headphones" Note="Choose Piano to hear the click through piano headphones. Recalibrate timing after changing the output.">
+    <Setting Name="Play through" Words="Tablet, On the piano, headphones, click, heard on" Note="Choose Piano to hear the metronome through piano headphones. Recalibrate timing after changing the output.">
         <div class="control-row">
-            <span class="control-label">Play click through</span>
+            <span class="control-label">Play through</span>
             <button type="button" class="mu-toggle" aria-pressed="@On(!Options.ClickOnPiano)" @onclick="() => Save(() => Options.ClickOnPiano = false)"><span class="mu-led"></span>Tablet</button>
             <button type="button" class="mu-toggle" aria-pressed="@On(Options.ClickOnPiano)" @onclick="() => Save(() => Options.ClickOnPiano = true)"><span class="mu-led"></span>Piano</button>
         </div>
     </Setting>
-    @* The click on the piano: Prima's own, sent as sound over the piano's USB cable (the P-225 is a USB audio interface), or one
+    @* The metronome on the piano: Prima's own, sent as sound over the piano's USB cable (the P-225 is a USB audio interface), or one
        of the piano's own sounds over MIDI. Which work depends on the piano and the tablet, so each can be tried by ear. *@
-    <Setting Name="Piano click sound" Words="Prima's click, metronome, wood block, piano key, headphones, USB audio, Preview sound" Note="Preview the sound through the piano or its headphones.">
+    <Setting Name="Sound on the piano" Words="Prima's sound, click, metronome, wood block, piano key, headphones, USB audio, Preview sound" Note="Preview the sound through the piano or its headphones.">
         <div class="control-row">
-            <span class="control-label">Piano click sound</span>
+            <span class="control-label">Sound on the piano</span>
             <div class="choice-set">
                 @foreach (var (sound, name) in PianoClicks)
                 {
@@ -183,17 +183,17 @@ else if (!finder.FoundAny)
             <button type="button" class="mu-btn" data-action="try-click" disabled="@(!Keyboard.CanSend)" @onclick="TryClick">@(trying ? "Stop" : "Preview sound")</button>
         </div>
     </Setting>
-    <Setting Name="Click sound" Words="Wood, Beep, the tablet's click">
+    <Setting Name="Sound on the tablet" Words="Wood, Beep, the tablet's click">
         <div class="control-row">
-            <span class="control-label">Click sound</span>
+            <span class="control-label">Sound on the tablet</span>
             <button type="button" class="mu-toggle" aria-pressed="@On(Options.ClickSound == ClickSoundKind.Wood)" @onclick="() => Save(() => Options.ClickSound = ClickSoundKind.Wood)"><span class="mu-led"></span>Wood</button>
             <button type="button" class="mu-toggle" aria-pressed="@On(Options.ClickSound == ClickSoundKind.Beep)" @onclick="() => Save(() => Options.ClickSound = ClickSoundKind.Beep)"><span class="mu-led"></span>Beep</button>
         </div>
     </Setting>
-    <Setting Name="Volume" Words="Click volume, loud">
+    <Setting Name="Volume" Words="Metronome volume, click, loud">
         <div class="control-row">
             <span class="control-label">Volume</span>
-            <input type="range" class="control-range" min="10" max="100" step="5" value="@Options.ClickVolume" aria-label="Click volume" @onchange="e => Save(() => Options.ClickVolume = int.Parse((string)e.Value!, CultureInfo.InvariantCulture))" />
+            <input type="range" class="control-range" min="10" max="100" step="5" value="@Options.ClickVolume" aria-label="Metronome volume" @onchange="e => Save(() => Options.ClickVolume = int.Parse((string)e.Value!, CultureInfo.InvariantCulture))" />
             <span class="control-value">@Options.ClickVolume%</span>
         </div>
     </Setting>
@@ -365,8 +365,8 @@ else if (!finder.FoundAny)
                     }
                     @if (Updates.Status.CopyProblem is not null && !UpdateBusy)
                     {
-                        <p class="section-note">Prima keeps a copy of your data before each update, and this time it couldn't. Installed without one, there will be nothing to go back to if the update loses anything.</p>
-                        <button type="button" class="mu-btn" data-piano="off" @onclick="InstallUpdateWithoutCopy">Install without a copy</button>
+                        <p class="section-note">Prima backs up your data before each update, and this time it couldn't. If you install without a backup, there will be nothing to go back to if the update loses anything.</p>
+                        <button type="button" class="mu-btn" data-piano="off" @onclick="InstallUpdateWithoutCopy">Install without a backup</button>
                     }
                 </div>
             </div>
@@ -411,7 +411,7 @@ else if (!finder.FoundAny)
         </div>
         @if (asking is not null || dataNote is not null)
         {
-            <p class="section-note data-keys-note" role="status">@(asking is null ? dataNote : notKept is { } why ? $"A copy couldn't be kept first ({why}), so nothing was {asking.Past}." : asking.Says)</p>
+            <p class="section-note data-keys-note" role="status">@(asking is null ? dataNote : notKept is { } why ? $"A backup couldn't be made first ({why}), so nothing was {asking.Past}." : asking.Says)</p>
         }
     </Setting>
 </SettingsSection>
@@ -452,8 +452,8 @@ else if (!finder.FoundAny)
                 <button type="button" class="mu-btn" data-piano="off" @onclick="CopyProblems">Copy</button>
                 @if (clearingProblems)
                 {
-                    <button type="button" class="mu-btn mu-primary" data-piano="off" @onclick="ClearProblems">Clear them</button>
-                    <button type="button" class="mu-btn" @onclick="() => clearingProblems = false">Keep them</button>
+                    <button type="button" class="mu-btn mu-primary" data-piano="off" @onclick="ClearProblems">Clear</button>
+                    <button type="button" class="mu-btn" @onclick="() => clearingProblems = false">Cancel</button>
                 }
                 else
                 {
@@ -478,7 +478,7 @@ else if (!finder.FoundAny)
         <Setting Name="Metronome" Words="Count-in, click, fade to the count-in only, silence">
             <a class="tool-card" href="tools/metronome">
                 <span class="tool-card-name">Metronome</span>
-                <span class="tool-card-text">Set a tempo and practice with a click.</span>
+                <span class="tool-card-text">Set a tempo and practice to it.</span>
             </a>
         </Setting>
         <Setting Name="Keyboard check" Words="@($"Each key you press, velocity, pedals, the whole keyboard, the MIDI path's jitter, {Keyboard.Name}")">
@@ -491,7 +491,7 @@ else if (!finder.FoundAny)
         <Setting Name="Timing" Words="Calibrate, the delay taken off every note, 16 beats">
             <a class="tool-card" href="tools/timing">
                 <span class="tool-card-name">Timing</span>
-                <span class="tool-card-text">Measure the delay between your keyboard and the click.</span>
+                <span class="tool-card-text">Measure the delay between your keyboard and the metronome.</span>
                 <span class="tool-card-meta">@(Options.CalibratedOn is { } day ? $"{Options.TimingOffsetMs:+0;−0;0} ms, {day.ToString("d MMM", CultureInfo.InvariantCulture)}" : "Not calibrated yet")</span>
             </a>
         </Setting>
@@ -764,8 +764,8 @@ else if (!finder.FoundAny)
         {
             var removed = await Store.RemoveLibraryAsync();
             (asking, notKept, working, dataNote) = (null, null, false, removed == 0
-                ? "The Library was empty already. Prima won't put its own pieces in by itself now: the Library has a key for that."
-                : $"Took {(removed == 1 ? "1 piece" : $"{removed.ToString("N0", CultureInfo.InvariantCulture)} pieces")} out of the Library. Prima won't put its own back by itself: the Library has a key for that. Your runs on them still count.");
+                ? "The Library was empty already. You can restore Prima's pieces from the Library."
+                : $"Removed {(removed == 1 ? "1 piece" : $"{removed.ToString("N0", CultureInfo.InvariantCulture)} pieces")} from the Library. You can restore Prima's pieces from the Library. Your runs on them still count.");
             return;
         }
 
@@ -799,7 +799,7 @@ else if (!finder.FoundAny)
     }
 
     private static readonly (PianoClickSound Sound, string Name)[] PianoClicks =
-        [(PianoClickSound.Audio, "Prima's click"), (PianoClickSound.MetronomeClick, "Metronome"), (PianoClickSound.WoodBlock, "Wood block"), (PianoClickSound.PianoKey, "Piano key")];
+        [(PianoClickSound.Audio, "Prima's sound"), (PianoClickSound.MetronomeClick, "Metronome"), (PianoClickSound.WoodBlock, "Wood block"), (PianoClickSound.PianoKey, "Piano key")];
 
     // Try it: two bars of the click on the piano in the sound chosen, at 96 a minute, in fours; pressed again, it stops.
     private bool trying;

@@ -14,9 +14,9 @@
 @if (Value is { Goal: not RepeatGoal.Continuous } plan)
 {
     <div class="control-row">
-        <label class="control-label" for="@CountId">Runs</label>
+        <label class="control-label" for="@CountId">Times</label>
         <StepField Value="plan.Count" ValueChanged="count => Changed.InvokeAsync(plan with { Count = count })" Min="1" Max="999" Disabled="Disabled"
-                   Label="Runs" LessLabel="Fewer runs" MoreLabel="More runs" Field="CountField" />
+                   Label="Times" LessLabel="Fewer times" MoreLabel="More times" Field="CountField" />
         <div class="choice-set">
             @foreach (var (goal, label) in Goals)
             {
@@ -34,7 +34,7 @@
         }
     }
     <div class="control-row">
-        <span class="control-label">After the goal</span>
+        <span class="control-label">Then</span>
         <div class="choice-set">
             @foreach (var after in Enum.GetValues<AfterRepeat>())
             {
@@ -50,7 +50,7 @@
     }
     else if (plan.After == AfterRepeat.NextKey)
     {
-        <span class="control-note">Start a fresh count in each key. Stop after all keys.</span>
+        <span class="control-note">Counts each key separately.</span>
     }
 }
 @if (Value is not null && Selection)
@@ -59,7 +59,7 @@
 }
 else if (Value is not null && ThroughKeys)
 {
-    <span class="control-note">Turn off Through the keys to set a goal for each key.</span>
+    <span class="control-note">Turn off All keys to set a goal for each key.</span>
 }
 else if (Value is not null && JoinTonic)
 {
@@ -82,13 +82,13 @@ else if (Value is not null && JoinTonic)
     private IReadOnlyDictionary<string, object> CountField => new Dictionary<string, object> { ["id"] = CountId, ["data-repeat-count"] = "" };
     // Forever: it goes round until you stop it (the owner, 31 December 2026, of "Until stopped": "Just say infinite, like, or forever would be better").
     private static readonly (string, string)[] Modes = [("off", "Off"), ("continuous", "Forever"), ("goal", "Set a goal")];
-    private static readonly (RepeatGoal, string)[] Goals = [(RepeatGoal.Completed, "Completed"), (RepeatGoal.Perfect, "Perfect"), (RepeatGoal.Consecutive, "Perfect in a row")];
+    private static readonly (RepeatGoal, string)[] Goals = [(RepeatGoal.Completed, "Any"), (RepeatGoal.Perfect, "Clean"), (RepeatGoal.Consecutive, "Clean in a row")];
     private static string On(bool on) => on ? "true" : "false";
 
     public static string Description(ExerciseRepeat rule, bool routine)
     {
         if (rule.Goal == RepeatGoal.Continuous) return "Forever";
-        var count = rule.Goal switch { RepeatGoal.Perfect => "perfect", RepeatGoal.Consecutive => "perfect in a row", _ => "completed" };
+        var count = rule.Goal switch { RepeatGoal.Perfect => "clean", RepeatGoal.Consecutive => "clean in a row", _ => rule.Count == 1 ? "time" : "times" };
         var next = rule.After switch { AfterRepeat.NextKey => "next key", AfterRepeat.NextExercise => routine ? "next activity" : "next exercise", _ => "stop" };
         return $"{rule.Count} {count}{(rule.Timed ? " with timing" : "")} · {next}";
     }

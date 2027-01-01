@@ -44,11 +44,11 @@ public static class StandardRoutines
         new("chords-jumps", "Chords and jumps", "intermediate", "Compare blocked and broken shapes, then play the cadence in close positions and with larger jumps.",
             [A("triad-walk", 2), A("inversions", 3), A("broken-inversions", 2), A("octave-jump", 2), A("chord-kinds", 2), A("jump-ladder", 3),
              A("cadence", 3), A("chord-jump", 3), A("cadence-far", 3), A("waltz", 3)]),
-        new("touch-pedal", "Touch and pedal", "beginner", "Compare joined and detached playing and shape the sound. Listen to each chord change before adding pedal.",
+        new("touch-pedal", "Touch and pedal", "beginner", "Compare legato and staccato playing and shape the sound. Listen to each chord change before adding pedal.",
             [A("slurs", 2), A("slur-walk", 2), A("detached", 2), A("soft-loud", 2), A("swell", 3), A("hold-move", 2), A("cadence", 3), A("pedal-changes", 3)]),
         new("light-day", "Light day", "any", "Use short listening, reading and rhythm exercises with only as much playing as feels comfortable.",
             [A("playback", 3), A("notes", 3), A("rhythm", 2), A("five", 2), A("slurs", 2)]),
-        new("hanon-focus", "Hanon Focus", "beginner", "Compare the small turn in No. 6 with the changing reaches in No. 5.",
+        new("hanon-focus", "Hanon 5 and 6", "beginner", "Compare the small turn in No. 6 with the changing reaches in No. 5.",
             [A("hanon-06", 3), A("hanon-05", 3)]),
     ];
 

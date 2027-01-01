@@ -7,7 +7,7 @@
 
 <PageHead Title="Credits" Kicker="Where the music comes from" Back="@(Navigation.PreviousName ?? "Library")" OnBack="@(() => Navigation.BackAsync("library"))" />
 
-<p class="page-note">The bundled pieces are public domain or openly licensed, and each is credited as its licence asks. Engravings from MuseScore users come through PDMX (Long et al., 2024, CC BY 4.0); the PDFs and their MIDI come from the Mutopia Project, whose pieces under CC BY-SA are share-alike: anything made from one, an arrangement or a new edition, is shared under the same licence. Prima engraves the MusicXML itself with Verovio (LGPL), and draws the PDFs with pdf.js (Apache 2.0).</p>
+<p class="page-note">The bundled pieces are public domain or openly licensed, and each is credited as its license asks. Engravings from MuseScore users come through PDMX (Long et al., 2024, CC BY 4.0); the PDFs and their MIDI come from the Mutopia Project, whose pieces under CC BY-SA are share-alike: anything made from one, an arrangement or a new edition, is shared under the same license. Prima engraves the MusicXML itself with Verovio (LGPL), and draws the PDFs with pdf.js (Apache 2.0).</p>
 @if (syllabus is not null)
 {
     <p class="page-note">RCM's levels say where <a href="@syllabus.Url" target="_blank" rel="noopener">@syllabus.Name</a> lists Prima's own pieces: @syllabus.Pieces.Count of them, each looked up in the syllabus's free PDF and cited by its page. They're facts about these pieces, not a copy of the syllabus's lists, and Prima isn't affiliated with The Royal Conservatory.</p>
@@ -23,7 +23,7 @@
     <section class="settings-section" aria-labelledby="@($"source-{source.Key}")">
         <h2 id="@($"source-{source.Key}")" class="section-title">@source.Key</h2>
         <table class="you-table credits-table">
-            <thead><tr><th>Piece</th><th>Composer</th><th>Credit</th><th>Licence</th></tr></thead>
+            <thead><tr><th>Piece</th><th>Composer</th><th>Credit</th><th>License</th></tr></thead>
             <tbody>
                 @foreach (var p in source.GroupBy(p => p.File ?? p.Id).Select(Credited).OrderBy(p => p.Composer).ThenBy(p => p.Title, StringComparer.OrdinalIgnoreCase))
                 {

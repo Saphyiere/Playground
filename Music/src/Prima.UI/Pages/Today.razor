@@ -21,12 +21,12 @@
 <div class="today-hero">
     <div class="today-art">
         <div class="studio-knob">
-            <svg viewBox="0 0 128 128" width="120" height="120" role="img" aria-label="@($"Tempo knob at {reading?.Tempo ?? 60:0} beats a minute")"><path class="tick" d="M64 4V12M106.4 21.6L100.8 27.2M124 64H116M21.6 21.6L27.2 27.2M4 64H12M21.6 106.4L27.2 100.8M106.4 106.4L100.8 100.8"></path><circle class="body" cx="64" cy="64" r="46"></circle><circle class="cap" cx="64" cy="64" r="38"></circle><path class="pointer" d="@KnobPointer()"></path></svg>
+            <svg viewBox="0 0 128 128" width="120" height="120" role="img" aria-label="@($"Tempo knob at {reading?.Tempo ?? 60:0} BPM")"><path class="tick" d="M64 4V12M106.4 21.6L100.8 27.2M124 64H116M21.6 21.6L27.2 27.2M4 64H12M21.6 106.4L27.2 100.8M106.4 106.4L100.8 100.8"></path><circle class="body" cx="64" cy="64" r="46"></circle><circle class="cap" cx="64" cy="64" r="38"></circle><path class="pointer" d="@KnobPointer()"></path></svg>
             <div class="studio-knob-text"><p class="studio-print">Tempo</p><p class="studio-tempo">@((reading?.Tempo ?? 60).ToString("000", CultureInfo.InvariantCulture))</p><p class="studio-print">Level @(reading?.Level ?? 1)</p></div>
         </div>
         <div class="today-controls">
             <div class="home-group">
-                <p class="mu-meter-head"><span>Week · @($"{streak?.MinutesThisWeek ?? 0:0}")/@(Settings.DailyMinutes * 7) min</span><span>Streak @((streak?.Days ?? 0).ToString("00", CultureInfo.InvariantCulture))</span></p>
+                <p class="mu-meter-head"><span>This week · @($"{streak?.MinutesThisWeek ?? 0:0}") of @(Settings.DailyMinutes * 7) min</span><span>Streak @((streak?.Days ?? 0).ToString("00", CultureInfo.InvariantCulture))</span></p>
                 <div class="mu-meter" role="img" aria-label="@($"{streak?.MinutesThisWeek ?? 0:0} of {Settings.DailyMinutes * 7} minutes this week")">
                     @for (var i = 0; i < 14; i++)
                     {
@@ -185,7 +185,7 @@
         var said = new List<string>();
         foreach (var (id, done) in played.OrderByDescending(p => p.Done!.Last.At).Take(2))
         {
-            said.Add($"{(await Store.GetPieceAsync(id))?.Title ?? "A piece"}: {done!.Runs} {(done.Runs == 1 ? "run" : "runs")}, the last {PieceWords.Short(done.Last)}.");
+            said.Add($"{PieceWords.Title(id, (await Store.GetPieceAsync(id))?.Title) ?? "A piece"}: {done!.Runs} {(done.Runs == 1 ? "run" : "runs")}, the last {PieceWords.Short(done.Last)}.");
         }
         if (played.Count > 2) said.Add($"And {played.Count - 2} more {(played.Count == 3 ? "piece" : "pieces")}.");
         piecesToday = said.Count == 0 ? null : string.Join(" ", said);
@@ -284,7 +284,7 @@
 
     private int WeekSegments() => (int)Math.Round(Math.Min(1, (streak?.MinutesThisWeek ?? 0) / Math.Max(1.0, Settings.DailyMinutes * 7)) * 14);
 
-    private string StreakWords() => streak?.LastPracticed is null ? "Your practice time appears here." : $"{streak.DaysThisWeek} of the last 7 days. {(streak?.FreezesBanked ?? 0) switch { 0 => "No freezes banked yet: one comes every 7 practiced days.", 1 => "One freeze banked for a missed day.", var n => $"{n} freezes banked for missed days." }}";
+    private string StreakWords() => streak?.LastPracticed is null ? "Your practice time appears here." : $"{streak.DaysThisWeek} of the last 7 days. {(streak?.FreezesBanked ?? 0) switch { 0 => "No freezes yet. You earn one every 7 days you practice.", 1 => "1 freeze. Miss a day and keep your streak.", var n => $"{n} freezes. Miss a day and keep your streak." }}";
 
 
     private string KnobPointer()

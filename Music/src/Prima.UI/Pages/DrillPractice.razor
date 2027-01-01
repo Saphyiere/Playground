@@ -51,7 +51,7 @@
         @if (Drill.Key == "geography")
         {
             var near = options.Step * 2;
-            @Row("Practise", "jump", [
+            @Row("Practice", "jump", [
                 ("both", "Both sizes", options with { Jump = 0 }),
                 ("near", DrillMusicChoice.Target("intervals", options.Step, near), options with { Jump = near }),
                 ("far", DrillMusicChoice.Target("intervals", options.Step, near + 1), options with { Jump = near + 1 })])
@@ -103,7 +103,7 @@
         @if (Drill.Key != "intervals" && Session.Option?.DrillMode is null)
         {
             <button class="mu-btn" type="button" data-action="questions" data-piano="off" disabled="@playing" @onclick="OnQuestions">
-                @(Drill.Key switch { "keys" => "Find the tonic", "chords" => "Single chords", _ => "Single notes" })
+                @(Drill.Key switch { "keys" => "Name the key", "chords" => "Single chords", _ => "Single notes" })
             </button>
         }
         <button class="mu-btn" type="button" data-action="new-music" data-piano="off" disabled="@playing" @onclick="NewMusic">New music</button>
@@ -158,7 +158,7 @@
         "ledger" => "Read from the outer line of the staff. Aim for the last note of each bar without slowing down.",
         "geography" => "Release the home note and move during the rest. Listen for a steady landing and return.",
         "chords" when options.Step == 4 && options.Hands == HandUse.Together => "Play two notes per hand on beats one and three. Listen for a single attack from all four notes.",
-        "keys" => $"Start and finish on the tonic of {Signature.Name}. Keep the key signature in mind as you change direction.",
+        "keys" => $"Start and finish on the home note of {Signature.Name}. Keep the key signature in mind as you change direction.",
         _ => "Change chords on beats one and three. Prepare the next shape early so its notes sound together.",
     };
 

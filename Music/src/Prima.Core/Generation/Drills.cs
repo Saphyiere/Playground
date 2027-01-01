@@ -126,7 +126,7 @@ public static class Drills
     {
         var tonic = key.Degree(0, 4);
         var mode = key.Minor ? "minor" : "major";
-        var prompt = $"Play the tonic of this key: {mode}{(key.Fifths == 0 ? " (no sharps or flats)" : "")}";
+        var prompt = $"Play the home note of this key: {mode}{(key.Fifths == 0 ? " (no sharps or flats)" : "")}";
         return new DrillItem(Item([new Rest("t-space", 0, Ticks.Whole) { Hidden = true }], [], key), [[tonic.Midi % 12 + 60]], prompt);
     }
 

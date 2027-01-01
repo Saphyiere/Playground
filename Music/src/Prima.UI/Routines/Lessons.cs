@@ -37,11 +37,11 @@ public static class Lessons
             Study("thumb-three", 2, "Join E to F", "Play just the first group. Move from finger 3 on E to the thumb on F, then reverse.",
                 "Keep F as quiet as E.", "Try E, F and G without a beat.", variation: "under=3", last: 1),
             Study("thumb-three", 2, "Find the pulse", "Count each group aloud.", "Keep the crossing in time.", "Slow the beat.", tempo: 48, variation: "under=3", last: 1),
-            Study("scales", 2, "One octave in C", "Cross in both directions. Play two notes per click.", "Listen for a bump at F.", "Repeat only the crossing.", tempo: 48),
+            Study("scales", 2, "One octave in C", "Cross in both directions. Play two notes per beat.", "Listen for a bump at F.", "Repeat only the crossing.", tempo: 48),
             Model("crossing", 2, "A small tune", "Shape the phrase toward G.", "Is the high point G, with a quiet F?", "Sing it first."),
             Study("five", 1, "Return to the opening", "Compare the original five notes.", "Does the pulse feel even?", "Play slowly."));
 
-        Add("hanon-focus", "Hanon", Developing, "Hanon — Light returns and rotation",
+        Add("hanon-focus", "Hanon", Developing, "Hanon — Arm rotation",
             "Keep the recurring high note light as the lower notes move.", "Reach each note comfortably in succession. Release between tries.",
             Study("hanon-06", 1, "Hear the return", "Listen to C–A–G–A. Find the first four notes silently.",
                 "Hear how often A returns.", "Try C–G–E–G.", last: 1, listen: true),
@@ -81,7 +81,7 @@ public static class Lessons
     public static PreparedRoutineItem Read(int minutes, int level = 1) =>
         new(new RoutineItem { Kind = "reading", TargetId = "sight-read", Minutes = minutes, Title = "Fresh reading",
             Purpose = "Find the first notes, count in and read once without stopping.", Mode = "time", Step = level, Tempo = 60 },
-            "", null) { Guide = new("Keep the pulse through a slip.", "Tap the rhythm before restoring pitches.") };
+            "", null) { Guide = new("Keep the pulse through a mistake.", "Tap the rhythm before restoring pitches.") };
 
     public static PreparedRoutineItem Piece(string id, int first, int last, int minutes, string title, string purpose, string listenFor, string easier,
         HandUse hands = Together, int tempo = 0) =>

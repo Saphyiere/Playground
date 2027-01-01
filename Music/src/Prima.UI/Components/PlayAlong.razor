@@ -70,14 +70,14 @@
         List<PiecePass>? all = listening ? null : loop is not null ? [.. earlier, .. passes] : runs.Count > 0 ? runs : null;
         @if (all is not null)
         {
-            <div class="mu-readout" data-explain="pass"><span class="mu-readout-label">@(loop is not null ? "Pass" : "Run")</span><span class="mu-readout-value">@(all.Count + 1)</span></div>
+            <div class="mu-readout" data-explain="pass"><span class="mu-readout-label">@(loop is not null ? "Loop" : "Run")</span><span class="mu-readout-value">@(all.Count + 1)</span></div>
             @if (all.Count > 0 && ShowPassFigure)
             {
                 var (done, before) = (all[^1], all.Count > 1 ? all[^2] : null);
                 var (now, then) = done.RightInTime is { } share ? (share, before?.RightInTime) : (done.Right, before?.Right);
                 var way = then is null || then == now ? "" : now > then ? " ↑" : " ↓";
                 var low = done.RightInTime is { } inTime ? inTime < 0.8 : done.Right < done.Notes * 0.9;
-                <div class="mu-readout @(low ? "miss" : "")" data-explain="last-pass"><span class="mu-readout-label">@(loop is not null ? "Last pass" : "Last run")</span><span class="mu-readout-value">@(done.RightInTime is null ? $"{done.Right}/{done.Notes}" : $"{now * 100:0}%")@way</span></div>
+                <div class="mu-readout @(low ? "miss" : "")" data-explain="last-pass"><span class="mu-readout-label">@(loop is not null ? "Last loop" : "Last run")</span><span class="mu-readout-value">@(done.RightInTime is null ? $"{done.Right}/{done.Notes}" : $"{now * 100:0}%")@way</span></div>
             }
         }
         @if (Streak is { Of: > 0 } streak)
@@ -661,7 +661,7 @@
     {
         listenNeeds = Keyboard.Name is null ? "Listen plays it on your piano: plug in your keyboard."
             : !Keyboard.CanSend ? "Listen plays it on the piano, and this one doesn't take notes from the tablet."
-            : "Listen plays it on your piano: turn Sound from the piano on in Settings.";
+            : "To hear this, turn on “Play demo notes on the piano” in Settings.";
         StateHasChanged();
         await Task.Delay(4000);
         listenNeeds = null;

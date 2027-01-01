@@ -81,7 +81,7 @@ Music/
   an insert from a sleeve.
 - **Music fonts:** Leipzig (Verovio's default) to start, with Bravura and Leland in Settings → Notation. All three come inside
   Verovio, so nothing else ships.
-- **The grand staff** is used for passages, notes, ledger lines, intervals, chords, keys, keyboard geography, play back, scales,
+- **The grand staff** is used for passages, notes, ledger lines, intervals, chords, keys, keyboard jumps, play back, scales,
   arpeggios and finger patterns. The Rhythm drill uses a one-line rhythm staff.
 - **Size:** printed piano music's staff is about 7 to 8 mm tall. The sheet starts there on the 13-inch screen, and Settings has
   smaller and larger. `library.md` may refine this for music-stand distance.
@@ -127,7 +127,7 @@ Music/
   channel, as the docs recommend.
 - Before the first note, a program change on channel 16 sets it to the grand piano voice (ours), since a channel other than 1
   may start on another voice.
-- **Used by** Duet, Hear first, and Listen and play back, so their sound comes from the piano itself.
+- **Used by** Duet, Listen first, and Listen and play back, so their sound comes from the piano itself.
 - **If the piano can't receive,** those three are hidden, with a line saying why.
 
 ### The click
@@ -262,7 +262,7 @@ long notes at level 5 and the last two columns.
 - Intervals and shapes.
 - Chords.
 - Key signatures.
-- Keyboard geography.
+- Keyboard jumps.
 - Listen and play back: five notes of a scale, then six to eight, then more keys.
 
 **The scale book** has the standard fingerings for:
@@ -298,7 +298,7 @@ was heard.
 - The lean is the signed mean error of the right notes, shown on its own.
 - Each note's error after the lean is graded in three bands. The bands are the research's own design inference from the
   perception studies, not a finding:
-  - under 5% of the beat: **in time** (a single shifted note starts to be noticed at about 2.5–5%);
+  - under 5% of the beat: **on time** (a single shifted note starts to be noticed at about 2.5–5%);
   - 5 to 10%: **audible**;
   - over 10%: **off** (a steady pulse starts to break at about 8.6%).
 
@@ -316,7 +316,7 @@ was heard.
   timing of right notes. A wrong note counts as both a missed and an extra note here, while the summary names it as wrong
   (ours; the research doesn't say how Zhukov counted them). The RMS is taken before the lean comes off, so it holds both (ours).
 - **Lost-on-the-keyboard errors,** kept apart.
-- **Errors per bar,** for "one spot".
+- **Errors per bar,** for "Fix one bar".
 - **How together each chord landed** (the spread of its onsets).
 
 ### Rhythm
@@ -378,7 +378,7 @@ Each drill item has an answer window and its own measures (the research's catalo
 | Intervals and shapes | Each step right or wrong; a wrong interval kept apart from a wrong first note; response time to the first note and the gaps |
 | Chords | The notes against the target, missing and extra notes, the onset spread, response time |
 | Key signatures | The tonic right or wrong; each affected note played without its sharp or flat, kept per key as "forgot the key" |
-| Keyboard geography | Wrong notes one or two keys away (lost on the keyboard), response time, and the "Did you look?" answer |
+| Keyboard jumps | Wrong notes one or two keys away (lost on the keyboard), response time, and the "Did you look at your hands?" answer |
 | Listen and play back | The piano plays the phrase after a count-in, the click runs on one bar, then you play it back in time: scored like a passage. Then the notation shows. |
 
 - **Listen and play back's last step** is improvising an answer to the piano's phrase: recorded, not scored. The research's
@@ -442,7 +442,7 @@ so decisions use the mean in-time accuracy of the last three passages at that le
 **Read ahead** keeps its own view width (ours). It starts at two bars, narrows by half a bar after a good result, widens after
 a too-hard one, and never goes under 1.5 s at the tempo. A hold leaves it alone, so slowing at hard spots isn't punished.
 
-**Other drills** (Intervals, Chords, Key signatures, Keyboard geography, Listen and play back, Finger independence) use the same
+**Other drills** (Intervals, Chords, Key signatures, Keyboard jumps, Listen and play back, Finger independence) use the same
 bands on each set's share right: over 90% in two sets in a row steps up, under 80% steps back (ours).
 
 **Rhythm.** Its own level on the ladder's rhythm column, plus the click's stage (throughout, count-in only, silent).
@@ -466,11 +466,11 @@ bands on each set's share right: over 90% in two sets in a row steps up, under 8
 ### The daily plan
 
 - **Built once a day** and kept. It has the concept's five steps and the pause.
-- **Mixes across days:** the scale and arpeggio of the day, rhythm figures and the variant.
+- **Mixes across days:** the scale and arpeggio of the day, rhythm figures and the extra.
 - **The five-minute plan:** note review and two passages.
 - **Length:** the daily minutes come from the profile. The app never raises them; if the owner raises them more than about 25%
   over last week (ours), a line suggests going gradually.
-- **One spot:** the bar with the most errors today, 20% slower (ours), then its line. Or a piece from the Library.
+- **Fix one bar:** the bar with the most errors today, 20% slower (ours), then its line. Or a piece from the Library.
 - **The day's summary** closes the plan: what was done, the day's figures in words, and tomorrow's first step. The research's
   step 5 ends this way.
 
@@ -503,7 +503,7 @@ its raw notes, so a result can be worked out again if the scoring changes.
 | Track | Per track (reading, read ahead, rhythm, each other drill, each scale or arpeggio and hands): level, the step of each dimension, tempo, the click's stage, the view width (read ahead), the baseline and target (technique), the best even tempo, recent results, updated |
 | NoteCard | Clef, pitch, box, due day, day introduced, last seen, fluent |
 | NoteAnswer | When, clef, pitch, what was played, right, response time, drill |
-| Attempt | When, kind, variant, set, level, tempo, the seed (or piece and bars), settings, the notes played with times and velocities, the beat times, the measures, the headline figure, clean, the "Did you look?" answer |
+| Attempt | When, kind, variant, set, level, tempo, the seed (or piece and bars), settings, the notes played with times and velocities, the beat times, the measures, the headline figure, clean, the "Did you look at your hands?" answer |
 | PracticeDay | Day, minutes, the day's plan and the steps done, short plan, freeze used |
 | Piece | Title, composer, source and licence, format, the original file, its MEI, level, bars, added, last played, where you were (shaped by library.md) |
 
@@ -522,7 +522,7 @@ Side B. The keyboard's status sits at the rail's foot.
 
 **Sight-read.**
 
-- **Before starting:** the level, the tempo, the variant, and where the music comes from: new passages, or excerpts from the
+- **Before starting:** the level, the tempo, an extra, and where the music comes from: new passages, or excerpts from the
   collection once the Library has them.
 - **The reading screen:**
   1. Look: 30 seconds, shown as a bar. You can tap the rhythm or try a bar; nothing is scored. Start skips the rest.
@@ -530,12 +530,12 @@ Side B. The keyboard's status sits at the rail's foot.
   3. Play, with the cursor.
   4. Summary: the marks, in-time accuracy, correct notes a minute, kept going, the lean, and what went wrong in words.
   5. Next, with Slower and "Find my level" on hand.
-- **Variants:**
+- **Extras:**
   - **Read ahead:** played bars are covered as the cursor leaves them, and the view ahead starts at two bars and narrows by the
     rule under Levels, never under 1.5 s at the tempo (ours, for the research's "about 1 s plus a margin").
     - The look shows only the opening view, not the whole passage (ours): otherwise it could be learned before it's hidden.
   - **Duet:** you play one hand and the piano plays the other in time. At one-hand levels it plays a simple accompaniment.
-  - **Hear first:** the piano plays it once, with the click, and then you read it.
+  - **Listen first:** the piano plays it once, with the click, and then you read it.
 
 **Drills.** A list in two groups, Reading and Technique, each drill with its level and last result. A drill's screen shows:
 
@@ -545,7 +545,7 @@ Side B. The keyboard's status sits at the rail's foot.
 
 Two drills have their own touches:
 
-- Keyboard geography asks "Did you look?" after a set; your answer is the only check, as the research says.
+- Keyboard jumps asks "Did you look at your hands?" after a set; your answer is the only check, as the research says.
 - Key signatures asks for the tonic in a named mode, then a phrase with the affected notes.
 
 **Library.** The base:
@@ -699,7 +699,7 @@ the owner.
 4. **The logic.** The generator, scoring, drill scoring, technique measures, note review, levels, the daily plan, the streak and
    progress, with their tests.
 5. **The store and sessions.** SQLite, the practice sessions, the host interfaces, and the simulated keyboard.
-6. **Sight-read**, with its variants and "Find my level".
+6. **Sight-read**, with its extras and "Find my level".
 7. **The drills**, all eleven.
 8. **Today, You and Settings**, complete, and the first run.
 9. **The Library**, as below.
@@ -832,7 +832,7 @@ Active Sensing, read ahead's look, the day's summary, the improvised answer, and
 25. **Clocks across the web view.** The cursor's start and drill response times needed a bridge between `performance.now()`
     and `System.nanoTime`. Both are now described. Threads: updates go through `InvokeAsync`.
 26. **The data model** gained what the new rules and screens need: each dimension's step, the click's stage, read ahead's
-    width, technique baseline and target, the set and the "Did you look?" answer on an attempt, the beat times, the
+    width, technique baseline and target, the set and the "Did you look at your hands?" answer on an attempt, the beat times, the
     calibration date. Preview gained a `drills` seed.
 27. **The order of the parts.** Android MIDI and the click moved from part 5 to part 2. It's the only part the cloud can't
     test, and the scoring depends on what it finds, so the owner can try it on the tablet while the rest is built.
@@ -853,8 +853,8 @@ All ten parts are in, in the order above. Where the build went its own way, or s
 
 - **Today and Sight-read share the day's passages.** They come in a fixed order from the date, so the passage Today shows as up
   next is the one Sight-read gives. Every third, from level 4, is a real excerpt (below).
-- **One spot** plays today's worst bar 20% slower and larger, then the four bars around it at their tempo. "Its line" became the
-  four-bar phrase, since a line's bars depend on the screen.
+- **Fix one bar** plays today's worst bar 20% slower and larger, then the four bars around it at their tempo. "Its line" became
+  the four-bar phrase, since a line's bars depend on the screen.
 - **You** draws twelve weeks of trends: one series each, a hollow point for the week still going, every value in words too.
 - **The Library's bundle** is library.md's tier A: 133 MusicXML files from PDMX and 104 PDFs with MIDI from Mutopia, built by
   `Music/tools/Prima.Library` into `artifacts/library` (not committed) and packed into the app. Tier B (Sapp's Humdrum, DCML's
@@ -871,9 +871,9 @@ All ten parts are in, in the order above. Where the build went its own way, or s
 - **PDFs** find their systems from staff lines, five to a staff, paired into grand staves. The pen fixes and link points for
   repeats aren't built: the bars a line and beats a bar are set with − and +, the same for the whole piece. A PDF isn't followed
   note by note; it scrolls at the tempo, a system at a time.
-- **Playing a piece** is the play bar every tempo screen shares, In time or Wait for me, from the start or a tapped bar, scrolling
-  a line at a time. It replaced library.md §6's Follow me (a windowed chord matcher that re-anchored on skips and restarts) when
-  the owner asked for a mode that keeps time and one that waits for the right notes.
+- **Playing a piece** is the play bar every tempo screen shares, Timed or Wait for notes, from the start or a tapped bar,
+  scrolling a line at a time. It replaced library.md §6's Follow me (a windowed chord matcher that re-anchored on skips and
+  restarts) when the owner asked for a mode that keeps time and one that waits for the right notes.
 - **Imports** read MusicXML, MEI, ABC and PDF. MIDI, MuseScore and Humdrum files are turned away with how to convert them.
 - **Finger-independence patterns** are still the built-in five-finger figures, not taken from pieces.
 - **Bar numbers.** Files repeat bar numbers (two endings) or skip them, so Prima numbers bars in order, a pickup 0, and writes

@@ -132,10 +132,10 @@ public class SightReadTests
         Assert.NotNull(await host.Store.GetTrackAsync<ReadingState>("reading"));
         // The review gives no tempo to go again at: the next passage's follows this one.
         Assert.Empty(view.FindAll(".summary [data-action=again]"));
-        Assert.DoesNotContain("notch faster", view.Find(".summary").TextContent);
+        Assert.DoesNotContain("BPM next", view.Find(".summary").TextContent);
 
         await PlayItThrough(view, host);
-        view.WaitForAssertion(() => Assert.Contains("For practice", view.Find(".host-note").TextContent));
+        view.WaitForAssertion(() => Assert.Contains("doesn’t count", view.Find(".host-note").TextContent));
         Assert.Single(await host.Store.GetAttemptsAsync(Today, "passage"));
         Assert.Single(await host.Store.GetAttemptsAsync(Today, "again"));
     }

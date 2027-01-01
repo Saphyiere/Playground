@@ -117,7 +117,7 @@ public static class RunReviews
         string HandOf(int staff) => staff == upper ? "right" : "left";
         var points = new List<Point>();
         var strengths = new List<string>();
-        if (!result.KeptGoing) points.Add(new(ReviewFocus.KeepGoing, true, "you stopped along the way", "Keep going through a slip: the click won't wait.") { Timing = true });
+        if (!result.KeptGoing) points.Add(new(ReviewFocus.KeepGoing, true, "you stopped along the way", "Keep going through a mistake: the metronome won't wait.") { Timing = true });
 
         // The notes: wrong ones (slips put right too, which count) and missed ones.
         List<Slip> slips = [.. result.Notes.Where(n => n.Outcome != Outcome.Right).Select(n => new Slip(n.Midi, n.Played, n.Bar, n.Staff))];
@@ -126,10 +126,10 @@ public static class RunReviews
 
         // With the click: ahead or behind by the end, or leaning one way all through.
         var right = result.Right;
-        if (result.AheadPercent >= AheadPercent) points.Add(new(ReviewFocus.Ahead, true, "you got ahead of the click as you went", "Stay with the click right to the end.") { Timing = true });
-        else if (result.AheadPercent <= -AheadPercent) points.Add(new(ReviewFocus.Behind, true, "you fell behind the click as you went", "Keep up with the click; a little slower if you need.") { Timing = true });
-        else if (right >= 4 && result.LeanPercent <= -LeanPercent) points.Add(new(ReviewFocus.Ahead, false, "a little ahead of the click all the way", "Land with the click, not before it.") { Timing = true });
-        else if (right >= 4 && result.LeanPercent >= LeanPercent) points.Add(new(ReviewFocus.Behind, false, "a little behind the click all the way", "Land with the click, not after it.") { Timing = true });
+        if (result.AheadPercent >= AheadPercent) points.Add(new(ReviewFocus.Ahead, true, "you got ahead of the metronome as you went", "Stay with the metronome right to the end.") { Timing = true });
+        else if (result.AheadPercent <= -AheadPercent) points.Add(new(ReviewFocus.Behind, true, "you fell behind the metronome as you went", "Keep up with the metronome; a little slower if you need.") { Timing = true });
+        else if (right >= 4 && result.LeanPercent <= -LeanPercent) points.Add(new(ReviewFocus.Ahead, false, "a little ahead of the metronome all the way", "Land with the metronome, not before it.") { Timing = true });
+        else if (right >= 4 && result.LeanPercent >= LeanPercent) points.Add(new(ReviewFocus.Behind, false, "a little behind the metronome all the way", "Land with the metronome, not after it.") { Timing = true });
 
         if (Marked(result) is { } marked) points.Add(marked);
 
@@ -137,7 +137,7 @@ public static class RunReviews
         // well off the click.
         var uneven = Evenness([.. result.Staves.Where(s => s.GapSpreadPercent is not null).Select(s => (s.Staff, s.GapSpreadPercent!.Value))], EvenPercent, both, HandOf, null);
         if (uneven is not null) points.Add(uneven);
-        else if (right > 0 && result.Off >= Math.Max(3, right * 0.15)) points.Add(new(ReviewFocus.Uneven, true, "some notes were well off the click", "Count the beats as you play; slower helps.") { Timing = true });
+        else if (right > 0 && result.Off >= Math.Max(3, right * 0.15)) points.Add(new(ReviewFocus.Uneven, true, "some notes were well off the beat", "Count the beats as you play; slower helps.") { Timing = true });
 
         // The hands together.
         var together = both ? Together(result.HandsApartMs, result.HandsApartSdMs) : null;
@@ -201,10 +201,10 @@ public static class RunReviews
             var gap = 60_000 / (bpm * item.NotesPerBeat);
             var ahead = (bpm / tempo - 1) * (valid[0].Written.Count - 1) / item.NotesPerBeat * 100;
             var change = valid.Average(h => h.Run.SlopeMsPerNote) * (valid[0].Written.Count - 2) / gap * 100;
-            if (ahead >= AheadPercent) points.Add(new(ReviewFocus.Ahead, true, "you got ahead of the click as you went", "Stay with the click right to the end.") { Timing = true });
-            else if (ahead <= -AheadPercent) points.Add(new(ReviewFocus.Behind, true, "you fell behind the click as you went", "Keep up with the click; a little slower if you need.") { Timing = true });
-            else if (change <= -SpeedChangePercent) points.Add(new(ReviewFocus.Ahead, true, "you sped up as you went", "Keep one speed all the way, with the click.") { Timing = true });
-            else if (change >= SpeedChangePercent) points.Add(new(ReviewFocus.Behind, true, "you slowed down as you went", "Keep one speed all the way, with the click.") { Timing = true });
+            if (ahead >= AheadPercent) points.Add(new(ReviewFocus.Ahead, true, "you got ahead of the metronome as you went", "Stay with the metronome right to the end.") { Timing = true });
+            else if (ahead <= -AheadPercent) points.Add(new(ReviewFocus.Behind, true, "you fell behind the metronome as you went", "Keep up with the metronome; a little slower if you need.") { Timing = true });
+            else if (change <= -SpeedChangePercent) points.Add(new(ReviewFocus.Ahead, true, "you sped up as you went", "Keep one speed all the way, with the metronome.") { Timing = true });
+            else if (change >= SpeedChangePercent) points.Add(new(ReviewFocus.Behind, true, "you slowed down as you went", "Keep one speed all the way, with the metronome.") { Timing = true });
 
             // Evenness: a bump at the thumb crossings or at each new octave, standing out from the rest; else the less even hand,
             // and where in the scale.
@@ -274,14 +274,14 @@ public static class RunReviews
             // A slip or two, with where.
             var where = slips <= 2 && bars.Count > 0 ? $", in {BarWords.Runs(bars)}" : "";
             points.Add(stretch is { } place && place.Count >= bars.Count * 0.6
-                ? new Point(ReviewFocus.Place, true, $"most of the slips were in {BarWords.Bars(place.From, place.To)}", Slowly(place.From, place.To)) { Bars = (place.From, place.To) }
-                : new Point(ReviewFocus.Notes, slips >= 3, $"{(slips == 1 ? "one note wasn't" : $"{Number(slips)} notes weren't")} right first time{where}", "Once more in Wait for me, until every note's right first time."));
+                ? new Point(ReviewFocus.Place, true, $"most of the mistakes were in {BarWords.Bars(place.From, place.To)}", Slowly(place.From, place.To)) { Bars = (place.From, place.To) }
+                : new Point(ReviewFocus.Notes, slips >= 3, $"{(slips == 1 ? "one note wasn't" : $"{Number(slips)} notes weren't")} right first time{where}", "Once more in Wait for notes, until every note's right first time."));
         }
         if (apart > 0) points.Add(new(ReviewFocus.Together, true, apart == 1 ? "a chord was played a key at a time" : $"{Number(apart)} chords were played a key at a time", "Put each chord's keys down together."));
 
         var point = points.Where(p => p.Major).MinBy(p => p.Focus) ?? points.FirstOrDefault();
         var lead = (passes?.Count ?? 0) > 1 ? Passes(passes!) : null;
-        if (point is null) return new($"{lead ?? "Every note right first time, at your own pace"}.", step ?? "In time, with the click.", ReviewFocus.None);
+        if (point is null) return new($"{lead ?? "Every note right first time, at your own pace"}.", step ?? "Now play it Timed, with the metronome.", ReviewFocus.None);
         return new RunReview($"{(lead is null ? Capital(point.Did) : $"{lead}: {point.Did}")}.", point.Next, point.Focus) { Bars = point.Bars };
     }
 
@@ -322,18 +322,18 @@ public static class RunReviews
         if (both && slips.GroupBy(s => s.Staff).MaxBy(g => g.Count()) is { } most && most.Count() >= n * 0.8)
         {
             var hand = handOf(most.Key);
-            return new(ReviewFocus.OneHand, true, $"{Number(n)} slips, {(most.Count() == n ? "all" : "most")} in the {hand} hand", $"The {hand} hand alone for a run or two, then together.");
+            return new(ReviewFocus.OneHand, true, $"{Number(n)} mistakes, {(most.Count() == n ? "all" : "most")} in the {hand} hand", $"The {hand} hand alone for a run or two, then together.");
         }
 
         // In one place: two bars in a row with most of them; in a scale, going up, at the top, coming down, at the thumb crossings.
         if (bars && Stretch([.. slips.Where(s => s.Written is not null).Select(s => s.Bar)]) is { } stretch && stretch.Count >= n * 0.6)
         {
             var where = BarWords.Bars(stretch.From, stretch.To);
-            return new(ReviewFocus.Place, true, $"most of the slips were in {where}", Slowly(stretch.From, stretch.To)) { Bars = (stretch.From, stretch.To) };
+            return new(ReviewFocus.Place, true, $"most of the mistakes were in {where}", Slowly(stretch.From, stretch.To)) { Bars = (stretch.From, stretch.To) };
         }
         if (!bars && slips.Where(s => s.Place is not null).GroupBy(s => s.Place!).MaxBy(g => g.Count()) is { } place && place.Count() >= n * 0.6)
         {
-            return new(ReviewFocus.Place, true, $"most of the slips were {place.Key}", place.Key switch
+            return new(ReviewFocus.Place, true, $"most of the mistakes were {place.Key}", place.Key switch
             {
                 "at the thumb crossings" => "Get the thumb under early, so it's ready.",
                 "at the top" => "The turn at the top slowly a few times, then the whole.",
@@ -343,7 +343,7 @@ public static class RunReviews
         }
 
         // All through: many, or mostly a key or two away, or mostly left out.
-        if (n > notes * 0.15) return new(ReviewFocus.Notes, true, $"{Number(n)} wrong notes", "Wait for me first, to learn the notes; then In time, slower.");
+        if (n > notes * 0.15) return new(ReviewFocus.Notes, true, $"{Number(n)} wrong notes", "Wait for notes first, to learn the notes; then Timed, slower.");
         if (slips.Count(s => s is { Written: { } w, Played: { } p } && Math.Abs(p - w) <= 2) >= n * 0.6) return new(ReviewFocus.Notes, true, $"{Number(n)} notes landed a key off", "A little slower, so each finger finds its own key.");
         if (slips.Count(s => s is { Written: not null, Played: null }) >= n * 0.6) return new(ReviewFocus.Notes, true, $"{Number(n)} notes were left out", "Slower, so every note gets played.");
         return new(ReviewFocus.Notes, true, $"{Number(n)} wrong notes", "A little slower, for every note right.");
@@ -363,8 +363,8 @@ public static class RunReviews
     {
         if (result.Right == 0) return null;
         if (Marked(result) is { } marked) return new(Capital(marked.Did) + ".", "", marked.Focus);
-        if (result.UnmeasuredPedal) return new("There was too little pedal data to assess the changes.", "", ReviewFocus.Marked);
-        if (result.UnmeasuredDynamics) return new("The recorded key velocities were insufficient to assess the dynamics.", "", ReviewFocus.Loudness);
+        if (result.UnmeasuredPedal) return new("Pedal changes could not be measured.", "", ReviewFocus.Marked);
+        if (result.UnmeasuredDynamics) return new("Not enough notes to judge loud and soft.", "", ReviewFocus.Loudness);
         if (result.ChordSpreadMs is > TogetherMs and var spread)
             return new($"The first and last notes of each chord landed {spread:0} ms apart on average.", "", ReviewFocus.Together);
         if (Together(result.HandsApartMs, result.HandsApartSdMs) is { } hands)
@@ -412,7 +412,7 @@ public static class RunReviews
                 _ => new(ReviewFocus.Marked, true, "the pedal wasn't lifted", "Lift the pedal where it's marked, to clear the sound."),
             };
         }
-        return result.ExtraPedal.Count > 0 ? new(ReviewFocus.Marked, true, "you pedalled where none is marked", "Keep the pedal off where none is marked.") : null;
+        return result.ExtraPedal.Count > 0 ? new(ReviewFocus.Marked, true, "you pedaled where none is marked", "Keep the pedal off where none is marked.") : null;
     }
 
     // Evenness, from each hand's spread of gaps: one hand uneven where the other's even, or the less even hand, and where.
@@ -446,7 +446,7 @@ public static class RunReviews
 
     // Legato, from the silence between keys in % of the gap: detached, a little short of legato, or legato (none said).
     private static Point? Legato(double silence) => double.IsNaN(silence) ? null
-        : silence > DetachedPercent ? new(ReviewFocus.Legato, true, "detached: each key came up well before the next", "Hold each note until the next one sounds.")
+        : silence > DetachedPercent ? new(ReviewFocus.Legato, true, "not legato: each key came up well before the next", "Hold each note until the next one sounds.")
         : silence > LegatoPercent ? new(ReviewFocus.Legato, false, "a little short of legato", "Let each key up only as the next goes down.")
         : null;
 
@@ -488,12 +488,12 @@ public static class RunReviews
             // What went wrong with the notes (a slip or two counted, and where, when that's one place), and what was good.
             var timing = strengths.FirstOrDefault(s => s is "steady" or "even");
             did = point.Did.Length > 0 ? $"{Capital(point.Did)}{(timing is null ? "" : $"; {timing} otherwise")}."
-                : $"{Capital(Number(slips))} slip{(slips == 1 ? "" : "s")}{point.Where}{(good.Length == 0 ? "" : point.Where.Length > 0 ? $"; {good} otherwise" : $", {good}")}.";
+                : $"{Capital(Number(slips))} mistake{(slips == 1 ? "" : "s")}{point.Where}{(good.Length == 0 ? "" : point.Where.Length > 0 ? $"; {good} otherwise" : $", {good}")}.";
         }
         else
         {
             // Every note right (or a slip or two, said with what's to fix), what was good, and what wasn't.
-            var notes = slips == 0 ? "Every note right" : $"{Capital(Number(slips))} slip{(slips == 1 ? "" : "s")}";
+            var notes = slips == 0 ? "Every note right" : $"{Capital(Number(slips))} mistake{(slips == 1 ? "" : "s")}";
             did = point is null ? $"{notes}{(good.Length == 0 ? "" : $", {good}")}."
                 : point.Major ? $"{notes}{(slips == 0 ? ", but " : ", and ")}{point.Did}."
                 : $"{notes}{(good.Length == 0 ? "" : $", {good}")}{(slips == 0 ? ", but " : ", and ")}{point.Did}.";
@@ -507,15 +507,15 @@ public static class RunReviews
         static bool Clean(PiecePass p) => p.RightInTime is { } r ? r >= 0.995 : p.Right == p.Notes;
         static double Share(PiecePass p) => p.RightInTime ?? (p.Notes == 0 ? 0 : p.Right / (double)p.Notes);
         var n = passes.Count;
-        var times = n == 2 ? "Twice round" : $"{Capital(Number(n))} times round";
+        var times = $"{n} loops";
         var clean = passes.Count(Clean);
         if (clean == n) return $"{times}, every one clean";
         if (n >= 3 && clean == n - 1) return $"{times}, every one clean but the {Ordinal(passes.ToList().FindIndex(p => !Clean(p)) + 1)}";
-        if (Clean(passes[^1]) && !Clean(passes[0])) return $"{times}, clean by the last";
-        if (Clean(passes[0]) && !Clean(passes[^1])) return $"{times}, slipping by the last";
-        if (Share(passes[^1]) >= Share(passes[0]) + 0.1) return passes.Zip(passes.Skip(1)).All(p => Share(p.Second) >= Share(p.First)) ? $"{times}, better each time" : $"{times}, better by the last";
-        if (Share(passes[^1]) <= Share(passes[0]) - 0.1) return $"{times}, slipping as you went";
-        return clean == 0 ? $"{times}, with slips each time" : $"{times}, {Number(clean)} of them clean";
+        if (Clean(passes[^1]) && !Clean(passes[0])) return $"{times}, clean by the end";
+        if (Clean(passes[0]) && !Clean(passes[^1])) return $"{times}, with mistakes by the end";
+        if (Share(passes[^1]) >= Share(passes[0]) + 0.1) return passes.Zip(passes.Skip(1)).All(p => Share(p.Second) >= Share(p.First)) ? $"{times}, better each time" : $"{times}, better by the end";
+        if (Share(passes[^1]) <= Share(passes[0]) - 0.1) return $"{times}, getting worse";
+        return clean == 0 ? $"{times}, with mistakes each time" : $"{times}, {clean} of them clean";
     }
 
     // A bar or two to practise by themselves: "Bars 9–10 slowly on their own, then the whole."

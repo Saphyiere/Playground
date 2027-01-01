@@ -31,7 +31,7 @@ public partial class Piece
     private CleanStreak? goal;
     private (int From, int To)? goalBars;
     private bool goalTiming;
-    private string goalLead = "Locked in";
+    private string goalLead = "Fixed";
     private int? reached;
     // Practice it's loop, two clean in a row, while it's still those bars: and whether its place needs its timing.
     private (int From, int To, bool Timing)? practiceIt;
@@ -83,8 +83,8 @@ public partial class Piece
             // Start over says why the click stopped: where it goes on from isn't near the slip, as Back a bar's is.
             if (slipWay == SlipWay.StartOver)
             {
-                var why = part.InTime is { Wrong: 0, Missed: 0 } ? "Off the beat" : "A slip";
-                Say($"{why} in {BarWords.Bar(part.Bar)}: from {(from == FirstBar && loopTo is null ? "the start" : BarWords.Bar(from))} again");
+                var why = part.InTime is { Wrong: 0, Missed: 0 } ? "Off the beat" : "Mistake";
+                Say($"{why} in {BarWords.Bar(part.Bar)}. Starting again from {(from == FirstBar && loopTo is null ? "the beginning" : BarWords.Bar(from))}.");
             }
             return Task.FromResult(MusicAt(Slips.Again(slipWay, part.Bar, from, loopTo is null ? FirstBar : from)));
         }
@@ -96,7 +96,7 @@ public partial class Piece
             {
                 case LockStep.Slower:
                     RunTempo(s.Tempo);
-                    Say($"Two slips in a row: a notch slower, {QuickReview.Mark(s.Tempo)}");
+                    Say($"Two mistakes in a row. Slowing to {QuickReview.Mark(s.Tempo)}.");
                     return Task.FromResult(SpotMusic(s));
                 case LockStep.LetGo:
                     return LetGo(s);
@@ -116,14 +116,14 @@ public partial class Piece
             if (slower)
             {
                 RunTempo(Prima.Core.Timing.TempoMarks.Down(tempo));
-                Say($"Two slips in a row: a notch slower, {QuickReview.Mark(tempo)}");
+                Say($"Two mistakes in a row. Slowing to {QuickReview.Mark(tempo)}.");
             }
             return Task.FromResult(wholeLoop);
         }
         spot = new LockedSpot(a, b, Settings.LockClean, tempo);
         spotTries.Clear();
         (spotStarted, ownTempo) = (DateTime.Now, tempo);
-        Say($"{BarWords.Capital(BarWords.Bars(a, b))} until {Settings.LockClean} clean in a row");
+        Say($"Fixing {BarWords.Bars(a, b)} until {Settings.LockClean} clean in a row");
         return Task.FromResult(SpotMusic(spot));
     }
 
@@ -161,7 +161,7 @@ public partial class Piece
             if (step == LockStep.Slower)
             {
                 onward = (SpotMusic(s), s.Tempo, true);
-                Say($"Two spoiled in a row: a notch slower, {QuickReview.Mark(s.Tempo)}");
+                Say($"Two mistakes in a row. Slowing to {QuickReview.Mark(s.Tempo)}.");
             }
             else onward = (await EndSpot(s, step == LockStep.Done ? "done" : "let go"), ownTempo, true);
             await play.Cut();
@@ -193,9 +193,9 @@ public partial class Piece
         spot = null;
         await KeepSpot(s, [.. spotTries], ended);
         spotTries.Clear();
-        if (ended == "done") Say($"{s.Streak.Needed} clean in a row: on from bar {s.From}");
+        if (ended == "done") Say($"Fixed: {s.Streak.Needed} clean in a row. Playing on from bar {s.From}.");
         var at = ended == "let go" ? s.To + 1 : s.From;
-        if (ended == "let go") Say(at > (loopTo ?? LastBar) && loopTo is null ? $"{BarWords.Capital(BarWords.Bars(s.From, s.To))} let go for now" : $"{BarWords.Capital(BarWords.Bars(s.From, s.To))} let go for now: on from bar {(at > (loopTo ?? LastBar) ? from : at)}");
+        if (ended == "let go") Say(at > (loopTo ?? LastBar) && loopTo is null ? $"Come back to {BarWords.Bars(s.From, s.To)} later." : $"Moving on to bar {(at > (loopTo ?? LastBar) ? from : at)}. Come back to {BarWords.Bars(s.From, s.To)} later.");
         if (loopTo is { } end) return wholeLoop?.EnterLoopAt(at > end ? from : at);
         return at > LastBar ? null : MusicOf(at, null);
     }
@@ -262,7 +262,7 @@ public partial class Piece
         // Practice it's loop, two in a row, whatever the way; your own loop with Lock in, the number chosen.
         (int Needed, bool Timing, string Lead)? counted = bars is null ? null
             : practiceIt is { } asked ? (Slips.PracticeIt, asked.Timing || Settings.SlipTiming, "Done")
-            : slipWay == SlipWay.LockIn ? (Settings.LockClean, Settings.SlipTiming, "Locked in") : null;
+            : slipWay == SlipWay.LockIn ? (Settings.LockClean, Settings.SlipTiming, "Fixed") : null;
         if (counted is not { } count) (goal, goalBars) = (null, null);
         else if (goal is null || goalBars != bars || goal.Done || goal.Needed != count.Needed || !Settings.PassWaits)
             (goal, goalBars, goalTiming, goalLead) = (new CleanStreak(count.Needed), bars, count.Timing, count.Lead);

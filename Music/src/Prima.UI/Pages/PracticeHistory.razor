@@ -123,7 +123,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var pieces = (await Store.GetPiecesAsync()).ToDictionary(p => p.Id, p => p.Title);
+        var pieces = (await Store.GetPiecesAsync()).ToDictionary(p => p.Id, p => PieceWords.Title(p.Id, p.Title)!);
         pieceTitle = Id is null ? "Pieces and exercises" : pieces.GetValueOrDefault(Id);
         var sessions = await Store.GetSessionsAsync(Id);
         var runs = await Store.GetPieceRunsAsync(Id, includeActivities: Id is null);

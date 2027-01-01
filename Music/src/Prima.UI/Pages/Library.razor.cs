@@ -271,9 +271,9 @@ public partial class Library
     // What the list's last lines say of Prima's own pieces kept out, when any are.
     private string? OwnOut() => ownOut switch
     {
-        { All: true } => "Prima's own pieces are out of the Library: Remove library took them out, and Prima won't put them back by itself.",
-        { Removed.Count: 1 } => "1 of Prima's own pieces is out of the Library: you removed it, and Prima won't put it back by itself.",
-        { Removed.Count: > 1 and var count } => $"{count} of Prima's own pieces are out of the Library: you removed them, and Prima won't put them back by itself.",
+        { All: true } => "Prima's own pieces were removed with Remove library.",
+        { Removed.Count: 1 } => "You removed 1 of Prima's own pieces.",
+        { Removed.Count: > 1 and var count } => $"You removed {count} of Prima's own pieces.",
         _ => null,
     };
 

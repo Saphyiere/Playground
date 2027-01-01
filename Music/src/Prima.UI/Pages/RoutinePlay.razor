@@ -142,7 +142,7 @@ else
             if (session?.Item?.Mode == "self") return "Self-check";
             if (music is null) return "Saved exercise";
             var hand = playedHands switch { HandUse.Left => "Left hand", HandUse.Right => "Right hand", _ => "Both hands" };
-            var mode = session?.Item?.Mode switch { "listen" => "Listen", "time" when !simple => "In time", _ => "Wait for me" };
+            var mode = session?.Item?.Mode switch { "listen" => "Listen", "time" when !simple => "Timed", _ => "Wait for notes" };
             return $"{hand} · {mode}";
         }
     }

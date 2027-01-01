@@ -35,7 +35,7 @@ else if (Outcome?.InTime is { } timed)
             @* Round a loop: how it went, time round by time round, each bar under each. *@
             <section class="mu-screen qr" aria-label="In short">
                 <div class="qr-top">
-                    <span class="mu-readout-label qr-label">Loop by loop<span class="qr-fig"><b>@loopTake.Rounds</b><i>@(loopTake.Rounds == 1 ? "time round" : "times round")</i></span><small>@BarWords.Bars(loopTake.From, loopTake.To)@(loopTake.Tempo is { } loopTempo ? $" · {QuickReview.Mark(loopTempo)}" : "")</small></span>
+                    <span class="mu-readout-label qr-label">Loops<span class="qr-fig"><b>@loopTake.Rounds</b></span><small>@BarWords.Bars(loopTake.From, loopTake.To)@(loopTake.Tempo is { } loopTempo ? $" · {QuickReview.Mark(loopTempo)}" : "")</small></span>
                     <p class="qr-said"><QuickWords Sentence="@(goal ?? Locked ?? loopTake.Said)" /></p>
                     <div class="qr-keys">
                         @* Its keys in the order the words give them: no better, a notch slower first; otherwise the bars still wrong.
@@ -48,7 +48,7 @@ else if (Outcome?.InTime is { } timed)
                         {
                             @if (OnFaster.HasDelegate && Tempo is { } lockedTempo)
                             {
-                                <button type="button" class="mu-btn" data-action="faster" data-piano="off" @onclick="() => OnFaster.InvokeAsync()">A notch faster, @QuickReview.Mark(Prima.Core.Timing.TempoMarks.Up(lockedTempo))</button>
+                                <button type="button" class="mu-btn" data-action="faster" data-piano="off" @onclick="() => OnFaster.InvokeAsync()">Faster, @QuickReview.Mark(Prima.Core.Timing.TempoMarks.Up(lockedTempo))</button>
                             }
                             @if (OnPlayOn.HasDelegate)
                             {
@@ -102,7 +102,7 @@ else if (Outcome?.InTime is { } timed)
             }
             else
             {
-                <p class="sum-point"><span class="sum-key plain" aria-hidden="true"></span><span class="mu-readout-label">@(Outcome.Passes.Count > 0 ? "Last pass" : "This run")</span><span>@observation</span></p>
+                <p class="sum-point"><span class="sum-key plain" aria-hidden="true"></span><span class="mu-readout-label">@(Outcome.Passes.Count > 0 ? "Last loop" : "This run")</span><span>@observation</span></p>
             }
             <div class="sum-quick-keys">
                 @if (Review is null && observationBar is { } barToView)
@@ -149,7 +149,7 @@ else if (Outcome?.InTime is { } timed)
                         @if (timed.Expected > timed.Right)
                         {
                             <span class="mu-readout-label">The @(timed.Expected - timed.Right) that weren't</span>
-                            <div class="sum-bar tall" role="img" aria-label="@($"{timed.Corrected} slips put right, {timed.Wrong - timed.Corrected} wrong, {timed.Missed} missed")">
+                            <div class="sum-bar tall" role="img" aria-label="@($"{timed.Corrected} mistakes corrected, {timed.Wrong - timed.Corrected} wrong, {timed.Missed} missed")">
                                 @if (timed.Corrected > 0)
                                 {
                                     <span class="slip" style="flex: @timed.Corrected 1 0"></span>
@@ -167,7 +167,7 @@ else if (Outcome?.InTime is { } timed)
                         <div class="sum-legend">
                             @if (timed.Corrected > 0)
                             {
-                                <span><span class="sum-key slip" aria-hidden="true"></span>@Count(timed.Corrected, "slip") put right</span>
+                                <span><span class="sum-key slip" aria-hidden="true"></span>@Count(timed.Corrected, "mistake") corrected</span>
                             }
                             @if (timed.Wrong > timed.Corrected)
                             {
@@ -186,7 +186,7 @@ else if (Outcome?.InTime is { } timed)
                     </section>
 
                     <section class="mu-screen sum-panel sum-stage timing @(timed.Off == 0 ? "clean" : "")" aria-label="Timing" style="--turn: 400ms">
-                        <div class="sum-head"><span class="mu-readout-label">In time</span><span class="mu-readout-label">@(Math.Abs(timed.LeanMs) < 5 ? "Average offset under 5 ms" : $"Average offset: {Math.Abs(timed.LeanMs):0} ms {(timed.LeanMs < 0 ? "early" : "late")}")</span></div>
+                        <div class="sum-head"><span class="mu-readout-label">On time</span><span class="mu-readout-label">@(Math.Abs(timed.LeanMs) < 5 ? "Under 5 ms early or late on average" : $"{Math.Abs(timed.LeanMs):0} ms {(timed.LeanMs < 0 ? "early" : "late")} on average")</span></div>
                         @* The right notes' timing: how many of them were in time, whatever the wrong ones did to the run's headline. *@
                         <span class="sum-figure">@(timed.Right > 0 ? Percent(timed.Right - timed.Off, timed.Right) : "–")</span>
                         <div class="sum-histogram" role="img" aria-label="@($"Each right note's timing as a share of the beat, after your lean: {timed.InTime} within 5 percent, {timed.Audible} within 10, {timed.Off} further off")">
@@ -199,7 +199,7 @@ else if (Outcome?.InTime is { } timed)
                         </div>
                         <div class="sum-axis"><span>← early</span><span>on the beat</span><span>late →</span></div>
                         <div class="sum-legend">
-                            <span><span class="sum-key band" aria-hidden="true"></span>in time, within 5%</span>
+                            <span><span class="sum-key band" aria-hidden="true"></span>on time, within 5%</span>
                             @if (timed.Off > 0)
                             {
                                 <span><span class="sum-key bad" aria-hidden="true"></span>@timed.Off off, over 10%</span>
@@ -275,7 +275,7 @@ else if (Outcome?.InTime is { } timed)
                                         </div>
                                     }
                                 </div>
-                                <div class="sum-lane timing" role="img" aria-label="How early or late each bar ran on average, after your lean, against the in-time band">
+                                <div class="sum-lane timing" role="img" aria-label="How early or late each bar ran on average, after your lean, against the on-time band">
                                     <span class="sum-label"><span class="mu-readout-label">Timing</span><span class="sum-tiny late">late ▴</span><span class="sum-tiny">early ▾</span></span>
                                     @foreach (var bar in bars)
                                     {
@@ -319,11 +319,11 @@ else if (Outcome?.InTime is { } timed)
                                 }
                                 @if (pedalled)
                                 {
-                                    <div class="sum-lane pedal" role="img" aria-label="Where the pedal is marked, and how it was pedalled there; a ring where it was pedalled with none marked">
+                                    <div class="sum-lane pedal" role="img" aria-label="Where the pedal is marked, and how it was pedaled there; a ring where it was pedaled with none marked">
                                         <span class="sum-label"><span class="mu-readout-label">Pedal</span></span>
                                         @foreach (var bar in bars)
                                         {
-                                            <div class="sum-cell @Picked(bar)" title="@($"Bar {bar.Number}: {(bar.Pedal is { } p ? Said(p) : bar.ExtraPedal ? "pedalled, with none marked" : "no pedal marked")}")">
+                                            <div class="sum-cell @Picked(bar)" title="@($"Bar {bar.Number}: {(bar.Pedal is { } p ? Said(p) : bar.ExtraPedal ? "pedaled, with none marked" : "no pedal marked")}")">
                                                 @if (bar.Pedal is { } pedal)
                                                 {
                                                     <span class="span @(pedal == Pedalling.Right ? "good" : "bad") grow across" style="--d: @bar.Delay"></span>
@@ -376,7 +376,7 @@ else if (Outcome?.Wait is { } reviewed)
             }
             else
             {
-                <p class="sum-point"><span class="sum-key plain" aria-hidden="true"></span><span class="mu-readout-label">@(Outcome.Passes.Count > 0 ? "Last pass" : "This run")</span>
+                <p class="sum-point"><span class="sum-key plain" aria-hidden="true"></span><span class="mu-readout-label">@(Outcome.Passes.Count > 0 ? "Last loop" : "This run")</span>
                     <span>@(reviewed.Notes == 0 ? "No notes recorded." : $"You played {reviewed.RightFirstTime} of {reviewed.Notes} correctly on the first try.")</span></p>
             }
             <div class="sum-quick-keys">
@@ -393,7 +393,7 @@ else if (Outcome?.Wait is { } reviewed)
                     {
                         <div class="mu-readout miss"><span class="mu-readout-label">Not together</span><span class="mu-readout-value">@reviewed.Apart</span></div>
                     }
-                    <div class="mu-readout"><span class="mu-readout-label">Notes a minute</span><span class="mu-readout-value">@reviewed.NotesPerMinute.ToString("0", CultureInfo.InvariantCulture)</span></div>
+                    <div class="mu-readout"><span class="mu-readout-label">Notes per minute</span><span class="mu-readout-value">@reviewed.NotesPerMinute.ToString("0", CultureInfo.InvariantCulture)</span></div>
                 </div>
             </section>
             @if (ChildContent is not null)
@@ -596,7 +596,7 @@ else if (Outcome?.Wait is { } reviewed)
             if (bar.Early > 0) parts.Add($"{bar.Early} let go early");
             parts.AddRange(marks.Where(m => m.Item2).GroupBy(m => m).Select(g => Name(g.Key, g.Count())));
             if (bar.Pedal is { } p && p != Pedalling.Right) parts.Add($"pedal {Said(p)}");
-            if (bar.ExtraPedal) parts.Add("pedalled with none marked");
+            if (bar.ExtraPedal) parts.Add("pedaled with none marked");
             return bar with
             {
                 Fill = bar.Total switch
@@ -638,7 +638,7 @@ else if (Outcome?.Wait is { } reviewed)
         var dragged = Stretches(bars.Where(b => b.Error is > 8).Select(b => b.Number));
         timingSaid = right.Count == 0 ? "Timing is available for correct notes."
             : stretches.Count > 0 ? $"Rushed {Bars(stretches[0])}{(timed.Off > 0 ? $": {timed.Off} {(timed.Off == 1 ? "note" : "notes")} over a tenth of a beat out" : "")}."
-            : dragged.Count > 0 ? $"Held back in {Bars(dragged[0])}."
+            : dragged.Count > 0 ? $"Late in {Bars(dragged[0])}."
             : timed.Off == 0 ? "All correct notes fell within the timing window."
             : $"{timed.Off} {(timed.Off == 1 ? "note" : "notes")} more than a tenth of a beat early or late, in {Listed([.. bars.Where(b => b.Off > 0).Select(b => b.Number)])}.";
         var earlyBars = bars.Where(b => b.Early > 0).Select(b => b.Number).ToList();
@@ -663,24 +663,24 @@ else if (Outcome?.Wait is { } reviewed)
         {
             expression.Add((true, "Pedal", $"Pedal {Said(kind.Key)} in {Listed([.. kind.Select(p => p.FromBar).Distinct().Order()])}."));
         }
-        if (timed.ExtraPedal.Count > 0) expression.Add((true, "Pedal", $"Pedalled with none marked in {Listed([.. timed.ExtraPedal.Order()])}."));
+        if (timed.ExtraPedal.Count > 0) expression.Add((true, "Pedal", $"Pedaled with none marked in {Listed([.. timed.ExtraPedal.Order()])}."));
         if (Exercise)
         {
             foreach (var d in timed.Dynamics.Where(d => d.Outcome != Loudness.Right))
             {
-                var change = d.Outcome == Loudness.NoChange ? "did not change enough" : d.Outcome == Loudness.TooSoft ? "was below the target range" : "was above the target range";
-                expression.Add((true, "Dynamics", $"Key velocity {change} at {d.Level} in {PieceWords.Bar(d.FromBar)}."));
+                var change = d.Outcome == Loudness.NoChange ? "Not enough change" : d.Outcome == Loudness.TooSoft ? "Too soft" : "Too loud";
+                expression.Add((true, "Dynamics", $"{change} at {d.Level} in {PieceWords.Bar(d.FromBar)}."));
             }
             foreach (var h in timed.Hairpins.Where(h => h.Outcome != Swell.Right))
             {
-                var change = h.Outcome == Swell.Flat ? "stayed level" : h.Crescendo ? "fell instead of rising" : "rose instead of falling";
-                expression.Add((true, "Dynamics", $"Key velocity {change} in the {(h.Crescendo ? "crescendo" : "diminuendo")} at {PieceWords.Bar(h.FromBar)}."));
+                var change = h.Outcome == Swell.Flat ? "stayed level" : h.Crescendo ? "got softer instead of louder" : "got louder instead of softer";
+                expression.Add((true, "Dynamics", $"The {(h.Crescendo ? "crescendo" : "diminuendo")} at {PieceWords.Bar(h.FromBar)} {change}."));
             }
-            if (timed.UnmeasuredDynamics) expression.Add((true, "Dynamics", "There was too little variation in key velocity to judge dynamics."));
+            if (timed.UnmeasuredDynamics) expression.Add((true, "Dynamics", "Not enough notes to judge loud and soft."));
             if (timed.UnmeasuredPedal) expression.Add((true, "Pedal", "Pedal changes could not be measured."));
         }
         else if (!timed.TouchVaries && right.Count >= 2 && notes.Any(n => n.Asked == Articulation.Accent))
-            expression.Add((true, "Touch", "There was too little variation in key velocity to judge accents."));
+            expression.Add((true, "Touch", "Every note came in at one loudness, so accents can't be judged."));
         var asked = timed.Pedal.Count + right.Count(n => n.Asked != Articulation.None);
         if (expression.Count == 0 && asked > 0) expression.Add((false, "Expression", "Touch and pedal as marked."));
 
@@ -780,10 +780,10 @@ else if (Outcome?.Wait is { } reviewed)
     public static string PassesSaid((int From, int To) loop, IReadOnlyList<PiecePass> passes)
     {
         var bars = PieceWords.Bars(loop.From, loop.To);
-        if (passes.Count == 0) return $"No completed passes of {bars}.";
+        if (passes.Count == 0) return $"No completed loops of {bars}.";
         var last = passes[^1];
         var result = last.RightInTime is { } share ? $"{share * 100:0}% of the notes were correct and on time" : $"{last.Right} of {last.Notes} notes were correct on the first try";
-        return $"{BarWords.Count(passes.Count, "pass", "passes")} of {bars}. On the last pass, {result}.";
+        return $"{BarWords.Count(passes.Count, "loop")} of {bars}. On the last loop, {result}.";
     }
 
     // A bar's mean lean in the timing lane: up for late, down for early, half the lane (48px) at 15% of a beat.

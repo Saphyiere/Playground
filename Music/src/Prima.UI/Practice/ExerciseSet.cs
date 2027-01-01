@@ -17,9 +17,9 @@ public sealed class ExerciseSet(ExerciseRepeat rule, bool joinTonic)
     public bool Reached => Rule.Goal != RepeatGoal.Continuous && Progress >= Rule.Count;
     public string Label => Rule.Goal switch
     {
-        RepeatGoal.Consecutive => "Perfect in a row",
-        RepeatGoal.Perfect => "Perfect",
-        _ => "Full runs",
+        RepeatGoal.Consecutive => "Clean in a row",
+        RepeatGoal.Perfect => "Clean",
+        _ => "Times",
     };
 
     public void Reset() => (Attempts, Progress) = (0, 0);

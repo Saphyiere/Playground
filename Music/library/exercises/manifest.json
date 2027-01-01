@@ -1654,7 +1654,7 @@
     },
     {
       "id": "exercise-hanon-09",
-      "title": "Hanon No. 9 \u00B7 Widening neighbours",
+      "title": "Hanon No. 9 \u00B7 Widening neighbors",
       "composer": "Charles-Louis Hanon",
       "work": "The Virtuoso Pianist",
       "format": "mei",
@@ -1672,7 +1672,7 @@
       "prepared": [
         {
           "id": "exercise-hanon-09",
-          "title": "Hanon No. 9 \u00B7 Widening neighbours",
+          "title": "Hanon No. 9 \u00B7 Widening neighbors",
           "mei": "pieces/exercise-hanon-09.mei.gz",
           "level": 7,
           "typicalLevel": 7,
@@ -1774,7 +1774,7 @@
     },
     {
       "id": "exercise-hanon-13",
-      "title": "Hanon No. 13 \u00B7 Travelling pairs",
+      "title": "Hanon No. 13 \u00B7 Traveling pairs",
       "composer": "Charles-Louis Hanon",
       "work": "The Virtuoso Pianist",
       "format": "mei",
@@ -1792,7 +1792,7 @@
       "prepared": [
         {
           "id": "exercise-hanon-13",
-          "title": "Hanon No. 13 \u00B7 Travelling pairs",
+          "title": "Hanon No. 13 \u00B7 Traveling pairs",
           "mei": "pieces/exercise-hanon-13.mei.gz",
           "level": 7,
           "typicalLevel": 7,
@@ -1864,7 +1864,7 @@
     },
     {
       "id": "exercise-hanon-16",
-      "title": "Hanon No. 16 \u00B7 Reaching past a neighbour",
+      "title": "Hanon No. 16 \u00B7 Reaching past a neighbor",
       "composer": "Charles-Louis Hanon",
       "work": "The Virtuoso Pianist",
       "format": "mei",
@@ -1882,7 +1882,7 @@
       "prepared": [
         {
           "id": "exercise-hanon-16",
-          "title": "Hanon No. 16 \u00B7 Reaching past a neighbour",
+          "title": "Hanon No. 16 \u00B7 Reaching past a neighbor",
           "mei": "pieces/exercise-hanon-16.mei.gz",
           "level": 7,
           "typicalLevel": 7,
@@ -2074,7 +2074,7 @@
     },
     {
       "id": "exercise-hanon-23",
-      "title": "Hanon No. 23 \u00B7 Repeated neighbouring turns",
+      "title": "Hanon No. 23 \u00B7 Repeated neighboring turns",
       "composer": "Charles-Louis Hanon",
       "work": "The Virtuoso Pianist",
       "format": "mei",
@@ -2092,7 +2092,7 @@
       "prepared": [
         {
           "id": "exercise-hanon-23",
-          "title": "Hanon No. 23 \u00B7 Repeated neighbouring turns",
+          "title": "Hanon No. 23 \u00B7 Repeated neighboring turns",
           "mei": "pieces/exercise-hanon-23.mei.gz",
           "level": 7,
           "typicalLevel": 7,
@@ -2254,7 +2254,7 @@
     },
     {
       "id": "exercise-hanon-29",
-      "title": "Hanon No. 29 \u00B7 Alternating neighbours",
+      "title": "Hanon No. 29 \u00B7 Alternating neighbors",
       "composer": "Charles-Louis Hanon",
       "work": "The Virtuoso Pianist",
       "format": "mei",
@@ -2272,7 +2272,7 @@
       "prepared": [
         {
           "id": "exercise-hanon-29",
-          "title": "Hanon No. 29 \u00B7 Alternating neighbours",
+          "title": "Hanon No. 29 \u00B7 Alternating neighbors",
           "mei": "pieces/exercise-hanon-29.mei.gz",
           "level": 7,
           "typicalLevel": 7,

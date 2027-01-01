@@ -46,13 +46,13 @@ public static class BarWords
     };
 
     /// <summary>
-    /// What went wrong in a bar, in words: "2 wrong, 1 slip put right, 3 let go early", or with nothing wrong "nothing to fix".
+    /// What went wrong in a bar, in words: "2 wrong, 1 mistake corrected, 3 let go early", or with nothing wrong "nothing to fix".
     /// </summary>
     public static string Trouble(BarTrouble bar)
     {
         var parts = new[]
         {
-            (bar.Wrong, "wrong", "wrong"), (bar.Missed, "missed", "missed"), (bar.Slips, "slip put right", "slips put right"),
+            (bar.Wrong, "wrong", "wrong"), (bar.Missed, "missed", "missed"), (bar.Slips, "mistake corrected", "mistakes corrected"),
             (bar.Apart, "chord note not together", "chord notes not together"), (bar.Off, "off the beat", "off the beat"), (bar.Early, "let go early", "let go early"),
         };
         var said = parts.Where(p => p.Item1 > 0).Select(p => $"{p.Item1} {(p.Item1 == 1 ? p.Item2 : p.Item3)}").ToList();

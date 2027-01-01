@@ -170,9 +170,9 @@ public class ExerciseTests
     }
 
     [Theory]
-    [InlineData("jump", new[] { "octave-jump", "jump-ladder", "chord-jump", "cadence-far", "waltz" })]
+    [InlineData("jump", new[] { "geography", "octave-jump", "jump-ladder", "chord-jump", "cadence-far", "waltz" })]
     [InlineData("pedal chord", new[] { "pedal-changes" })]
-    [InlineData("THUMB under", new[] { "arpeggio-groups", "thumb-three", "hanon-32", "hanon-33", "hanon-34", "hanon-35", "hanon-36", "hanon-37" })]
+    [InlineData("THUMB under", new[] { "arpeggio-groups", "thumb-three", "hanon-32", "hanon-33", "hanon-34", "hanon-35" })]
     [InlineData("finger strength", new[] { "five", "long-short", "hanon", "independence", "trill-2-3", "trill-1-2", "trill-1-3", "arpeggio-groups", "thirds", "trill-bursts" })]
     [InlineData("xylophone", new string[0])]
     public void Search_finds_exercises_by_every_word(string search, string[] found)

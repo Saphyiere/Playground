@@ -64,7 +64,7 @@ public class QuickReviewTests
         var run = Run([.. Enumerable.Range(1, 32).Select(bar => Wrong(bar, 1 + bar % 3, bar % 2))]);
 
         Assert.Equal(RunFinding.AllThrough, run.Finding);
-        Assert.Equal($"Mistakes all through: {run.Notes} wrong notes and {run.Beat} off the beat, in 32 of the 32 bars. Try it slower, ♩ 69 instead of 76, or a hand at a time.", run.Said.ToString());
+        Assert.Equal($"Mistakes all through: {run.Notes} wrong notes and {run.Beat} off the beat, in 32 of the 32 bars. Try it slower, at 69 BPM, or a hand at a time.", run.Said.ToString());
         Assert.Equal(69, run.Again);
         Assert.Null(run.Loop);
         Assert.Empty(run.Named);
@@ -89,7 +89,7 @@ public class QuickReviewTests
     {
         var run = Run();
 
-        Assert.Equal("Clean: every note right and on the beat. Try it a notch faster, ♩ 80 instead of 76.", run.Said.ToString());
+        Assert.Equal("Clean: every note right and on time. Try 80 BPM next.", run.Said.ToString());
         Assert.Equal(80, run.Again);
     }
 
@@ -99,7 +99,7 @@ public class QuickReviewTests
         var run = Run(Wrong(4, 1), Wrong(20, 1));
 
         Assert.Equal(RunFinding.Here, run.Finding);
-        Assert.Equal("A slip here and there, no one place: 2 wrong notes.", run.Said.ToString());
+        Assert.Equal("2 wrong notes, spread out.", run.Said.ToString());
         Assert.Null(run.Loop);
     }
 
@@ -123,7 +123,7 @@ public class QuickReviewTests
 
         Assert.Equal(LoopTrend.Better, loop.Trend);
         Assert.Equal([10, 10, 11, 4, 6, 5], loop.Totals);
-        Assert.Equal("Getting better: 10 mistakes the 1st time round, 5 the 6th. Bar 22 came right; bar 21 still goes wrong.", loop.Said.ToString());
+        Assert.Equal("Getting better: 10 mistakes in loop 1, 5 in loop 6. Bar 22 is fixed. Bar 21 still needs work.", loop.Said.ToString());
         // Each bar each time round, and each time round's counts add up to the number over its column.
         Assert.Equal([5, 3, 5, 0, 0, 0], loop.Grid[1]);
         Assert.Equal(loop.Totals, Enumerable.Range(0, 6).Select(r => loop.Grid.Sum(bar => bar[r])));
@@ -139,7 +139,7 @@ public class QuickReviewTests
         var loop = QuickReview.Loop(rounds, 21, 24, 76, true);
 
         Assert.Equal(LoopTrend.NoBetter, loop.Trend);
-        Assert.Equal("No better yet: 7 mistakes the 1st time round, 8 the 6th. Bars 21–22 still go wrong. Slow it down a notch, to ♩ 72.", loop.Said.ToString());
+        Assert.Equal("No better yet: 7 mistakes in loop 1, 8 in loop 6. Bars 21–22 still need work. Slow down to 72 BPM.", loop.Said.ToString());
         Assert.Equal([0, 4, 3, 3, 4, 2], loop.Beat);
         Assert.Equal(72, loop.Again);
         Assert.Equal((21, 22), loop.Narrow);
@@ -150,7 +150,7 @@ public class QuickReviewTests
     {
         var loop = QuickReview.Loop([Round(Wrong(21, 3)), Round(Wrong(21, 2)), Round(), Round()], 21, 24, 76, true);
 
-        Assert.Equal("Getting better: 3 mistakes the 1st time round, 0 the 4th. Bar 21 came right. Clean by the end.", loop.Said.ToString());
+        Assert.Equal("Getting better: 3 mistakes in loop 1, 0 in loop 4. Bar 21 is fixed. Clean by the end.", loop.Said.ToString());
         Assert.Null(loop.Narrow);
         Assert.Equal(80, loop.Again);
     }
@@ -161,7 +161,7 @@ public class QuickReviewTests
         var loop = QuickReview.Loop([Round(Wrong(22, 2))], 21, 24, 76, true);
 
         Assert.Equal(LoopTrend.Once, loop.Trend);
-        Assert.Equal("Once round: 2 mistakes.", loop.Said.ToString());
+        Assert.Equal("1 loop: 2 mistakes.", loop.Said.ToString());
     }
 
     private static PieceRun Through(int minute, double tempo, double share, int from = 1, params BarTrouble[] trouble) =>
@@ -188,11 +188,11 @@ public class QuickReviewTests
 
         Assert.Equal("Getting better. Bar 7 still needs help with wrong notes and timing, bar 21 with wrong notes.", session.Said.ToString());
         Assert.Equal([new SessionPlace(7, 7, "wrong notes and timing"), new SessionPlace(21, 21, "wrong notes")], session.Places);
-        Assert.Equal("Bar 10 came right. Through the piece: 81% correct and on time at ♩ 72 at first, 81% at ♩ 76 at the end.", session.Sub);
+        Assert.Equal("Bar 10 is fixed. Through the piece: 81% correct and on time at 72 BPM at first, 81% at 76 BPM at the end.", session.Sub);
         Assert.Equal((10, 10), session.CameRight);
         Assert.False(session.OpensOnTiming);
         // Next starts from the tempo the session ended at, which the line above says.
-        Assert.Equal("Loop bar 7 at ♩ 72, a notch under the ♩ 76 you ended at, until two times round in a row are clean.", session.Next.ToString());
+        Assert.Equal("Loop bar 7 at 72 BPM, down from 76, until two loops in a row are clean.", session.Next.ToString());
         Assert.Equal(((int, int)?)(7, 7), session.NextLoop);
         Assert.Equal(72, session.NextTempo);
         // The heat map's rows are the four runs through; the one from bar 17 didn't play the bars before it.
@@ -210,7 +210,7 @@ public class QuickReviewTests
     {
         var clean = QuickReview.Session([Through(1, 115, 0.98), Through(4, 115, 0.99)], new PieceShape(1, 32, 115));
         Assert.Empty(clean.Places);
-        Assert.Equal("Play it at ♩ 116, a notch over the ♩ 115 you ended at.", clean.Next.ToString());
+        Assert.Equal("Play it at 116 BPM, up from 115.", clean.Next.ToString());
         Assert.Equal(116, clean.NextTempo);
 
         var timing = QuickReview.Session([Through(1, 115, 0.97, 1, Wrong(21, 0, 2)), Through(4, 115, 0.97, 1, Wrong(21, 0, 2))], new PieceShape(1, 32, 115));

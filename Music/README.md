@@ -28,7 +28,7 @@ The four short notes lead to the downbeat in bar three.
 ## Routines
 
 A routine is an ordered collection of exercises and drills. **Routines → Built-in** has 13 standard routines and six
-RCM technique routines. **Hanon routines** opens the choices for **Hanon Focus**, **Through the Keys** and **Complete Hanon**.
+RCM technique routines. **Hanon routines** opens the choices for **Hanon 5 and 6**, **Hanon in all keys** and **All of Hanon**.
 See the [activity review](docs/routine-activity-review.md) for the names and music used in 1.0.42.
 
 **Exercises → All exercises** shows 31 practice choices. Use **Change** to select a variation such as broken
@@ -53,7 +53,7 @@ Star up to three routines to keep their activity and progress visible at the top
 routine** to put one on Today. Each routine keeps its own progress, so you can switch between sessions without losing
 your place. You can also keep Today's reading plan and open any lesson from the library.
 
-Suggestions use separate reading, rhythm and technique evidence. Sparse history stays provisional, and Wait for me results
+Suggestions use separate reading, rhythm and technique evidence. Sparse history stays provisional, and Wait for notes results
 are kept separate from timed playing. The model chooses existing activities or recipes; Prima constructs and validates source
 excerpts, jumps, chord shapes and changes, accompaniment, rhythm reductions and coordination sequences. Imported MIDI hand
 assignments need confirmation. Exercises retain their source edition when the library score changes.
@@ -63,7 +63,7 @@ clock stops only while the activity is left or Prima is put away, and carries on
 up the bar says so and Next stands out, without stopping you. **Next**, or **Skip**, goes straight to the next activity not done
 yet, and back to the routine after the last. Where an activity has a play bar, a run played to its end starts again by itself
 until you press Stop: each run is kept, and the bar counts the runs and shows how the last went, up or down on the one before.
-The bar's **Loop** takes an exercise round and round without a break instead, each time round a pass (the same Loop every
+The bar's **Loop** takes an exercise round and round without a break instead, each time round counted and scored by itself (the same Loop every
 exercise and technique drill has).
 
 Each activity saves its own daily progress, and tomorrow starts fresh progress on the same routine. Completing practice does
@@ -280,8 +280,8 @@ Don't uninstall the app to fix a build problem: that deletes your practice histo
 **Trying it without the piano:** a build from the PC has a stand-in piano, the preview's, in front of the real one: Settings ›
 Keyboard › **Stand-in piano** turns it on, and Prima then plays as if a piano were plugged in. Its keys are played from the
 web view's DevTools (`adb forward tcp:9339 localabstract:webview_devtools_remote_<Prima's pid>`):
-`DotNet.invokeMethodAsync('Prima.UI', 'StandIn', 'on', {})`, then `'perform'` (the In time run in progress, `{ right: 1 }` for
-every note right), `'answer'` (what a drill or Wait for me waits for; `apart: 250` plays a chord a key at a time) or `'play'`
+`DotNet.invokeMethodAsync('Prima.UI', 'StandIn', 'on', {})`, then `'perform'` (the Timed run in progress, `{ right: 1 }` for
+every note right), `'answer'` (what a drill or Wait for notes waits for; `apart: 250` plays a chord a key at a time) or `'play'`
 (`{ notes: [60, 64, 67] }`), as the preview's `/keys` routes do. The piano's own keys still come through. A release has none
 of it. What it plays is kept as practice, so back up first and restore afterwards to leave the history as it was.
 
@@ -386,7 +386,7 @@ Then, in the **Library** (the first visit stores the collection, a few seconds):
 - Open a piece and turn pages with the soft pedal (on) and the sostenuto pedal (back), if the LP-1 pedal unit is fitted, or with
   C8 and A0. If a pedal does nothing, the piano may have controller messages switched off: hold METRONOME and RHYTHM and press
   C♯4 (manual, p. 54).
-- A minuet you know, **Wait for me** and then **In time**: does the cursor wait for the right keys, keep up with the click, and
+- A minuet you know, **Wait for notes** and then **Timed**: does the cursor wait for the right keys, keep up with the metronome, and
   scroll the next line into view in time?
 - In portrait, a PDF's half-page turns, and **Scroll at the tempo**: is a line at a time the right pace?
 - In Practice, the play key before the tempo starts the metronome: does it keep time as you play along, and do its settings

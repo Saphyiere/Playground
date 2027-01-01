@@ -83,8 +83,8 @@ public class LoopTests
             clock.NowNs += 300_000_000;
             piano.Play(midi, clock.NowNs);
         }
-        view.WaitForAssertion(() => Assert.Equal("3", Readout(view, "Pass")));
-        Assert.Equal("4/4", Readout(view, "Last pass"));
+        view.WaitForAssertion(() => Assert.Equal("3", Readout(view, "Loop")));
+        Assert.Equal("4/4", Readout(view, "Last loop"));
         Assert.True(view.Instance.Running);
 
         // Stop is the way out: the run is its last pass played to its end, with every pass counted.
@@ -168,7 +168,7 @@ public class LoopTests
         view.WaitForAssertion(() => Assert.Equal(Technique.Order.Count * 2 + 1, Music().Score.Bars.Count));
         Assert.Equal(Technique.Order.Select(k => k.Name), Named());
         Assert.True((await host.Store.GetTrackAsync<ExerciseChoice>("exercise:five"))!.Through);
-        Assert.Contains("Through the keys", Choosing.Facts(view));
+        Assert.Contains("All keys", Choosing.Facts(view));
         // From another key, it starts there and comes round to the key before.
         await Choosing.ChooseKey(view, "A minor");
         view.WaitForAssertion(() => Assert.Equal("A minor", Named()[0]));

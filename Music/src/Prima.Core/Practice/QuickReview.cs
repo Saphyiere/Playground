@@ -228,8 +228,8 @@ public static class QuickReview
         if (total == 0)
         {
             var up = pace is { } now ? TempoMarks.Up(now) : (double?)null;
-            w.Place("Clean:").Plain(inTime ? " every note right and on the beat." : " every note right.");
-            if (up is { } faster && pace is { } was) w.Plain($" Try it a notch faster, {Mark(faster)} instead of {BarWords.Tempo(was)}.");
+            w.Place("Clean:").Plain(inTime ? " every note right and on time." : " every note right.");
+            if (up is { } faster) w.Plain($" Try {Mark(faster)} next.");
             return new(RunFinding.Clean, from, to, firstBar, bars, 0, 0, w.Done()) { Again = up };
         }
         if (inPlace >= 0.5 * total && inPlace >= 3) return PlaceSaid();
@@ -237,7 +237,7 @@ public static class QuickReview
         {
             var slower = pace is { } now ? TempoMarks.Down(TempoMarks.Down(now)) : (double?)null;
             w.Place("Mistakes all through:").Plain(" ").Kinds(notes, beat).Plain($", in {hit} of the {played.Count} bars. Try it slower");
-            if (slower is { } s2 && pace is { } was) w.Plain($", {Mark(s2)} instead of {BarWords.Tempo(was)}");
+            if (slower is { } s2) w.Plain($", at {Mark(s2)}");
             w.Plain(", or a hand at a time.");
             return new(RunFinding.AllThrough, from, to, firstBar, bars, notes, beat, w.Done()) { Again = slower };
         }
@@ -256,7 +256,7 @@ public static class QuickReview
             return new(RunFinding.Stretch, st.From, st.To, firstBar, bars, notes, beat, w.Done()) { Loop = st };
         }
         if (inPlace >= 3) return PlaceSaid();
-        w.Place("A slip here and there,").Plain(" no one place: ").Kinds(notes, beat).Plain(".");
+        w.Kinds(notes, beat).Plain(", spread out.");
         return new(RunFinding.Here, from, to, firstBar, bars, notes, beat, w.Done());
 
         QuickRun PlaceSaid()
@@ -271,7 +271,7 @@ public static class QuickReview
                 w.Plain("every note right, but ").Kinds(0, pb);
                 // Two thirds of them or more early is rushing, a third or fewer holding back.
                 if (pb >= 4 && ahead >= pb * 2 / 3.0) w.Plain(": you rushed");
-                else if (pb >= 4 && ahead <= pb / 3.0) w.Plain(": you held back");
+                else if (pb >= 4 && ahead <= pb / 3.0) w.Plain(": you were late");
                 w.Plain(".");
             }
             else w.Kinds(pn, pb).Plain(".");
@@ -299,7 +299,7 @@ public static class QuickReview
         var w = new Words();
         if (totals.Count == 0)
         {
-            w.Place("No times round").Plain(" played to the end.");
+            w.Place("No loops").Plain(" played to the end.");
             return new(from, to, pace, notes, beat, grid, LoopTrend.Once, w.Done());
         }
 
@@ -315,22 +315,22 @@ public static class QuickReview
         (int From, int To)? narrow = still.Count == 0 ? null : pair ? (Math.Min(still[0].Bar, still[1].Bar), Math.Max(still[0].Bar, still[1].Bar)) : (still[0].Bar, still[0].Bar);
 
         var times = totals.Count;
-        if (trend == LoopTrend.Once) w.Place("Once round:").Plain($" {BarWords.Count(totals[0], "mistake")}.");
+        if (trend == LoopTrend.Once) w.Place("1 loop:").Plain($" {BarWords.Count(totals[0], "mistake")}.");
         else
         {
             w.Place(trend switch { LoopTrend.Better => "Getting better:", LoopTrend.Worse => "Getting worse:", _ => "No better yet:" })
-                .Plain($" {BarWords.Count(totals[0], "mistake")} the 1st time round, {totals[^1]} the {Nth(times)}.");
+                .Plain($" {BarWords.Count(totals[0], "mistake")} in loop 1, {totals[^1]} in loop {times}.");
             // The first stretch of bars that came right, in a row.
             var rightTo = cameRight.Count == 0 ? 0 : cameRight.TakeWhile((bar, i) => bar == cameRight[0] + i).Last();
-            if (cameRight.Count > 0) w.Plain($" {BarWords.Capital(BarWords.Bars(cameRight[0], rightTo))} came right{(narrow is null ? "." : ";")}");
+            if (cameRight.Count > 0) w.Plain($" {BarWords.Capital(BarWords.Bars(cameRight[0], rightTo))} {(cameRight[0] == rightTo ? "is" : "are")} fixed.");
             if (narrow is { } n)
             {
                 var named = BarWords.Bars(n.From, n.To);
-                if (cameRight.Count > 0) w.Plain($" {named} still go{(n.From == n.To ? "es" : "")} wrong.");
-                else w.Plain(" ").Place(BarWords.Capital(named)).Plain($" still go{(n.From == n.To ? "es" : "")} wrong.");
+                if (cameRight.Count > 0) w.Plain($" {BarWords.Capital(named)} still need{(n.From == n.To ? "s" : "")} work.");
+                else w.Plain(" ").Place(BarWords.Capital(named)).Plain($" still need{(n.From == n.To ? "s" : "")} work.");
             }
             else w.Plain(" Clean by the end.");
-            if (trend != LoopTrend.Better && narrow is not null && pace is { } now) w.Plain($" Slow it down a notch, to {Mark(TempoMarks.Down(now))}.");
+            if (trend != LoopTrend.Better && narrow is not null && pace is { } now) w.Plain($" Slow down to {Mark(TempoMarks.Down(now))}.");
         }
         // Keys: clean by the end, a notch faster; getting better (or once round), the bars still wrong on their own, or the same again;
         // no better or worse, a notch slower.
@@ -435,14 +435,14 @@ public static class QuickReview
             var (a, z) = (whole[0], whole[^1]);
             var points = (z.RightInTime!.Value - a.RightInTime!.Value) * 100;
             var (ta, tz) = (a.Run.Tempo ?? 0, z.Run.Tempo ?? 0);
-            head = (points >= 2.5 && tz >= ta) || (tz > ta && points > -3) || cameRight is not null ? "Getting better" : points <= -5 ? "Slipping by the end" : "Holding steady";
+            head = (points >= 2.5 && tz >= ta) || (tz > ta && points > -3) || cameRight is not null ? "Getting better" : points <= -5 ? "Getting worse" : "Holding steady";
             through = $"Through the piece: {BarWords.Percent(a.RightInTime.Value)} correct and on time at {Mark(ta)} at first, {BarWords.Percent(z.RightInTime.Value)} at {Mark(tz)} at the end.";
         }
 
         var lastRun = units.LastOrDefault()?.Run;
         var observation = lastRun?.ExerciseObservation;
         var w = new Words().Plain($"{head}. ");
-        var came = cameRight is { } cr ? $"{BarWords.Capital(BarWords.Bars(cr.From, cr.To))} came right." : null;
+        var came = cameRight is { } cr ? $"{BarWords.Capital(BarWords.Bars(cr.From, cr.To))} {(cr.From == cr.To ? "is" : "are")} fixed." : null;
         if (lastRun is { Stopped: true, Passes.Count: 0 })
             w = new Words().Plain($"Stopped at {BarWords.Bar(lastRun.Bar ?? lastRun.From)}.");
         else if (observation is not null) w = new Words().Plain(observation);
@@ -488,18 +488,18 @@ public static class QuickReview
             var p = named[0];
             nextLoop = (p.From, p.To);
             nextTempo = TempoMarks.Down(e);
-            nw.Place($"Loop {BarWords.Bars(p.From, p.To)} at {Mark(nextTempo.Value)}").Plain($", a notch under the {Mark(e)} you ended at, until two times round in a row are clean.");
+            nw.Place($"Loop {BarWords.Bars(p.From, p.To)} at {Mark(nextTempo.Value)}").Plain($", down from {BarWords.Tempo(e)}, until two loops in a row are clean.");
         }
         else if (ended is { } e2 && observation is null && lastRun is not { Stopped: true, Passes.Count: 0 })
         {
             nextTempo = TempoMarks.Up(e2);
-            nw.Place($"Play it at {Mark(nextTempo.Value)}").Plain($", a notch over the {Mark(e2)} you ended at.");
+            nw.Place($"Play it at {Mark(nextTempo.Value)}").Plain($", up from {BarWords.Tempo(e2)}.");
         }
         else if (named.Count > 0)
         {
             var p = named[0];
             nextLoop = (p.From, p.To);
-            nw.Place($"Loop {BarWords.Bars(p.From, p.To)}").Plain(" until two times round in a row are clean.");
+            nw.Place($"Loop {BarWords.Bars(p.From, p.To)}").Plain(" until two loops in a row are clean.");
         }
 
         return new(head, named, cameRight, w.Done(), sub.Length == 0 ? null : sub, firstBar, rows, groups, throughs.Count, loops,
@@ -519,23 +519,22 @@ public static class QuickReview
         var inARow = run.Passes.Reverse().TakeWhile(p => p.Right == p.Notes && p.Trouble.All(t => t.NotRight == 0)).Count();
         var at = run.Tempo is { } tempo ? $" at {Mark(tempo)}" : "";
         var w = new Words().Place(BarWords.Capital(BarWords.Bars(run.From, run.To!.Value)));
-        if (locked.Done) w.Plain($": {locked.Needed} clean in a row{at}, {(wrong == 0 ? "none going wrong" : $"after {wrong} that went wrong")}.");
-        else if (locked.LetGo) w.Plain($" let go after {wrong} times round that went wrong{at}: still to fix.");
+        if (locked.Done) w.Plain($": {locked.Needed} clean in a row{at}{(wrong == 0 ? "" : $", after {BarWords.Count(wrong, "loop")} with mistakes")}.");
+        else if (locked.LetGo) w.Plain($": moved on after {BarWords.Count(wrong, "loop")} with mistakes{at}. Still to fix.");
         else w.Plain($": {Math.Min(inARow, locked.Needed)} clean in a row of {locked.Needed}{at} when you stopped.");
         return w.Done();
     }
 
-    /// <summary>A tempo as a metronome mark, so it isn't taken for a score: "♩ 69".</summary>
-    public static string Mark(double tempo) => $"♩ {BarWords.Tempo(tempo)}";
+    /// <summary>A tempo as the screen says it, so it isn't taken for a score: "69 BPM".</summary>
+    public static string Mark(double tempo) => $"{BarWords.Tempo(tempo)} BPM";
 
     /// <summary>
-    /// A loop counted to its clean times round in a row, in words: Lock in's "Locked in: 7 clean in a row at ♩ 76.", Practice it's
-    /// "Done: 2 clean in a row at ♩ 63.".
+    /// A loop counted to its clean times round in a row, in words: Fix the bar's "Fixed: 7 clean in a row at 76 BPM.", Practice it's
+    /// "Done: 2 clean in a row at 63 BPM.".
     /// </summary>
-    public static Sentence Locked(int inARow, double? tempo, string lead = "Locked in") =>
+    public static Sentence Locked(int inARow, double? tempo, string lead = "Fixed") =>
         new Words().Place(lead).Plain($": {inARow} clean in a row{(tempo is { } at ? $" at {Mark(at)}" : "")}.").Done();
 
-    private static string Nth(int n) => $"{n}{(n % 100 is >= 11 and <= 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" })}";
 
     // A sentence put together a part at a time, plain parts run together.
     private sealed class Words

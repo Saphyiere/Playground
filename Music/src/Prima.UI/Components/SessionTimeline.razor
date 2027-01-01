@@ -33,7 +33,7 @@
 <div class="qr-legend qt-legend">
     <span>Correct and on time, in order:</span>
     <span><i class="qt-dot qt-run" aria-hidden="true"></i>a run</span>
-    <span><i class="qt-dot qt-round" aria-hidden="true"></i>a time round a loop</span>
+    <span><i class="qt-dot qt-round" aria-hidden="true"></i>a loop</span>
     @if (UntimedLeftOut)
     {
         <span>· runs in Wait for notes aren't timed, so they aren't here</span>
@@ -105,7 +105,7 @@
         }
     }
 
-    private string Aria => $"{Groups.Count(g => !g.Loop)} runs and {Groups.Where(g => g.Loop).Sum(g => g.Figures.Count)} times round loops, in order";
+    private string Aria => $"{Groups.Count(g => !g.Loop)} runs and {Groups.Where(g => g.Loop).Sum(g => g.Figures.Count)} loops, in order";
 
     private static string Pct(double share) => $"{Num(share)}%";
 

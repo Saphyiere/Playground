@@ -101,6 +101,9 @@ public class ExerciseFamilyUiTests
 
         var three = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "thumb-three"));
         three.WaitForAssertion(() => Assert.Equal([60, 62, 64, 65, 64], three.FindComponent<PlayAlong>().Instance.Music!.Notes.Take(5).Select(n => n.Midi)));
+        // Its section has its name, so the line after the title says how it's set instead of the name twice.
+        Assert.Equal("Thumb crossings", three.Find(".piece-head .page-title").TextContent);
+        Assert.Equal("Under 3 fingers", three.Find(".piece-head .page-kicker").TextContent);
 
         var plain = host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, "five"));
         plain.WaitForAssertion(() => Assert.Equal([60], Opening(plain)));

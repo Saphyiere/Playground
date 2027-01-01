@@ -51,7 +51,7 @@ else
     RenderFragment details = @<text>
         @if (through)
         {
-            <li>Playing through the keys uses one tempo. Each key’s evenness and saved tempo stay unchanged.</li>
+            <li>Playing all keys uses one tempo. Each key’s evenness and saved tempo stay unchanged.</li>
         }
         else if (shortRun)
         {
@@ -84,7 +84,7 @@ else
             }
                 @* Through the keys: every key one after another as one piece of music, from the key showing on and round to the one
                    before it. Practice for the notes: it isn't measured for evenness and doesn't move a tempo. *@
-                <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"Through the keys: on. All of them, from {choice.Key.Name}" : "Through the keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>Through the keys</button>
+                <button type="button" class="mu-toggle exercise-through" aria-pressed="@On(through)" disabled="@playing" aria-label="@(through ? $"All keys: on. All of them, from {choice.Key.Name}" : "All keys: off. This key alone")" @onclick="() => GoThrough(!through)"><span class="mu-led"></span>All keys</button>
             @if (Key == "scales" && choice.Key.Minor)
             {
                 <div class="control-row">
@@ -130,13 +130,13 @@ else
             }
             @if (through)
             {
-                <span class="choice-fact"><svg class="cycle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17.5 2.8v4.1h-4.1M6.5 21.2v-4.1h4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>Through the keys</span>
+                <span class="choice-fact"><svg class="cycle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17.5 2.8v4.1h-4.1M6.5 21.2v-4.1h4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>All keys</span>
             }
         </ChoiceCard>
         <div class="mu-readout"><span class="mu-readout-label">Target</span><span class="mu-readout-value">@(state.Target is { } t ? $"±{t:0}%" : "First week")</span></div>
         @if (RcmPattern && routineSession?.Rcm is { } rcm)
         {
-            <div class="mu-readout"><span class="mu-readout-label">RCM reference</span><span class="mu-readout-value">♩ @rcm.Activity.Rcm.ToString("0", System.Globalization.CultureInfo.InvariantCulture)</span></div>
+            <div class="mu-readout"><span class="mu-readout-label">RCM reference</span><span class="mu-readout-value">@rcm.Activity.Rcm.ToString("0", System.Globalization.CultureInfo.InvariantCulture) BPM</span></div>
         }
         @if (routineSession?.Repeats is null)
         {
@@ -180,7 +180,7 @@ else
 
 @code {
     private (int Pattern, string Name)[] Patterns =>
-        [(1, "Five fingers"), (2, $"Trill {Technique.TrillFingers(2, choice.Hands)}"), (3, $"Trill {Technique.TrillFingers(3, choice.Hands)}")];
+        [(1, "Five-note scale"), (2, $"Trill {Technique.TrillFingers(2, choice.Hands)}"), (3, $"Trill {Technique.TrillFingers(3, choice.Hands)}")];
 
     private string Key = "";
 
@@ -269,7 +269,7 @@ else
     {
         FormName(),
         Key == "independence" ? Patterns.First(p => p.Pattern == choice.Pattern).Name : OctavesName(choice.Octaves).ToLowerInvariant(),
-        through ? "Through the keys" : null,
+        through ? "All keys" : null,
     }.Where(word => !string.IsNullOrEmpty(word)));
 
     protected override async Task OnInitializedAsync()
@@ -465,20 +465,20 @@ else
                 continue;
             }
 
-            yield return $"{Of("evenness")}: the gaps between notes varied by {TechniqueScorer.Describe(run.IoiSdMs, noiseFloor)} (±{run.IoiSdPercent:0.0}% of the gap) at {run.Bpm:0} beats a minute{(Math.Abs(run.SlopeMsPerNote) > 0.5 ? $", {(run.SlopeMsPerNote < 0 ? "speeding up" : "slowing down")} steadily" : "")}.";
+            yield return $"{Of("evenness")}: the gaps between notes varied by {TechniqueScorer.Describe(run.IoiSdMs, noiseFloor)} (±{run.IoiSdPercent:0.0}% of the gap) at {run.Bpm:0} BPM{(Math.Abs(run.SlopeMsPerNote) > 0.5 ? $", {(run.SlopeMsPerNote < 0 ? "speeding up" : "slowing down")} steadily" : "")}.";
             if (run.CrossingMs is { } crossing) yield return $"{Of("thumb crossings")}: {(Math.Abs(crossing) < TechniqueScorer.HearingMs ? TechniqueScorer.Describe(crossing, noiseFloor) : $"{Math.Abs(crossing):0} ms {(crossing > 0 ? "late" : "early")}")}.";
             if (run.SeamMs is { } seam) yield return $"{Of("across the octaves")}: {TechniqueScorer.Describe(seam, noiseFloor)}.";
             var legato = run.LegatoMs >= 0 ? $"the keys overlapped {run.LegatoMs:0} ms on average" : $"a gap of {-run.LegatoMs:0} ms between keys on average";
             yield return run.VelocitySd > 0 ? $"{Of("touch")}: velocity varied by ±{run.VelocitySd:0}. Legato: {legato}." : $"{Of("legato")}: {legato}.";
         }
         if (result.SyncSdMs is { } syncSd) yield return $"The hands landed {Math.Abs(result.SyncMeanMs ?? 0):0} ms apart on average, give or take {TechniqueScorer.Describe(syncSd, noiseFloor)}.";
-        if (state.InvalidInRow == 0 && !result.Valid && state.Tempo is { } t) yield return $"Next run a little slower: {t:0}.";
+        if (state.InvalidInRow == 0 && !result.Valid && state.Tempo is { } t) yield return $"Next run a little slower: {t:0} BPM.";
         // One of RCM's: this run against the least RCM asks.
         if (RcmPattern && routineSession?.Rcm is { Activity: var rcm } && result.Valid)
         {
             yield return ranAt >= rcm.Rcm
-                ? $"At RCM {rcm.LevelName}'s tempo: it asks at least ♩ {rcm.Rcm:0}, and this run went at ♩ {ranAt:0}."
-                : $"RCM {rcm.LevelName} asks at least ♩ {rcm.Rcm:0}. This run went at ♩ {ranAt:0}.";
+                ? $"At RCM {rcm.LevelName}'s tempo: it asks for at least {rcm.Rcm:0} BPM, and this run went at {ranAt:0} BPM."
+                : $"RCM {rcm.LevelName} asks for at least {rcm.Rcm:0} BPM. This run went at {ranAt:0} BPM.";
         }
     }
 

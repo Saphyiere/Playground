@@ -24,16 +24,16 @@ node Music/tools/checks/bars.mjs <folder for pictures> [studio|vinyl] [width] [h
 
 ## What each plays
 
-- **exercises.mjs**: every exercise to play, in its first key and hands. Once through In time (the stand-in plays every note
-  right, at once: the summary must say all of them were right); once through in Wait for me, each step answered as the cursor
-  reaches it (every note right first time, and the run ends); looped In time at the fastest tempo, the stand-in playing each
-  note as it's due, until the bar counts a third pass, then Stop (the summary must name its passes); and through the keys, drawn
+- **exercises.mjs**: every exercise to play, in its first key and hands. Once through Timed (the stand-in plays every note
+  right, at once: the summary must say all of them were right); once through in Wait for notes, each step answered as the cursor
+  reaches it (every note right first time, and the run ends); looped Timed at the fastest tempo, the stand-in playing each
+  note as it's due, until the bar counts a third loop, then Stop (the summary must name its loops); and in all keys, drawn
   and played once. A line for each exercise, `BAD` with a picture for anything that fails, and a count at the end. About half
   a minute an exercise. A family is played as its main exercise; with its id and a choice of its variations after it
   (`bounce "interval=octave;quick=3" Together`) it's that form that's played, in C, with its first hands or the ones named.
   Every form's notes are checked without the browser by the tests (`ExerciseFamilyTests`); the preview's
   `/exercises/forms/{id}` lists them.
-- **drills.mjs**: Scales, Arpeggios and Finger independence, a run In time, a looped run and a run through the keys; then the
+- **drills.mjs**: Scales, Arpeggios and Finger independence, a Timed run, a looped run and a run in all keys; then the
   reading drills with their Loop on, a set played right and the next beginning by itself.
 - **bars.mjs** plays nothing: it chooses bars on a piece's music where marks run on over bar lines, which Verovio draws with
   the bar they start in (an 8va over bars 21–24, as the owner met it, one carried on to the next line, an 8vb, slurs,

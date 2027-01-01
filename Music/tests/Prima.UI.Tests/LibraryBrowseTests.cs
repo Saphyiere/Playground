@@ -391,7 +391,7 @@ public class LibraryBrowseTests
         await view.InvokeAsync(() => view.Find(".up-artist.missing").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
 
         Assert.Equal("Piece details", view.Find(".lb-sheet h2").TextContent);
-        Assert.Equal("It came in as “Hallelujah - C Major - MN0258239”.", view.Find(".lb-sheet .lb-field .hint").TextContent);
+        Assert.Equal("File name: Hallelujah - C Major - MN0258239", view.Find(".lb-sheet .lb-field .hint").TextContent);
         var fields = view.FindAll(".lb-sheet .lb-field input");
         Assert.Equal(["Hallelujah - C Major", "", ""], fields.Select(f => f.GetAttribute("value")));
 

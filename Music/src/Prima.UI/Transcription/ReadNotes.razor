@@ -52,7 +52,7 @@ else if (job is { State: not ConversionState.Ready })
         <button type="button" data-piano="off" class="mu-btn piece-key" data-action="back-to-sheet" @onclick="Close">Back to sheet music</button>
         <div class="mu-readout"><span class="mu-readout-label">Conversion</span><span class="mu-readout-value">@job.State</span></div>
         <div class="mu-readout">
-            <span class="mu-readout-label">Batches saved</span><span class="mu-readout-value">@job.Chunks.Count(c => c.Phase == ConversionPhase.Complete) of @job.Chunks.Count</span>
+            <span class="mu-readout-label">Parts saved</span><span class="mu-readout-value">@job.Chunks.Count(c => c.Phase == ConversionPhase.Complete) of @job.Chunks.Count</span>
             <div class="mu-meter meter-slim @(job.State == ConversionState.Running ? "meter-going" : null)" aria-hidden="true">
                 @foreach (var lit in SavedSegments(job))
                 {
@@ -60,10 +60,10 @@ else if (job is { State: not ConversionState.Ready })
                 }
             </div>
         </div>
-        <div class="mu-readout" data-cost-kind="job" data-cost-unknown="@(job.HasUnknownCost ? "true" : "false")"><span class="mu-readout-label">@(job.HasUnknownCost ? "Known subtotal · total uncertain" : "Known cost")</span><span class="mu-readout-value">@Money(job.KnownCost)@(job.HasUnknownCost ? " + unknown" : "")</span></div>
+        <div class="mu-readout" data-cost-kind="job" data-cost-unknown="@(job.HasUnknownCost ? "true" : "false")"><span class="mu-readout-label">@(job.HasUnknownCost ? "Cost so far" : "Known cost")</span><span class="mu-readout-value">@Money(job.KnownCost)@(job.HasUnknownCost ? " + unknown" : "")</span></div>
     </section>
     <section class="pdfread-progress">
-        <p class="pdfread-words">You can leave this screen. Prima saves each completed batch and notifies you when the music is ready to review.</p>
+        <p class="pdfread-words">You can leave this screen. Prima saves each completed part and notifies you when the music is ready to review.</p>
         @if (job.Problem is { Length: > 0 } problem)
         {
             <div class="pdfread-error" role="alert"><p>@problem</p></div>
@@ -74,11 +74,11 @@ else if (job is { State: not ConversionState.Ready })
             {
                 var pending = job.Chunks.First(c => c.Phase == ConversionPhase.Read);
                 var first = job.Source.Bars.First(b => b.Id == pending.Chunk.BarIds[0]);
-                <p class="pdfread-words">The next batch starts on page @first.Page, system @first.System. If its image and bar count disagree, check the boundaries before resuming.</p>
+                <p class="pdfread-words">The next part starts on page @first.Page, system @first.System. If its image and bar count disagree, check the boundaries before resuming.</p>
             }
             @if (job.HasUncertainRequest)
             {
-                <p class="pdfread-words">The interrupted request may have been processed and billed by the provider. Resuming sends the unfinished batch again; completed batches are kept.</p>
+                <p class="pdfread-words">The interrupted request may have been processed and billed by the provider. Resuming sends the unfinished part again; completed parts are kept.</p>
                 <button type="button" data-piano="off" class="mu-toggle" data-action="acknowledge-resend" aria-pressed="@(acknowledgeResend ? "true" : "false")" @onclick="() => acknowledgeResend = !acknowledgeResend"><span class="mu-led"></span>I understand this request may be charged again</button>
             }
             @if (job.NeedsRequestAllowance)
@@ -100,7 +100,7 @@ else if (job is { State: not ConversionState.Ready })
             @foreach (var (chunk, index) in job.Chunks.Select((c, i) => (c, i)))
             {
                 <div class="pdfread-row" data-chunk="@chunk.Chunk.Id" data-phase="@chunk.Phase">
-                    <div class="pdfread-name"><strong>Batch @(index + 1)</strong><span>@chunk.Chunk.BarIds.Count bars</span></div>
+                    <div class="pdfread-name"><strong>Part @(index + 1)</strong><span>@chunk.Chunk.BarIds.Count bars</span></div>
                     <div class="pdfread-state">
                         @if (chunk == current)
                         {
@@ -180,8 +180,8 @@ else if (stage == Stage.Estimate)
             }
             <div class="pdfread-screen">
                 <div class="mu-readout"><span class="mu-readout-label">Pages</span><span class="mu-readout-value">@(to - from + 1)</span></div>
-                <div class="mu-readout"><span class="mu-readout-label">Batches</span><span class="mu-readout-value">@(batches == 0 ? "Confirm bars first" : batches)</span></div>
-                <div class="mu-readout"><span class="mu-readout-label">Output limit / batch</span><span class="mu-readout-value">12,000 tokens</span></div>
+                <div class="mu-readout"><span class="mu-readout-label">Parts</span><span class="mu-readout-value">@(batches == 0 ? "Confirm bars first" : batches)</span></div>
+                <div class="mu-readout"><span class="mu-readout-label">Longest answer</span><span class="mu-readout-value">12,000 tokens</span></div>
                 <div class="mu-readout"><span class="mu-readout-label">Run output allowance</span><span class="mu-readout-value">@(plannedOptions is null ? "—" : plannedOptions.OutputTokenBudget.ToString("N0", CultureInfo.InvariantCulture) + " tokens")</span></div>
                 <div class="mu-readout"><span class="mu-readout-label">Run request allowance</span><span class="mu-readout-value">@(plannedOptions?.MaxRequests.ToString(CultureInfo.InvariantCulture) ?? "—")</span></div>
             </div>
@@ -225,11 +225,11 @@ else
             var doubtful = result.Doubts.Select(d => (d.System, d.Page, d.Bar)).Distinct().Count();
             <div class="mu-readout @(doubtful > 0 ? "miss" : "")" data-flagged-bars="@doubtful"><span class="mu-readout-label">Flagged for review</span><span class="mu-readout-value">@(doubtful == 1 ? "1 bar" : $"{doubtful} bars")</span></div>
             <div class="mu-readout @(notationIssues.Count > 0 ? "miss" : "")" data-notation-issue-count="@notationIssues.Count"><span class="mu-readout-label">Notation checks</span><span class="mu-readout-value">@notationIssues.Count</span></div>
-            <div class="mu-readout" data-cost-kind="reading" data-cost-unknown="@(!readingCostKnown ? "true" : "false")"><span class="mu-readout-label">@(readingCostKnown ? "Cost" : "Known subtotal · total uncertain")</span><span class="mu-readout-value">@Money(result.Cost)@(!readingCostKnown ? " + unknown" : "")</span></div>
+            <div class="mu-readout" data-cost-kind="reading" data-cost-unknown="@(!readingCostKnown ? "true" : "false")"><span class="mu-readout-label">@(readingCostKnown ? "Cost" : "Cost so far")</span><span class="mu-readout-value">@Money(result.Cost)@(!readingCostKnown ? " + unknown" : "")</span></div>
             <div class="mu-readout"><span class="mu-readout-label">Took</span><span class="mu-readout-value">@Minutes(result.Took)</span></div>
             @if (job?.IsRecheck == true)
             {
-                <div class="mu-readout" data-cost-kind="recheck" data-cost-unknown="@(job.HasUnknownCost ? "true" : "false")"><span class="mu-readout-label">@(job.HasUnknownCost ? "Recheck subtotal · total uncertain" : "Recheck cost")</span><span class="mu-readout-value">@Money(job.KnownCost)@(job.HasUnknownCost ? " + unknown" : "")</span></div>
+                <div class="mu-readout" data-cost-kind="recheck" data-cost-unknown="@(job.HasUnknownCost ? "true" : "false")"><span class="mu-readout-label">@(job.HasUnknownCost ? "Recheck cost so far" : "Recheck cost")</span><span class="mu-readout-value">@Money(job.KnownCost)@(job.HasUnknownCost ? " + unknown" : "")</span></div>
             }
             <div class="piece-actions">
                 @if (job is null)
@@ -627,7 +627,7 @@ else
         catch (Exception e)
         {
             Logger.LogError(e, "Couldn't save the completed conversion draft for {PieceId}", Piece.Id);
-            error = "Conversion is complete and its batches are saved. The review draft could not be saved; use Save reading to retry.";
+            error = "Conversion is complete and its parts are saved. The review draft could not be saved; use Save reading to retry.";
         }
     }
 
