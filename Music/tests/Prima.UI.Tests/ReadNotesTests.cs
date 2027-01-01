@@ -140,7 +140,10 @@ public class ReadNotesTests
         view.WaitForElement("[data-job-state=Running]");
         Assert.Equal(1, host.Claude.Calls);
         view.Find("[data-action=cancel-conversion]").Click();
-        view.WaitForAssertion(() => Assert.True(host.Claude.WasCancelled));
+        // Claude's side hears of it away from the screen, and nothing need be drawn afterwards: look until it has, which a wait
+        // on the screen's drawing can miss.
+        for (var waited = 0; waited < 100 && !host.Claude.WasCancelled; waited++) await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+        Assert.True(host.Claude.WasCancelled);
         view.WaitForElement("[data-job-state=Cancelled]");
     }
 

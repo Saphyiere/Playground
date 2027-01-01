@@ -521,8 +521,13 @@ public class RoutinePlayerTests
             : host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, target));
 
         view.WaitForAssertion(() => Assert.Equal("Routine", view.Find(".way-back").TextContent.Trim()));
+        // Tapped once the routine's bar is up, as a person taps it. The bar holds the move until the pause is written, so the
+        // move comes a moment after the tap and nothing is drawn after it: look at the address itself, which a wait on the
+        // screen's drawing would never see change.
+        view.WaitForElement(".routine-foot");
         await view.Find(".way-back").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
-        view.WaitForAssertion(() => Assert.EndsWith($"routines/{execution.Revision}", nav.Uri, StringComparison.Ordinal));
+        for (var waited = 0; waited < 100 && !nav.Uri.EndsWith($"routines/{execution.Revision}", StringComparison.Ordinal); waited++) await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+        Assert.EndsWith($"routines/{execution.Revision}", nav.Uri, StringComparison.Ordinal);
         // Leaving pauses the activity, which is written as the screen goes.
         await host.Context.DisposeComponentsAsync();
     }
