@@ -39,15 +39,24 @@ public sealed record RoutineDefinition(string Id, string Revision, DateTimeOffse
         Own || BuiltIn || Superseded ? [] : Items.Where(i => i.Guide is null && i.Mei.Length > 0 && i.Recipe.Kind is "generated" or "excerpt");
 }
 
+/// <summary>
+/// An activity's place in its routine's day. <see cref="Earlier"/> is the time already on it when the routine was started again that
+/// day: its minutes count from there, and <see cref="ActiveSeconds"/> stays the day's whole time on it.
+/// </summary>
 public sealed record RoutineItemProgress(string ItemId, RoutineItemState State = RoutineItemState.NotStarted,
-    double ActiveSeconds = 0, int CompletedPasses = 0, string? LastExecutionId = null);
+    double ActiveSeconds = 0, int CompletedPasses = 0, string? LastExecutionId = null, double Earlier = 0);
 
 /// <summary>A day's progress belongs to one immutable revision; tomorrow starts fresh using the same definition.</summary>
 public sealed record RoutineDay(string Id, string Revision, DateOnly Day, IReadOnlyList<RoutineItemProgress> Items);
 
-/// <summary>A run's identity is fixed before playing; its recipe is a snapshot, not the player's last-used settings.</summary>
+/// <summary>
+/// A run's identity is fixed before playing; its recipe is a snapshot, not the player's last-used settings. <see cref="Earlier"/> is
+/// the time already on it when the routine was started again that day (Again, once every activity is done): this time through,
+/// its minutes count from there.
+/// </summary>
 public sealed record RoutineExecution(string Id, string DayId, string Revision, string ItemId, DateOnly Day,
-    PreparedRoutineItem Item, RoutineItemState State, double ActiveSeconds = 0, int CompletedPasses = 0, string? Feedback = null);
+    PreparedRoutineItem Item, RoutineItemState State, double ActiveSeconds = 0, int CompletedPasses = 0, string? Feedback = null,
+    double Earlier = 0);
 
 public sealed record RoutineAdjustment(string ItemId, double CurrentTempo, double SuggestedTempo, int ComparableRuns, string Reason,
     int? SuggestedPreparationBeats = null, int? SuggestedStep = null, string? SuggestedMode = null);

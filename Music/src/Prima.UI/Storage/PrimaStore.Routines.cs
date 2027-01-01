@@ -343,7 +343,7 @@ public sealed partial class PrimaStore
             """, new { At = Iso(a.At), Day = Iso(a.Day), a.Kind, a.Variant, a.SetId, a.Level, a.Tempo, a.Seed, a.Settings, a.Played, a.Beats, a.Measures, a.Headline, Clean = a.Clean ? 1 : 0, Looked = a.Looked is null ? (int?)null : a.Looked == true ? 1 : 0 }, transaction);
         await c.ExecuteAsync("INSERT INTO RoutineAttempt(Submission,Execution,Attempt) VALUES(@submissionId,@executionId,@id)", new { submissionId, executionId, id }, transaction);
         execution = execution with { ActiveSeconds = Math.Max(execution.ActiveSeconds, totalActiveSeconds), CompletedPasses = checked(execution.CompletedPasses + completedPasses) };
-        var done = goalReached ?? (execution.ActiveSeconds >= execution.Item.Recipe.Minutes * 60);
+        var done = goalReached ?? (execution.ActiveSeconds - execution.Earlier >= execution.Item.Recipe.Minutes * 60);
         if (completedPasses > 0 && done && execution.State is not (RoutineItemState.Done or RoutineItemState.Skipped))
             execution = execution with { State = RoutineItemState.Done };
         await WriteRoutineExecutionAsync(c, execution, transaction);
@@ -374,6 +374,19 @@ public sealed partial class PrimaStore
         if (!skipped) Practiced?.Invoke();
     }
 
+    /// <summary>
+    /// A routine's day through again, once every activity is done or skipped: each one it has opened is open once more, and its
+    /// minutes count from where its clock stands. The day keeps its time and its runs.
+    /// </summary>
+    public Task RestartRoutineDayAsync(string dayId) => RunAsync(async c =>
+    {
+        var opened = (await c.QueryAsync<string>("SELECT Data FROM RoutineExecution WHERE DayId=@dayId", new { dayId })).Select(d => ReadRoutine<RoutineExecution>(d)!).ToList();
+        await using var transaction = (SqliteTransaction)await c.BeginTransactionAsync();
+        foreach (var execution in opened)
+            await WriteRoutineExecutionAsync(c, execution with { State = RoutineItemState.NotStarted, Earlier = execution.ActiveSeconds }, transaction);
+        await transaction.CommitAsync();
+    });
+
     private static async Task WriteRoutineExecutionAsync(SqliteConnection c, RoutineExecution execution, SqliteTransaction? transaction = null)
     {
         var before = ReadRoutine<RoutineExecution>(await c.QuerySingleOrDefaultAsync<string>("SELECT Data FROM RoutineExecution WHERE Id=@Id", new { execution.Id }, transaction));
@@ -381,7 +394,7 @@ public sealed partial class PrimaStore
         await c.ExecuteAsync("INSERT INTO RoutineExecution(Id,DayId,ItemId,Data) VALUES(@Id,@DayId,@ItemId,@data) ON CONFLICT(Id) DO UPDATE SET Data=excluded.Data", new { execution.Id, execution.DayId, execution.ItemId, data = RoutineJson(execution) }, transaction);
         if (credited > 0) await c.ExecuteAsync("INSERT INTO PracticeDay(Day,Minutes) VALUES(@day,@minutes) ON CONFLICT(Day) DO UPDATE SET Minutes=Minutes+excluded.Minutes", new { day = Iso(execution.Day), minutes = credited / 60 }, transaction);
         var day = ReadRoutine<RoutineDay>(await c.QuerySingleAsync<string>("SELECT Data FROM RoutineDay WHERE Id=@DayId", new { execution.DayId }, transaction))!;
-        day = day with { Items = day.Items.Select(i => i.ItemId == execution.ItemId ? new RoutineItemProgress(i.ItemId, execution.State, execution.ActiveSeconds, execution.CompletedPasses, execution.Id) : i).ToArray() };
+        day = day with { Items = day.Items.Select(i => i.ItemId == execution.ItemId ? new RoutineItemProgress(i.ItemId, execution.State, execution.ActiveSeconds, execution.CompletedPasses, execution.Id, execution.Earlier) : i).ToArray() };
         await c.ExecuteAsync("UPDATE RoutineDay SET Data=@data WHERE Id=@Id", new { day.Id, data = RoutineJson(day) }, transaction);
     }
 }

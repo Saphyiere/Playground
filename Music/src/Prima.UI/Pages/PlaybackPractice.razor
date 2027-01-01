@@ -118,8 +118,10 @@ else if (routineSession?.Problem is null)
     private bool practicing;
     private Piece? practice;
     private bool CanPractice => result is not null && (stage is Stage.Shown or Stage.Answer) && session?.Phase is not (Phase.CountIn or Phase.Playing);
-    private string WayBack => Navigation.PreviousName ?? (routineSession?.IsRoutine == true ? "Routine" : "Exercises");
-    private string BackRoute => routineSession?.Execution is { } execution ? $"routines/{execution.Revision}" : "exercises?type=drills";
+    // Where the way back goes with no screen before this one: the routine's page in a routine, the drills' list outside one.
+    private (string Name, string Route) BackTo => RoutineSession.BackOf(routineSession, "Exercises", "exercises?type=drills");
+    private string WayBack => Navigation.PreviousName ?? BackTo.Name;
+    private string BackRoute => BackTo.Route;
     // Loop: heard, played back and shown, a phrase is followed by the next by itself, until it's turned off; what's waiting to.
     private bool loop;
     private CancellationTokenSource? onward;

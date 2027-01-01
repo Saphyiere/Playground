@@ -90,6 +90,54 @@ public class RoutineStoreTests
         Assert.Equal(72, Assert.Single(await host.Store.GetAttemptsAsync(today, "exercise")).Tempo);
     }
 
+    // Again, on a day a routine is finished: every activity is open once more and its minutes count from where its clock stood,
+    // so it isn't done until they're played once more; the day keeps the time of both times through.
+    [Fact]
+    public async Task AFinishedRoutineStartedAgainOpensEveryActivityWithItsMinutesToCountAfresh()
+    {
+        await using var host = new ComponentHost();
+        var mine = Own("Leaps", "octave-jump", "jump-ladder");
+        await host.Store.SaveOwnRoutineAsync(mine);
+        var day = (await host.Store.GetOrCreateRoutineDayAsync(new(2026, 12, 31), mine.Revision))!;
+        var minutes = mine.Items[0].Recipe.Minutes * 60;
+        foreach (var item in mine.Items)
+        {
+            var run = await host.Store.BeginRoutineExecutionAsync(day.Id, item.Recipe.Id);
+            await host.Store.CheckpointRoutineExecutionAsync(run.Id, item.Recipe.Minutes * 60 + 5);
+            await host.Store.CompleteRoutineExecutionAsync(run.Id);
+        }
+        var finished = (await host.Store.GetRoutineDayAsync(day.Id))!;
+        Assert.All(finished.Items, i => Assert.Equal(RoutineItemState.Done, i.State));
+
+        await host.Store.RestartRoutineDayAsync(day.Id);
+
+        var again = (await host.Store.GetRoutineDayAsync(day.Id))!;
+        Assert.All(again.Items, i => Assert.Equal(RoutineItemState.NotStarted, i.State));
+        Assert.Equal(finished.Items.Select(i => i.ActiveSeconds), again.Items.Select(i => i.ActiveSeconds));
+        Assert.Equal(finished.Items.Select(i => i.ActiveSeconds), again.Items.Select(i => i.Earlier));
+
+        // The first activity taken up again is the day's same one, open, with the time already on it.
+        var taken = await host.Store.BeginRoutineExecutionAsync(day.Id, mine.Items[0].Recipe.Id);
+        Assert.Equal(finished.Items[0].LastExecutionId, taken.Id);
+        Assert.Equal(RoutineItemState.InProgress, taken.State);
+        Assert.Equal(minutes + 5, taken.Earlier);
+        var attempt = new AttemptRecord(0, DateTimeOffset.UtcNow, day.Day, "exercise", "in time", "octave-jump", null, 60, null, "{}", "[]", null, "{\"inTime\":0.95}", 0.95, true, null);
+
+        // A run ten seconds in doesn't finish it, though the day's time on it is past its minutes.
+        await host.Store.RecordRoutineAttemptAsync(taken.Id, "second-time-1", attempt, taken.ActiveSeconds + 10, 1);
+        Assert.Equal(RoutineItemState.InProgress, (await host.Store.GetRoutineExecutionAsync(taken.Id))!.State);
+
+        // Its minutes played once more do.
+        await host.Store.RecordRoutineAttemptAsync(taken.Id, "second-time-2", attempt, taken.ActiveSeconds + minutes, 1);
+        var done = (await host.Store.GetRoutineExecutionAsync(taken.Id))!;
+        Assert.Equal(RoutineItemState.Done, done.State);
+        Assert.Equal(2 * minutes + 5, done.ActiveSeconds);
+
+        // How the routine is going counts both times through.
+        var times = (await host.Store.GetRoutineTimesAsync()).Where(t => t.Revision == mine.Revision).ToList();
+        Assert.Equal(2 * minutes + 5 + mine.Items[1].Recipe.Minutes * 60 + 5, times.Sum(t => t.Seconds));
+    }
+
     // A routine of your own, of these exercises.
     internal static RoutineDefinition Own(string title, params string[] exercises) =>
         new(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, title, "", new(5, ""), new(DateTimeOffset.UtcNow, []), null,

@@ -507,13 +507,16 @@ else
     // Change: every step on a pad, over the music.
     private bool changing;
 
+    // Where the way back goes with no screen before this one: the routine's page in a routine, the drills' list outside one.
+    private (string Name, string Route) BackTo => RoutineSession.BackOf(routineSession, "Exercises", "exercises?type=drills");
+
     // The way back: to where it was opened from, by its name.
-    private string WayBack => Navigation.PreviousName ?? "Exercises";
+    private string WayBack => Navigation.PreviousName ?? BackTo.Name;
 
     private async Task Leave()
     {
         await PauseRoutine();
-        await Navigation.BackAsync("exercises?type=drills");
+        await Navigation.BackAsync(BackTo.Route);
     }
 
     private async Task SetStep(int step)

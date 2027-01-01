@@ -363,7 +363,10 @@ public class RoutinePlayerTests
         await service.CheckpointAsync(execution.Id, 60);
         host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo($"drills/{item.TargetId}?execution={execution.Id}");
         var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, item.TargetId));
-        await view.WaitForElement("[data-feedback='hard']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        view.WaitForElement("[data-feedback='hard']");
+        // Found and tapped in one go: the bar draws itself again each second as its clock counts, and a key found before that has
+        // nothing to tap after it.
+        await view.InvokeAsync(() => view.Find("[data-feedback='hard']").Click());
         view.WaitForAssertion(() => Assert.Equal("true", view.Find("[data-feedback='hard']").GetAttribute("aria-pressed")));
         Assert.Equal("hard", (await service.GetExecutionAsync(execution.Id))!.Feedback);
         // A toggle shows it's on by its lamp.
@@ -435,6 +438,95 @@ public class RoutinePlayerTests
         Assert.Contains("mu-primary", view.Find("[data-action='routine-next']").ClassList);
     }
 
+    // Again on a finished routine: the activity's minutes count afresh (it opened saying "time's up", with Next lit), and the
+    // day's time on it is kept.
+    [Fact]
+    public async Task StartedAgainAnActivitysMinutesCountAfresh()
+    {
+        await using var host = new PlayerHost();
+        var service = host.Context.Services.GetRequiredService<RoutineService>();
+        var item = new RoutineItem { Id = "geography", Kind = "drill", TargetId = "geography", Title = "Find keys", Purpose = "Practice locations", Hands = HandUse.Together };
+        var execution = await host.AddRoutineAsync(item);
+        await service.CheckpointAsync(execution.Id, 125);
+        await service.CompleteAsync(execution.Id);
+
+        await service.AgainAsync(execution.DayId);
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo(await service.OpenAsync(execution.DayId, item.Id));
+        var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, item.TargetId));
+
+        view.WaitForElement(".routine-time");
+        Assert.False(view.Find(".routine-time").HasAttribute("data-over"));
+        Assert.Matches(@"^[12]:\d\d left$", view.Find(".routine-time").TextContent.Trim());
+        Assert.DoesNotContain("mu-primary", view.Find("[data-action='routine-next']").ClassList);
+        Assert.True((await service.GetExecutionAsync(execution.Id))!.ActiveSeconds >= 125);
+    }
+
+    // The way back from a routine's activity is the routine, by its name (it said "Exercises", and went there). The next
+    // activity takes this one's place, so the way back is still the routine; and after the last, Done steps back to the
+    // routine's page, where it opened another copy of it with the finished activity behind it.
+    [Fact]
+    public async Task TheWayBackFromARoutinesActivityIsTheRoutineThroughEveryActivityAndAfterTheLast()
+    {
+        await using var host = new PlayerHost();
+        // The app's own record of the screens opened, there before the first of them.
+        var navigation = host.Context.Services.GetRequiredService<Playground.Kit.AppNavigation>();
+        var nav = host.Context.Services.GetRequiredService<NavigationManager>();
+        var browser = (BrowserCalls)host.Context.Services.GetRequiredService<IJSRuntime>();
+        var first = new RoutineItem { Id = "geography", Kind = "drill", TargetId = "geography", Title = "Find keys", Purpose = "Practice locations", Hands = HandUse.Together };
+        var second = new RoutineItem { Id = "ledger", Kind = "drill", TargetId = "ledger", Title = "Ledger lines", Purpose = "Read high and low", Hands = HandUse.Together };
+        var execution = await host.AddRoutineAsync(first, second);
+
+        // The routine's page, and its first activity opened from it.
+        nav.NavigateTo($"routines/{execution.Revision}");
+        var page = host.Context.Render<Routine>(p => p.Add(c => c.Revision, execution.Revision));
+        page.WaitForElement("[data-action=routine-start]");
+        await host.Context.DisposeComponentsAsync();
+        nav.NavigateTo($"drills/{first.TargetId}?execution={execution.Id}");
+        var view = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, first.TargetId));
+        view.WaitForElement("[data-action='routine-next']");
+        Assert.Equal("Routine", view.Find(".way-back").TextContent.Trim());
+
+        // Next: the second activity in the first's place.
+        await view.Find("[data-action='routine-next']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        for (var waited = 0; waited < 50 && !nav.Uri.Contains("drills/ledger?execution="); waited++) await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+        Assert.Contains("drills/ledger?execution=", nav.Uri);
+        Assert.Equal("Routine", navigation.PreviousName);
+        await host.Context.DisposeComponentsAsync();
+        var last = host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, second.TargetId));
+        last.WaitForElement("[data-action='routine-next']");
+        Assert.Equal("Routine", last.Find(".way-back").TextContent.Trim());
+        Assert.Equal("Done", last.Find("[data-action='routine-next']").TextContent.Trim());
+
+        // Done, after the last: one step back, to the routine's page.
+        Assert.Empty(browser.WentBack);
+        await last.Find("[data-action='routine-next']").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        last.WaitForAssertion(() => Assert.Equal([-1], browser.WentBack));
+        Assert.Contains("drills/ledger?execution=", nav.Uri);
+        await host.Context.DisposeComponentsAsync();
+    }
+
+    // Prima opened on a routine's activity (no screen before it): the way back is still the routine, not the exercises' list.
+    [Theory]
+    [InlineData("drill", "geography")]
+    [InlineData("exercise", "bounce")]
+    public async Task WithNoScreenBeforeItARoutinesActivityGoesBackToTheRoutine(string kind, string target)
+    {
+        await using var host = new PlayerHost();
+        var item = new RoutineItem { Id = target, Kind = kind, TargetId = target, Title = "An activity", Purpose = "Practice", Hands = HandUse.Right, Tempo = 60, Mode = "time" };
+        var execution = await host.AddRoutineAsync(item);
+        var nav = host.Context.Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(await host.Context.Services.GetRequiredService<RoutineService>().OpenAsync(execution.DayId, item.Id));
+        IRenderedComponent<IComponent> view = kind == "drill"
+            ? host.Context.Render<ItemDrill>(p => p.Add(c => c.Key, target))
+            : host.Context.Render<ExercisePractice>(p => p.Add(c => c.Id, target));
+
+        view.WaitForAssertion(() => Assert.Equal("Routine", view.Find(".way-back").TextContent.Trim()));
+        await view.Find(".way-back").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+        view.WaitForAssertion(() => Assert.EndsWith($"routines/{execution.Revision}", nav.Uri, StringComparison.Ordinal));
+        // Leaving pauses the activity, which is written as the screen goes.
+        await host.Context.DisposeComponentsAsync();
+    }
+
     [Fact]
     public async Task AFamilyOpenedFromARoutineIsItsMainExerciseAndWhatWasChosenOutsideItIsKept()
     {
@@ -492,8 +584,21 @@ public class RoutinePlayerTests
             await Context.DisposeAsync();
             await Store.GetSettingsAsync();
             using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, ForeignKeys = true }.ToString());
-            SqliteConnection.ClearPool(connection);
-            File.Delete(database);
+            // The data file, once nothing holds it: a write still finishing as a screen goes (leaving an activity pauses it) is
+            // waited for a little, then the file is left to the temporary folder's own clean-up, as ComponentHost leaves its own.
+            for (var tries = 1; File.Exists(database); tries++)
+            {
+                SqliteConnection.ClearPool(connection);
+                try
+                {
+                    File.Delete(database);
+                }
+                catch (IOException)
+                {
+                    if (tries == 5) break;
+                    await Task.Delay(100);
+                }
+            }
         }
     }
 

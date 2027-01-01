@@ -141,7 +141,7 @@ else
                             else
                             {
                                 <p class="rep-line"><b>Done today</b> · again tomorrow</p>
-                                <button type="button" class="mu-btn lb-small" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(routine, routine.Items[0].Recipe.Id)">Again</button>
+                                <button type="button" class="mu-btn lb-small" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(routine, routine.Items[0].Recipe.Id, again: true)">Again</button>
                             }
                         </div>
                     </article>
@@ -385,12 +385,14 @@ else
     }
 
     // Straight to an activity of a routine, on its day's progress, whether Today follows it or not.
-    private async Task Start(RoutineDefinition routine, string itemId)
+    // An activity opened; with again, on a day the routine is finished, every activity open once more first.
+    private async Task Start(RoutineDefinition routine, string itemId, bool again = false)
     {
         busy = true;
         try
         {
             var day = await Routines.DayAsync(routine.Revision) ?? throw new InvalidOperationException("That routine isn't saved any more.");
+            if (again) await Routines.AgainAsync(day.Id);
             Nav.NavigateTo(await Routines.OpenAsync(day.Id, itemId));
         }
         catch (InvalidOperationException error) { problem = error.Message; }

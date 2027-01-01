@@ -1,5 +1,5 @@
 @implements IDisposable
-@inject NavigationManager Nav
+@inject AppNavigation Navigation
 @inject PracticeLifecycle Lifecycle
 @inject RoutineService Routines
 @inject ExerciseAdvance Advance
@@ -8,8 +8,8 @@
 @*
     A routine's activity, on the right of its screen's foot: the routine and the activity's place in it, the time on it counting
     down from its minutes (once it's up, Next stands out), how it felt in one of Claude's, and Skip and Next, which go straight
-    on to the next activity not done yet, and back to the routine after the last. The way back to the routine is the screen's
-    head's, as on any screen.
+    on to the next activity not done yet, and back to the routine after the last. The next activity takes this one's place, so
+    the way back, the screen's head's as on any screen, stays the screen the routine was started from.
 *@
 @if (Session?.IsRoutine == true)
 {
@@ -21,7 +21,7 @@
         }
         else if (Session.Activity is { } item)
         {
-            var left = item.Minutes * 60 - (int)Session.Seconds;
+            var left = item.Minutes * 60 - (int)Session.SecondsNow;
             <div class="mu-readout routine-place">
                 <span class="mu-readout-label">@(place is { } at ? $"{RoutineWords.American(at.Routine)} · {at.At} of {at.Of}" : RoutineWords.American(item.Title))</span>
                 @if (Session.Repeats is { } repeat)
@@ -49,7 +49,7 @@
             }
             @if (Session.Execution?.Item.Guide is not null)
             {
-                <button type="button" class="mu-btn" data-piano="off" data-action="routine-finish" disabled="@saving" @onclick="() => Nav.NavigateTo(Back)">Finish</button>
+                <button type="button" class="mu-btn" data-piano="off" data-action="routine-finish" disabled="@saving" @onclick="ToRoutine">Finish</button>
             }
             <button type="button" class="mu-btn" data-piano="off" data-action="routine-skip" disabled="@saving" @onclick="() => Complete(true)">Skip</button>
             <button type="button" class="mu-btn @((Session.Repeats?.Reached ?? (left <= 0)) ? "mu-primary" : "")" data-piano="off" data-action="routine-next" disabled="@saving" @onclick="() => Complete(false)">@(next is null ? "Done" : Session.Execution?.Item.Guide is not null ? "Continue" : $"Next: {OwnRoutines.NameOf(next)}")</button>
@@ -72,7 +72,17 @@
     private Timer? ticker;
 
     // The routine's own page.
-    private string Back => Session?.Execution is { } execution ? $"routines/{execution.Revision}" : "routine";
+    private string Back => Session?.Page ?? "routine";
+
+    // To the routine's page: a step back where the routine was started there, and otherwise (started from its card on the
+    // routines' list) in this activity's place, so the way back from the page is the list and never a finished activity.
+    private Task ToRoutine()
+    {
+        if (Navigation.PreviousName == RoutineSession.PageName) return Navigation.BackAsync(Back);
+
+        Navigation.Replace(Back);
+        return Task.CompletedTask;
+    }
 
     // Where the activity is in the routine: the routine's name, the activity's place in it and how many there are.
     private (string Routine, int At, int Of)? place;
@@ -149,11 +159,16 @@
         {
             await Pause();
             await Session.CompleteAsync(skipped);
-            // On to the next activity not done yet; after the last, back to the routine.
-            var route = next is null ? Back : await Routines.OpenAsync(execution.DayId, next.Recipe.Id);
-            if (automatic && next is not null && ExerciseSet.Supports(next) && Session.Repeats is { } set)
+            // On to the next activity not done yet, in this one's place; after the last, back to the routine.
+            if (next is null)
+            {
+                await ToRoutine();
+                return;
+            }
+            var route = await Routines.OpenAsync(execution.DayId, next.Recipe.Id);
+            if (automatic && ExerciseSet.Supports(next) && Session.Repeats is { } set)
                 Advance.Prepare(route, next.Repeat ?? set.Rule, set.Mode);
-            Nav.NavigateTo(route);
+            Navigation.Replace(route);
         }
         catch (Exception error) { problem = error.Message; }
         finally { saving = false; }

@@ -239,7 +239,7 @@ else
             asks = @<text>@cue</text>;
         }
         <div class="exercise exercise-played">
-            <Piece @key="(pieceId, ExecutionId)" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" ExerciseOption="@current" HostKicker="@context" BackName="Exercises" BackRoute="exercises"
+            <Piece @key="(pieceId, ExecutionId)" @ref="practice" Id="@pieceId" HostMusic="@mei" HostPiece="hostPiece" ExerciseOption="@current" HostKicker="@context" BackName="@BackTo.Name" BackRoute="@BackTo.Route"
                    RepeatSession="routineSession" RepeatId="@Id" ThroughKeys="through" HostKeyChanged="Choose"
                    NextStudy="@(Place is { Number: < 60 } bookmark ? EventCallback.Factory.Create(this, () => SelectStudy(bookmark.Number + 1)) : default)"
                    FootWhat="card" FootOn="wayOn" BarKeys="keyOnBar" ExerciseOptions="@(choosing ? choices : null)" AboutHost="words" Note="asks" HostKey="hostKey"
@@ -512,13 +512,16 @@ else
         if (!practice?.Playing ?? true) await Keep();
     }
 
+    // Where the way back goes with no screen before this one: the routine's page in a routine, the exercises' list outside one.
+    private (string Name, string Route) BackTo => RoutineSession.BackOf(routineSession, "Exercises", "exercises");
+
     // The way back for one that isn't played: to where it was opened from, by its name.
-    private string WayBack => Navigation.PreviousName ?? "Exercises";
+    private string WayBack => Navigation.PreviousName ?? BackTo.Name;
 
     private async Task Leave()
     {
         await StopRoutine();
-        await Navigation.BackAsync("exercises");
+        await Navigation.BackAsync(BackTo.Route);
     }
 
     // An interval's steps from its lower note to its upper, for its picture.

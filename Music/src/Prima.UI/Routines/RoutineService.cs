@@ -390,6 +390,8 @@ public sealed class RoutineService(PrimaStore store, IInferenceProvider provider
             _ => $"routine/play/{execution.Id}",
         };
     }
+    /// <summary>The routine through again on a day it's finished: every activity open once more, its minutes counting afresh.</summary>
+    public Task AgainAsync(string dayId) => store.RestartRoutineDayAsync(dayId);
     public Task<RoutineExecution?> GetExecutionAsync(string id) => store.GetRoutineExecutionAsync(id);
     public Task<long> RecordAttemptAsync(string executionId, string submissionId, AttemptRecord attempt, double activeSeconds, int completedPasses = 0, bool? goalReached = null) =>
         store.RecordRoutineAttemptAsync(executionId, submissionId, attempt, activeSeconds, completedPasses, goalReached);

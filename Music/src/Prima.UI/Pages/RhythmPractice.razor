@@ -28,7 +28,7 @@ else
                OpensInPractice="true" Sessions="false" InRoutine="@(routineSession?.IsRoutine == true)"
                RhythmOnly="true" RhythmStage="Stage" AskTempo="tempo" TempoSet="bpm => tempo = bpm" AllowStart="@(!SetDone)"
                OnRunStarting="Starting" PlayingChanged="active => playing = active" SaveGenerated="SaveRun" OnRun="Ran"
-               BackName="Exercises" BackRoute="exercises?type=drills">
+               BackName="@BackTo.Name" BackRoute="@BackTo.Route">
             <Note>
                 @if (SetDone)
                 {
@@ -72,6 +72,9 @@ else
     private const int Tries = 3;
     [SupplyParameterFromQuery(Name = "execution")] public string? ExecutionId { get; set; }
     private RoutineSession? routineSession;
+
+    // Where the way back goes with no screen before this one: the routine's page in a routine, the drills' list outside one.
+    private (string Name, string Route) BackTo => RoutineSession.BackOf(routineSession, "Exercises", "exercises?type=drills");
     private Piece? practice;
     private RhythmState state = RhythmState.Start;
     private RhythmState next = RhythmState.Start;

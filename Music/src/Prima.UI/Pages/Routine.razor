@@ -13,7 +13,8 @@
 @* A routine opened: the one Today follows (routine), or any of them (routines/…). Its activities as numbered tracks, each with
    its shape, how it's played and how it's going there (faster, or its clean runs, and its minutes); beside them how the routine
    is going (a lamp for each of the last four weeks' days it was played, this week's minutes, its clean runs, what's next) and
-   whether Today follows it. Start opens its next activity. One of yours is changed here (Edit: its name, each activity's
+   whether Today follows it. Start opens its next activity; once every one is done or skipped, Again opens them all once more,
+   from the first, each with its minutes to count afresh. One of yours is changed here (Edit: its name, each activity's
    minutes and place, taken out, or the routine taken away) and filled from the exercises' +; one of Claude's is kept as it was
    accepted, and can be copied to make one of yours. *@
 <PageTitle>@(routine is null ? "My routine" : Called) · Prima</PageTitle>
@@ -58,7 +59,7 @@ else
         }
         else if (routine.Items.Count > 0)
         {
-            <button type="button" class="mu-btn" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(routine.Items[0].Recipe.Id)">Again</button>
+            <button type="button" class="mu-btn" data-piano="off" data-action="routine-start" disabled="@busy" @onclick="() => Start(routine.Items[0].Recipe.Id, again: true)">Again</button>
         }
     </PageHead>
 
@@ -284,6 +285,8 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        // What the way back from its activities says.
+        Navigation.Name(RoutineSession.PageName);
         (loading, editing, dropping, note, problem) = (true, false, false, null, null);
         try
         {
@@ -406,7 +409,7 @@ else
     {
         RoutineItemState.Done => "done",
         RoutineItemState.Skipped => "skipped",
-        RoutineItemState.Paused or RoutineItemState.InProgress when progress.ActiveSeconds > 0 => $"{progress.ActiveSeconds / 60:0.#} min played",
+        RoutineItemState.Paused or RoutineItemState.InProgress when progress.ActiveSeconds > progress.Earlier => $"{(progress.ActiveSeconds - progress.Earlier) / 60:0.#} min played",
         _ => null,
     };
 
@@ -424,7 +427,8 @@ else
     }
 
     // An activity opened on the routine's day, whether Today follows it or not.
-    private async Task Start(string itemId)
+    // An activity opened; with again, on a day the routine is finished, every activity open once more first.
+    private async Task Start(string itemId, bool again = false)
     {
         if (routine is null) return;
 
@@ -432,6 +436,7 @@ else
         try
         {
             day ??= await Routines.DayAsync(routine.Revision);
+            if (again) await Routines.AgainAsync(day!.Id);
             Nav.NavigateTo(await Routines.OpenAsync(day!.Id, itemId));
         }
         catch (Exception error) { problem = error.Message; }

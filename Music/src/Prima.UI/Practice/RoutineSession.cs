@@ -18,7 +18,21 @@ public sealed class RoutineSession(RoutineService service)
     // A run under way, with its submission, from Start until it's recorded: the next Start after that is a new run.
     private bool started;
     private double baseline;
+
+    /// <summary>What the routine's own page calls itself, for the way back to it.</summary>
+    public const string PageName = "Routine";
+
     public RoutineExecution? Execution { get; private set; }
+
+    /// <summary>The routine's own page; none outside a routine.</summary>
+    public string? Page => Execution is { } open ? $"routines/{open.Revision}" : null;
+
+    /// <summary>
+    /// Where an activity's way back goes when no screen before it has a name (Prima opened on the activity): the routine's page in
+    /// a routine, and the host's own list outside one. With a screen before it, the way back is that screen, by its name.
+    /// </summary>
+    public static (string Name, string Route) BackOf(RoutineSession? session, string name, string route) =>
+        session?.Page is { } page ? (PageName, page) : (name, route);
 
     /// <summary>The activity open, in whichever routine.</summary>
     public RoutineItem? Activity => Execution?.Item.Recipe;
@@ -45,6 +59,9 @@ public sealed class RoutineSession(RoutineService service)
 
     /// <summary>The time on the activity today, in seconds: what was kept before, and the clock's since.</summary>
     public double Seconds => baseline + clock.Elapsed.TotalSeconds;
+
+    /// <summary>The time on the activity this time through the routine: the day's, less what was on it when the routine was started again.</summary>
+    public double SecondsNow => Seconds - (Execution?.Earlier ?? 0);
 
     /// <summary>Whether the clock is counting: the activity open and Prima in front.</summary>
     public bool Counting => clock.IsRunning;

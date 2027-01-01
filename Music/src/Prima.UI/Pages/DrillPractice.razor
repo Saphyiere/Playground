@@ -116,7 +116,7 @@
                RepeatSession="Session" RepeatId="@Drill.Key" HostKeyChanged="ChooseKey"
                OpensInPractice="true" Sessions="false" InRoutine="Session.IsRoutine" SaveGenerated="SaveRun"
                ExerciseOptions="choices" Note="cue" FootWhat="card" FootOn="way" AboutHost="help"
-               BackName="Exercises" BackRoute="@(From == "today" ? "" : "exercises?type=drills")"
+               BackName="@BackTo.Name" BackRoute="@BackTo.Route"
                HostKey="@(new HostKeys(Technique.Order, Signature, new Key(0), k => k.Name))"
                AskHands="options.Hands" HandsChanged="ChooseHands" AskTempo="tempo" TempoSet="SetTempo"
                Ask="@(Session.Item is not { } recipe ? null : recipe.Mode == "wait" ? PlayMode.WaitForMe : PlayMode.InTime)"
@@ -127,6 +127,9 @@
 @code {
     [Parameter, EditorRequired] public DrillInfo Drill { get; set; } = default!;
     [Parameter, EditorRequired] public RoutineSession Session { get; set; } = default!;
+
+    // Where the way back goes with no screen before this one: the routine's page in a routine, else Today or the drills' list.
+    private (string Name, string Route) BackTo => RoutineSession.BackOf(Session, "Exercises", From == "today" ? "" : "exercises?type=drills");
     [Parameter] public EventCallback OnQuestions { get; set; }
     [Parameter] public int Step { get; set; }
     [Parameter] public string? From { get; set; }

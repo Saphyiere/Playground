@@ -776,7 +776,8 @@ collection and playing level.
   more); a lamp for each of the last four weeks' days it was played (time played on one of its activities: one only opened, or
   skipped, isn't practice); when it last was, how many of its activities had a clean run that day, and on how many of the 28
   days; and what's next, the first activity not done today, with **Start** (**Go on** once some are done, **Again** once all
-  are), which opens it at once.
+  are), which opens it at once. **Again** is the routine once more from its first activity: every one is open again and its
+  minutes count afresh, and the day keeps the time and the runs of both times through.
 - **Your other routines**: the rest, the last played first, each a row with ▶ to start its next activity, whose it is, its
   exercises and minutes, when it was last played and how many went clean, and a star.
 - **Asked of Claude**: every request that isn't a routine yet, however many are accepted after it, newest first, each with
@@ -795,6 +796,11 @@ or less, moved up or down, or taken out, and **Remove this routine…**, which a
 stay, as runs of their exercises); with **Add exercises** under the tracks, to the catalogue, where a card's **+** puts one in.
 One of Claude's is kept as it was accepted, with its summary over the tracks; **Make an editable copy** saves it as one of yours to
 change, and its suggested adjustments, from your results, are looked over and make a routine of their own, as before.
+
+An activity's way back is the screen the routine was started from: **Routine**, its page (or **Routines**, started from its
+card). **Next** and **Skip** put the next activity in this one's place, so that stays the way back through every activity,
+and after the last, **Done** steps back to the routine's page, whose own way back is where it was opened from (the
+routines, Today), never a finished activity.
 
 **Routines → Built-in** offers daily practice, warm-ups, technique, Hanon and RCM collections. The standard routines use the
 same exercises, names and controls as **Exercises**, with your last settings. Start anywhere. Skip and Next move on to the
@@ -1258,7 +1264,8 @@ the piece's. One **away from the keys** (sitting, the warm-ups, the pedal by its
 press Done, once a day. A **way to practice** is a few lines to read. And a **drill** opens the drill: all twelve are the Drills
 type, and the three technique drills are in the sections they belong to as well.
 
-An exercise's page has the way back at its head, by the name of where it was opened from (Exercises, Today), as a piece's
+An exercise's page has the way back at its head, by the name of where it was opened from (Exercises, Today, or Routine in a
+routine), as a piece's
 has; a technique drill's and a drill's have it too, and the metronome's goes back to Tools. One that's played is the practice
 screen every screen with music is ([Playing to a tempo](#playing-to-a-tempo)): the head, its music, a run's review, the play bar
 with the hands it's written for (Left, Right, Both, one tap each), and the foot, with a card on its left saying what's chosen

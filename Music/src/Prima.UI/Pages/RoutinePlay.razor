@@ -23,7 +23,7 @@
                Ask="@(custom.Mode == "time" ? PlayMode.InTime : PlayMode.WaitForMe)" RhythmOnly="rhythm" Again="session.IsRoutine"
                OnRun="how => firstLanding = how.FirstLanding(custom.TargetId, practice!.MusicNow!.Notes)" Supplement="landing"
                AskHands="@(session.IsRoutine ? custom.Hands : null)" DefaultHands="custom.Hands" AskTempo="@(session.IsRoutine ? custom.Tempo : null)" DefaultTempo="custom.Tempo"
-               BackName="@(session.IsRoutine ? "Routine" : "Exercises")" BackRoute="@BackRoute">
+               BackName="@(session.IsRoutine ? RoutineSession.PageName : "Exercises")" BackRoute="@BackRoute">
             <Note>
                 @RoutineWords.American(custom.Purpose)
                 @if (rhythm) { <span>Tap the rhythm on any key.</span> }
@@ -38,7 +38,7 @@ else
 {
 @* Existing guided copies keep their listening, hidden-phrase and self-assessment behavior. *@
 <PageTitle>@(Revision is null ? "Routine practice" : "Exercises") · Prima</PageTitle>
-<PageHead Title="@(current?.Recipe.Title is { } title ? RoutineWords.American(title) : "Practice")" Kicker="@ActivityLabel" Class="full-hide" Back="@(Navigation.PreviousName ?? (Revision is null ? "Routine" : "Exercises"))" OnBack="Leave" FullScreen="@(music is not null)" Lamp="true" />
+<PageHead Title="@(current?.Recipe.Title is { } title ? RoutineWords.American(title) : "Practice")" Kicker="@ActivityLabel" Class="full-hide" Back="@(Navigation.PreviousName ?? (Revision is null ? RoutineSession.PageName : "Exercises"))" OnBack="Leave" FullScreen="@(music is not null)" Lamp="true" />
 
 @* The practice screen every screen with music has: the music, a run's review under it, the play bar, and the foot, with the way to
    the piece it's from on its left and the routine's time, Skip and Next on its right. *@
