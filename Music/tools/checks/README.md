@@ -18,6 +18,7 @@ curl -s http://127.0.0.1:5299/seed/fresh
 node Music/tools/checks/exercises.mjs <folder for pictures of anything wrong> [one exercise's id] [what's chosen of its variations] [hands]
 node Music/tools/checks/drills.mjs <folder for pictures>
 node Music/tools/checks/bars.mjs <folder for pictures> [studio|vinyl] [width] [height]
+node Music/tools/checks/asks.mjs <folder for pictures> [scene,…]
 ```
 
 `BASE` (default `http://127.0.0.1:5299/`) and `SHOTS_PORT` (default `9341`) say where the preview and the browser are.
@@ -42,6 +43,20 @@ node Music/tools/checks/bars.mjs <folder for pictures> [studio|vinyl] [width] [h
   with real mouse events: each must light just the bars meant, the tab and the strip under the piece's bar saying the same.
   Run it in both looks, landscape and portrait (`studio 1280 800`, `vinyl 800 1280`): the lines break differently. A finger's
   drag on the tablet is still worth a try after a change here.
+
+- **asks.mjs** plays nothing either: it taps every key that asks before it acts (Remove from the Library… on a piece's front,
+  a PDF's About and the Library's details; Remove this collection…; Remove this routine…; a request's Dismiss…; Claude's
+  key's Remove…; Settings › Your data's three; Problems' Clear…; Convert PDF's Throw away…) and reads which keys lie under
+  each point of where the key was once the question is open, then taps twice in one place at the key's left, middle and
+  right, with real mouse events. A key is `ok` when the key that takes the question back is in its place (nine tenths of it
+  or more, and no other key anywhere in it) and the two taps changed nothing; `BAD` when the key that does it or any other
+  key is there, when the keys moved from under the finger, or when something changed. Each key is photographed as it is and
+  asked (`<folder>/<look>-<size>/<scene>-1.png` and `-2.png`, a band of the screen round the key), to look over for a label
+  that wraps, clips or pushes its row. Both looks at 1557 × 973, 1280 × 800 and 800 × 1280 with motion on, about twenty
+  minutes (`LOOKS=porcelain SIZES=1557x973` for one of them, a scene's name for one key). It sets the preview's data up
+  itself, so nothing else should be using that preview: `/seed/fresh`, then a collection, an uploaded piece, and
+  `/seed/reading/{id}` for a reading waiting on a PDF to be looked over, which a conversion would leave. A new key that asks
+  first is drawn with `AskFirst` and gets a scene here. Only the tablet shows a finger's own double tap.
 
 `drive.mjs` is the driver they share: `open()` gives a page to `go` to, `tap`, read with `evaluate`, wait on with `until`, and
 photograph with `shot`; `get` asks the preview itself (`keys/perform`, `seed/…`).

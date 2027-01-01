@@ -98,6 +98,21 @@ Every screen is drawn inside a guard: a screen that fails, in drawing itself or 
 still goes anywhere, and another screen starts afresh. Before, a failure left the whole page not answering taps under Blazor's
 yellow bar, until Reload.
 
+A key that asks before it acts says so with its "…", and is the same key everywhere: **Remove from the Library…** (a piece's
+About, and its details in the Library), **Remove this collection…**, **Remove this routine…**, a request's **Dismiss…**,
+Claude's key's **Remove…**, Your data's three, Problems' **Clear…** and a reading's **Throw away…**. Tapped, it turns into the
+key that takes the question back (**Cancel**; **Keep reviewing** for a reading), in the same place and at least as wide, and the
+key that does it comes beside that place: after it where the row has room, before it where the key sits at its row's end, at the
+row's end in Your data's row of three (the other two stay where they are, off), and in Convert PDF's bar, which has no room to
+spare, over the two keys before it (they keep their places, hidden, so the bar is as it was up to the place; Keep after it stays
+where it is, off, so it isn't taken for the question's answer). So a second tap in the same place takes the question back: a
+double tap never does what was only asked about. The key that does it never answers to the piano. The owner's rule, 31 December
+2026: a control stays put under the finger, and a second tap in the same place must never do something else. Measured the next
+day, in eight of the twelve places where these keys stood the key that does it came where the finger already was, at one screen
+size or another; `tools/checks/asks.mjs` measures them all again. What a question has to add is said without moving its keys: a
+piece's front says that one of Prima's own (or the collection's) stays out beside the keys, on their line, since under them it
+made About taller and, where the front fits its screen, moved the keys up from under the finger.
+
 How Prima opens, how screens arrive and how a wait looks (all in prima.css's Motion; the mock-ups they were chosen from are the
 page "Prima in Motion", https://claude.ai/artifact/HDkvVecovjYqnYaj3tLjJi):
 
@@ -939,10 +954,10 @@ for the share sheet (to Drive, or to the PC), which restores like a backup. The 
 what it was kept from before (an update that didn't check out, with what was missing; a restore; Start over, Remove library or
 Reset settings) and when it was taken, with **Restore this backup…** and **Remove backup protection** of its own.
 
-Under them, three keys start afresh, each asked twice: the key, then what goes and what stays, with the key that does it and one
-that leaves it. Each keeps a backup of everything first, protected in Your data under its name; if it can't be, nothing is done and it
-says why, and a key of its own does it all the same without a backup (**Clear without a backup**, **Remove without a
-backup**, **Reset without a backup**).
+Under them, three keys start afresh, each asked twice: the key, then what goes and what stays, with **Cancel** in the key's
+place, the other two off where they are, and the key that does it at the row's end. Each keeps a backup of everything first,
+protected in Your data under its name; if it can't be, nothing is done and it says why, and a key of its own does it all the
+same without a backup (**Clear without a backup**, **Remove without a backup**, **Reset without a backup**).
 
 - **Start over** (**Clear my progress**) takes everything Prima keeps about your playing, so it's as on its first open: levels
   and tracks (the drills' and the exercises'), note cards and answers, every run, practice day and session (and so the

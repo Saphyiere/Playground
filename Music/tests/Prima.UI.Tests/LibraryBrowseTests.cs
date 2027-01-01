@@ -417,7 +417,13 @@ public class LibraryBrowseTests
         // Its details again, as they were saved; and out of the Library from there, with Undo at the foot of the screen.
         await view.InvokeAsync(() => view.Find(".lb-more").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
         Assert.Equal(["Hallelujah", "Leonard Cohen", "Jennifer Eklund"], view.FindAll(".lb-sheet .lb-field input").Select(f => f.GetAttribute("value")));
+        // Two taps in the asking key's own place ask and take the question back: the piece and the sheet's keys are as they were.
+        await SecondTap.TakesTheQuestionBack(view, () => view.FindAll(".lb-sheet .sheet-keys button").Single(b => b.TextContent == "Remove from the Library…"), "Remove");
+        Assert.NotNull(await host.Store.GetPieceAsync("import-hallelujah"));
+        Assert.Equal(["Save", "Cancel", "Remove from the Library…"], view.FindAll(".lb-sheet .sheet-keys button").Select(b => b.TextContent));
+        // Asked, Save and the sheet's own Cancel make way: the two answers stand alone.
         await view.InvokeAsync(() => view.FindAll(".lb-sheet .sheet-keys button").Single(b => b.TextContent == "Remove from the Library…").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        Assert.Equal(["Remove", "Cancel"], view.FindAll(".lb-sheet .sheet-keys button:not([disabled])").Select(b => b.TextContent));
         await view.InvokeAsync(() => view.FindAll(".lb-sheet .sheet-keys button").Single(b => b.TextContent == "Remove").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
 
         view.WaitForAssertion(() => Assert.Equal("Removed “Hallelujah” from the Library.", view.Find(".library-removed .control-note").TextContent));

@@ -17,6 +17,9 @@ public sealed class PreviewClaude(IAssistKeyStore keys, IAssistLog log) : IClaud
 
     private static readonly Saved Readings = JsonSerializer.Deserialize<Saved>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Readings", "czerny-821-13.json")), AssistSchema.Json)!;
 
+    /// <summary>The saved systems, as first read: what /seed/reading leaves on a PDF to be looked over.</summary>
+    public static IReadOnlyList<SystemReading> SavedSystems => Readings.Systems;
+
     private readonly Lock gate = new();
     private readonly Dictionary<int, int> timesRead = [];
     private int read;

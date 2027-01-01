@@ -260,15 +260,7 @@ else if (!finder.FoundAny)
             {
                 <span class="key-figure" aria-label="@($"The key on this tablet, ending {masked[^4..]}")">@masked</span>
                 <button type="button" class="mu-btn" disabled="@testing" @onclick="TestKey">@if (testing) { <Busy /><span>Testing</span> } else { <span>Test key</span> }</button>
-                @if (removingKey)
-                {
-                    <button type="button" class="mu-btn mu-primary" data-piano="off" @onclick="RemoveKey">Remove key</button>
-                    <button type="button" class="mu-btn" @onclick="() => removingKey = false">Cancel</button>
-                }
-                else
-                {
-                    <button type="button" class="mu-btn" @onclick="() => (removingKey, keyNote) = (true, null)">Remove…</button>
-                }
+                <AskFirst Label="Remove…" Yes="Remove key" OnYes="RemoveKey" Asking="removingKey" AskingChanged="@(on => (removingKey, keyNote) = (on, on ? null : keyNote))" />
             }
             else
             {
@@ -391,22 +383,17 @@ else if (!finder.FoundAny)
     </Setting>
     <Setting Words="@DataKeyWords">
         <div class="control-row data-keys">
-            @if (asking is { } key)
+            @* The three keep their places whichever is asked: the other two are off, and the key that does it comes at the row's end. *@
+            @foreach (var each in DataKeys)
             {
-                <button type="button" class="mu-btn mu-primary" data-action="confirm-reset" data-piano="off" disabled="@working" @onclick="() => Do(key, keepCopy: true)">@key.Does</button>
-                @if (notKept is not null)
-                {
-                    @* The copy couldn't be kept first (the note says why): going ahead without one is a choice of its own. *@
-                    <button type="button" class="mu-btn" data-action="reset-without-backup" data-piano="off" disabled="@working" @onclick="() => Do(key, keepCopy: false)">@key.WithoutCopy</button>
-                }
-                <button type="button" class="mu-btn" data-action="cancel-reset" disabled="@working" @onclick="() => (asking, notKept) = (null, null)">Cancel</button>
-            }
-            else
-            {
-                @foreach (var each in DataKeys)
-                {
-                    <button type="button" class="mu-btn" data-setting-reset="@each.Name" @onclick="() => (asking, dataNote) = (each, null)">@(each.Label)…</button>
-                }
+                <AskFirst Label="@($"{each.Label}…")" Yes="@each.Does" OnYes="() => Do(each, keepCopy: true)" Asking="asking == each" AskingChanged="@(on => (asking, notKept, dataNote) = (on ? each : null, null, on ? null : dataNote))"
+                          Last="true" Disabled="asking is not null && asking != each" Busy="working" YesAction="confirm-reset" NoAction="cancel-reset" data-setting-reset="@each.Name">
+                    @if (notKept is not null)
+                    {
+                        @* The copy couldn't be kept first (the note says why): going ahead without one is a choice of its own. *@
+                        <button type="button" class="mu-btn" data-action="reset-without-backup" data-piano="off" disabled="@working" @onclick="() => Do(each, keepCopy: false)">@each.WithoutCopy</button>
+                    }
+                </AskFirst>
             }
         </div>
         @if (asking is not null || dataNote is not null)
@@ -450,15 +437,7 @@ else if (!finder.FoundAny)
             @if (problems.Count > 0)
             {
                 <button type="button" class="mu-btn" data-piano="off" @onclick="CopyProblems">Copy</button>
-                @if (clearingProblems)
-                {
-                    <button type="button" class="mu-btn mu-primary" data-piano="off" @onclick="ClearProblems">Clear</button>
-                    <button type="button" class="mu-btn" @onclick="() => clearingProblems = false">Cancel</button>
-                }
-                else
-                {
-                    <button type="button" class="mu-btn" @onclick="() => clearingProblems = true">Clear…</button>
-                }
+                <AskFirst Label="Clear…" Yes="Clear" OnYes="ClearProblems" @bind-Asking="clearingProblems" />
             }
         </div>
         <p class="section-note" role="status">@(problemNote ?? $"Kept in {ProblemFile()} too, which a PC reaches over USB, even when Prima won't open.")</p>

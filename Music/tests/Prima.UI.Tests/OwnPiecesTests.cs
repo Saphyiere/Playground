@@ -34,10 +34,13 @@ public class OwnPiecesTests
         var page = host.Context.Render<Piece>(p => p.Add(c => c.Id, "own-musette"));
         page.WaitForAssertion(() => Assert.Contains(page.FindAll("button"), b => b.TextContent == "Remove from the Library…"));
 
-        // Asked first, saying it stays out.
+        // Asked first, saying it stays out. Two taps in the asking key's own place only ask and take the question back.
+        await SecondTap.TakesTheQuestionBack(page, () => page.FindAll("button").Single(b => b.TextContent == "Remove from the Library…"), "Remove");
+        Assert.Contains("own-musette", await Ids(host));
         await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove from the Library…").ClickAsync(new MouseEventArgs()));
+        // Said in the keys' own row, beside them: under them it made About taller, and a front that fits its screen moved the keys.
         Assert.Equal("This is one of Prima's own pieces. You can restore Prima's pieces from the Library. Your runs on it still count.",
-            page.Find(".piece-about [role=status]").TextContent);
+            page.Find(".piece-about .control-row > [role=status]").TextContent);
         await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove").ClickAsync(new MouseEventArgs()));
 
         Assert.Equal(["own-minuet"], await Ids(host));

@@ -232,7 +232,9 @@ public class RoutineUiTests
         var day = (await service.DayAsync(made.Revision))!;
         Assert.StartsWith("exercises/contrary?execution=", await service.OpenAsync(day.Id, day.Items[0].ItemId), StringComparison.Ordinal);
 
-        // Taken away, after asking.
+        // Taken away, after asking; two taps in the asking key's own place only ask and take the question back.
+        await SecondTap.TakesTheQuestionBack(page, () => page.Find("[data-action='routine-remove']"), "Remove");
+        Assert.NotNull(await service.GetDefinitionAsync(made.Revision));
         await page.InvokeAsync(() => page.Find("[data-action='routine-remove']").ClickAsync(new MouseEventArgs()));
         await page.InvokeAsync(() => page.Find("[data-action='routine-remove-confirm']").ClickAsync(new MouseEventArgs()));
         Assert.Null(await service.GetDefinitionAsync(made.Revision));
@@ -314,6 +316,9 @@ public class RoutineUiTests
         // Only the one that isn't being asked can go, and it asks first.
         var dismiss = Assert.Single(view.FindAll("[data-action='routine-dismiss']"));
         Assert.Equal(failed.Id, dismiss.Closest(".routine-request")!.QuerySelector("[data-routine-job]")!.GetAttribute("data-routine-job"));
+        // Two taps in the asking key's own place only ask and take the question back.
+        await SecondTap.TakesTheQuestionBack(view, () => view.Find("[data-action='routine-dismiss']"), "Dismiss it");
+        Assert.NotNull(await host.Store.GetRoutineJobAsync(failed.Id));
         await view.InvokeAsync(() => view.Find("[data-action='routine-dismiss']").ClickAsync(new MouseEventArgs()));
         Assert.Contains(failed.Id, view.FindAll("[data-routine-job]").Select(r => r.GetAttribute("data-routine-job")));
         await view.InvokeAsync(() => view.Find("[data-action='routine-dismiss-confirm']").ClickAsync(new MouseEventArgs()));

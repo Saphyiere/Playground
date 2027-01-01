@@ -572,17 +572,13 @@
                 <p class="control-note" role="status">@detailNote</p>
             }
             <div class="sheet-keys">
-                @if (removing)
-                {
-                    <button type="button" class="mu-btn mu-primary" @onclick="RemoveDetailed">Remove</button>
-                    <button type="button" class="mu-btn" @onclick="() => removing = false">Cancel</button>
-                }
-                else
+                @* Asked, the two answers stand alone at the far end, where the asking key is. *@
+                @if (!removing)
                 {
                     <button type="button" class="mu-btn mu-primary" @onclick="SaveDetails">Save</button>
                     <button type="button" class="mu-btn" @onclick="CloseDetails">Cancel</button>
-                    <button type="button" class="text-key away" @onclick="() => removing = true">Remove from the Library…</button>
                 }
+                <AskFirst Label="Remove from the Library…" Yes="Remove" OnYes="RemoveDetailed" @bind-Asking="removing" Before="true" Class="away" AskClass="text-key away" />
             </div>
         </aside>
     }

@@ -422,6 +422,41 @@ public class ReadNotesTests
         Assert.Equal(saved, (await host.Store.GetReadingAsync(piece.Id))!.Result);
     }
 
+    // A reading looked over asks before it's thrown away. Two taps in the asking key's own place only ask and take the question
+    // back (the owner's rule, 31 December 2026: a second tap in the same place never does something else); asked, the two keys
+    // before it make way for the key that does it (hidden and off, keeping their room), and Keep stays, which holds the place,
+    // but off: beside "Keep reviewing" it would read as the question's answer.
+    [Fact]
+    public async Task ThrowingAReadingAwayAsksFirstAndASecondTapInTheSamePlaceKeepsIt()
+    {
+        await using var host = new ComponentHost();
+        var piece = await host.AddPiece(pdf: true);
+        var saved = await SaveReview(host, piece.Id);
+        var closed = 0;
+        var view = host.Context.Render<ReadNotes>(p => p.Add(c => c.Piece, piece).Add(c => c.Pdf, [1])
+            .Add(c => c.Layout, [new List<PageSystem> { new(10, 200, 4), new(250, 450, 4) }]).Add(c => c.OnClose, () => closed++));
+        string[] Keys() => [.. view.FindAll(".piece-actions button").Where(b => b.Closest("[aria-hidden=true]") is null).Select(b => b.TextContent.Trim())];
+        AngleSharp.Dom.IElement ThrowAway() => view.FindAll(".piece-actions button").Single(b => b.TextContent == "Throw away…");
+        bool KeepIsOff() => view.FindAll(".piece-actions button").Single(b => b.TextContent.Trim() == "Keep").HasAttribute("disabled");
+        view.WaitForAssertion(() => Assert.Equal(["Check PDF bars", "Listen", "Throw away…", "Keep"], Keys()));
+        Assert.False(KeepIsOff());
+
+        await SecondTap.TakesTheQuestionBack(view, ThrowAway, "Throw it away");
+        Assert.Equal(saved, (await host.Store.GetReadingAsync(piece.Id))!.Result);
+        Assert.Equal(["Check PDF bars", "Listen", "Throw away…", "Keep"], Keys());
+        Assert.False(KeepIsOff());
+
+        await view.InvokeAsync(() => ThrowAway().ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+        Assert.Equal(["Throw it away", "Keep reviewing", "Keep"], Keys());
+        Assert.True(KeepIsOff());
+        Assert.Equal(["Check PDF bars", "Listen"], view.FindAll(".piece-actions .ask-made-way button[disabled]").Select(b => b.TextContent.Trim()));
+        await view.InvokeAsync(() => view.Find(".piece-actions .ask-yes").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs()));
+
+        Assert.Null(await host.Store.GetReadingAsync(piece.Id));
+        Assert.Equal(1, closed);
+        Assert.Equal(0, host.Claude.Calls);
+    }
+
     [Fact]
     public async Task SelectingOneBarShowsOnlyItsConcernsAndUnflaggedBarsRemainSelectable()
     {

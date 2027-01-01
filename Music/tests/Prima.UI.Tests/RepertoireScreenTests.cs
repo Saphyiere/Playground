@@ -119,7 +119,14 @@ public class RepertoireScreenTests
 
         view.WaitForAssertion(() => Assert.Equal(["All·2", "Recital·1"], view.FindAll(".settings-tab").Select(t => t.TextContent)));
 
+        // Two taps in the asking key's own place ask and take the question back: the collection and its keys are as they were.
+        await SecondTap.TakesTheQuestionBack(view, () => view.FindAll(".rep-own button").Single(b => b.TextContent == "Remove this collection…"), "Remove the collection");
+        Assert.Single(book.Current.Collections);
+        Assert.Equal(["Rename…", "Remove this collection…"], view.FindAll(".rep-own button").Select(b => b.TextContent));
+
+        // Asked, Rename… makes way: the two answers stand alone.
         await view.InvokeAsync(() => view.FindAll(".rep-own button").Single(b => b.TextContent == "Remove this collection…").ClickAsync(new MouseEventArgs()));
+        Assert.Equal(["Remove the collection", "Cancel"], view.FindAll(".rep-own button:not([disabled])").Select(b => b.TextContent));
         Assert.Equal("“Recital” goes; its pieces stay in your repertoire.", view.Find(".section-note").TextContent);
         await view.InvokeAsync(() => view.FindAll(".rep-own button").Single(b => b.TextContent == "Remove the collection").ClickAsync(new MouseEventArgs()));
 

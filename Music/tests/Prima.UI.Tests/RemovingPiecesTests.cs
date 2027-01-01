@@ -78,7 +78,7 @@ public class RemovingPiecesTests
         page.WaitForAssertion(() => Assert.Contains(page.FindAll("button"), b => b.TextContent == "Remove from the Library…"));
         await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove from the Library…").ClickAsync(new MouseEventArgs()));
         Assert.Equal("This piece is from your collection. It stays out if you import the collection again, until you restore it from the Library. Your runs on it still count.",
-            page.Find(".piece-about [role=status]").TextContent);
+            page.Find(".piece-about .control-row > [role=status]").TextContent);
 
         await page.InvokeAsync(() => page.FindAll("button").Single(b => b.TextContent == "Remove").ClickAsync(new MouseEventArgs()));
 

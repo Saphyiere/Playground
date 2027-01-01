@@ -1,0 +1,117 @@
+@*
+    A key that asks before it acts (remove, dismiss, clear, throw away), the same wherever Prima asks first. Tapped, the key turns
+    into the one that takes the question back, in the same place and at least as big, and the key that does it comes beside it.
+    So a second tap in the same place takes the question back: it never does what was only asked about. The key that does it is
+    never pressed from the piano.
+
+    The key that does it comes after the place, where the row has its room; before it (Before) where the key sits at the end of
+    its row; and at the row's end (Last) in a row of several asking keys, so the others keep their places. The asking key stays
+    in the place while it's hidden, so the place can't be smaller than the key was. In a bar with no room to spare, the keys
+    beside the asking key make way for the key that does it (MakeWay): they stay where they are, hidden, and it lies over their
+    room, so the bar is as it was up to the place however full it is. (Dropped instead, a bar too full for its screen closed up
+    and slid its next key under the finger: the Convert PDF bar at 1280 × 800, measured 1 January 2027.)
+
+    The owner's rule, 31 December 2026: a control stays put under the finger, and a second tap in the same place must never do
+    something else.
+*@
+<span class="ask-first @(Asking ? "asking" : null) @(Last ? "ask-last" : null) @Class">
+    @if (Before)
+    {
+        @Beside
+    }
+    <span class="ask-place">
+        <button type="button" class="@AskClass" disabled="@(Disabled || Asking)" aria-hidden="@(Asking ? "true" : null)" @attributes="Key" @onclick="() => Set(true)">@Label</button>
+        @if (Asking)
+        {
+            <button type="button" class="mu-btn @KeyClass ask-no" data-piano="off" data-action="@NoAction" disabled="@Busy" @onclick="() => Set(false)">@No</button>
+        }
+    </span>
+    @if (!Before)
+    {
+        @Beside
+    }
+</span>
+
+@code {
+    /// <summary>The asking key's words, ending in an ellipsis: "Remove from the Library…".</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>The words of the key that does it: "Remove".</summary>
+    [Parameter, EditorRequired] public string Yes { get; set; } = "";
+
+    /// <summary>The words of the key that takes the question back.</summary>
+    [Parameter] public string No { get; set; } = "Cancel";
+
+    /// <summary>Whether the question is open. The screen keeps it, since what it says under the keys goes by it.</summary>
+    [Parameter] public bool Asking { get; set; }
+
+    [Parameter] public EventCallback<bool> AskingChanged { get; set; }
+
+    [Parameter] public EventCallback OnYes { get; set; }
+
+    /// <summary>The key that does it comes before the place: for a key at the end of its row.</summary>
+    [Parameter] public bool Before { get; set; }
+
+    /// <summary>The key that does it goes to the row's end: for a row of several asking keys.</summary>
+    [Parameter] public bool Last { get; set; }
+
+    /// <summary>The key that does it in a plain key's colours, where its row has a main key of its own.</summary>
+    [Parameter] public bool Quiet { get; set; }
+
+    /// <summary>The asking key is off: another question is open in its row.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The answer is being carried out: both keys are off.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The asking key's classes: a key, or a quiet one at the far end of its row ("text-key away").</summary>
+    [Parameter] public string AskClass { get; set; } = "mu-btn";
+
+    /// <summary>A class for the two keys that answer: their size in a row of small keys ("lb-small").</summary>
+    [Parameter] public string? KeyClass { get; set; }
+
+    /// <summary>A class for the whole: "away" where it stands at the far end of its row.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>What a test or a script finds the answering keys by.</summary>
+    [Parameter] public string? YesAction { get; set; }
+
+    [Parameter] public string? NoAction { get; set; }
+
+    /// <summary>Another key that does it, after the first: without a backup, when one couldn't be made.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// The keys beside the asking key (before it with Before, after it otherwise) that make way for the key that does it: always
+    /// drawn, here; hidden while the question is open, which is also when the screen turns them off.
+    /// </summary>
+    [Parameter] public RenderFragment? MakeWay { get; set; }
+
+    /// <summary>The asking key's own attributes (data-action, data-piano…).</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Key { get; set; }
+
+    // Beside the place: the key that does it, once it's asked, over the keys that make way for it where there are some.
+    private RenderFragment Beside => @<text>
+        @if (MakeWay is not null)
+        {
+            <span class="ask-room">
+                <span class="ask-made-way" aria-hidden="@(Asking ? "true" : null)">@MakeWay</span>
+                @if (Asking)
+                {
+                    @Does
+                }
+            </span>
+        }
+        else if (Asking)
+        {
+            @Does
+        }
+    </text>;
+
+    private RenderFragment Does => @<text>
+        <button type="button" class="mu-btn @(Quiet ? null : "mu-primary") @KeyClass ask-yes" data-piano="off" data-action="@YesAction" disabled="@Busy" @onclick="OnYes">@Yes</button>
+        @ChildContent
+    </text>;
+
+    private Task Set(bool asking) => asking == Asking ? Task.CompletedTask : AskingChanged.InvokeAsync(asking);
+}

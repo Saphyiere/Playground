@@ -279,6 +279,51 @@ public class SettingsTests
         Assert.Equal(12, view.FindAll("#problems .problem").Count);
     }
 
+    // Problems asks before it clears. Two taps in the asking key's own place only ask and take the question back (the owner's rule,
+    // 31 December 2026: a second tap in the same place never does something else).
+    [Fact]
+    public async Task ClearingProblemsAsksFirstAndASecondTapInTheSamePlaceKeepsThem()
+    {
+        await using var host = new ComponentHost();
+        host.Problems.Keep("Error", "Prima.Test", "A problem to keep");
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("settings?tab=app&section=problems");
+        var view = host.Context.Render<Settings>();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("#problems .problem")));
+        IElement Clear() => view.FindAll("#problems button").Single(b => b.TextContent == "Clear…");
+
+        await SecondTap.TakesTheQuestionBack(view, Clear, "Clear");
+        Assert.Single(host.Problems.Recent());
+        Assert.Single(view.FindAll("#problems .problem"));
+
+        await view.InvokeAsync(() => Clear().ClickAsync(new MouseEventArgs()));
+        await view.InvokeAsync(() => view.FindAll("#problems button").Single(b => b.TextContent == "Clear").ClickAsync(new MouseEventArgs()));
+
+        Assert.Empty(host.Problems.Recent());
+        Assert.Empty(view.FindAll("#problems .problem"));
+    }
+
+    // Claude's key asks before it goes, the same way.
+    [Fact]
+    public async Task RemovingClaudesKeyAsksFirstAndASecondTapInTheSamePlaceKeepsIt()
+    {
+        await using var host = new ComponentHost();
+        var keys = host.Context.Services.GetRequiredService<Playground.AI.Assist.IAssistKeyStore>();
+        await keys.SetAsync("test-key-a1B2");
+        host.Context.Services.GetRequiredService<NavigationManager>().NavigateTo("settings?tab=claude");
+        var view = host.Context.Render<Settings>();
+        IElement Remove() => view.FindAll("#claude button").Single(b => b.TextContent == "Remove…");
+        view.WaitForAssertion(() => Remove());
+
+        await SecondTap.TakesTheQuestionBack(view, Remove, "Remove key");
+        Assert.Equal("test-key-a1B2", await keys.GetAsync());
+
+        await view.InvokeAsync(() => Remove().ClickAsync(new MouseEventArgs()));
+        await view.InvokeAsync(() => view.FindAll("#claude button").Single(b => b.TextContent == "Remove key").ClickAsync(new MouseEventArgs()));
+
+        Assert.Null(await keys.GetAsync());
+        Assert.Contains("The key is off this tablet.", view.Find("#claude").TextContent);
+    }
+
     // The page's browser, keeping what was put on the clipboard.
     private sealed class Clipboard(BrowserStub browser) : BrowserStub, Microsoft.JSInterop.IJSRuntime
     {

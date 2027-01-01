@@ -61,16 +61,11 @@ else if (note is not null)
             @if (shown is not null)
             {
                 <span class="rep-own">
-                    @if (dropping)
-                    {
-                        <button type="button" class="mu-btn mu-primary lb-small" @onclick="Drop">Remove the collection</button>
-                        <button type="button" class="mu-btn lb-small" @onclick="() => dropping = false">Cancel</button>
-                    }
-                    else
+                    @if (!dropping)
                     {
                         <button type="button" class="text-key" @onclick="() => Name(shown.Id)">Rename…</button>
-                        <button type="button" class="text-key away" @onclick="() => dropping = true">Remove this collection…</button>
                     }
+                    <AskFirst Label="Remove this collection…" Yes="Remove the collection" OnYes="Drop" @bind-Asking="dropping" Before="true" AskClass="text-key away" KeyClass="lb-small" />
                 </span>
             }
         </div>

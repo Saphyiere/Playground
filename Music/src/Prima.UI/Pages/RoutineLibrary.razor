@@ -211,19 +211,10 @@ else
                         @* One being asked just now stays: what Claude sends back would have nowhere to go. Taking one off asks first. *@
                         @if (job.State is not (RoutineGenerationState.Queued or RoutineGenerationState.Running))
                         {
-                            @if (dismissing == job.Id)
-                            {
-                                <span class="routine-request-actions">
-                                    <button type="button" class="mu-btn mu-primary" data-piano="off" data-action="routine-dismiss-confirm" disabled="@busy" @onclick="() => Dismiss(job.Id)">Dismiss it</button>
-                                    <button type="button" class="mu-btn" data-piano="off" @onclick="() => dismissing = null">Cancel</button>
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="routine-request-actions">
-                                    <button type="button" class="mu-btn" data-piano="off" data-action="routine-dismiss" @onclick="() => dismissing = job.Id">Dismiss…</button>
-                                </span>
-                            }
+                            <span class="routine-request-actions">
+                                <AskFirst Label="Dismiss…" Yes="Dismiss it" OnYes="() => Dismiss(job.Id)" Asking="dismissing == job.Id" AskingChanged="@(on => dismissing = on ? job.Id : null)" Before="true" Busy="busy"
+                                          data-action="routine-dismiss" data-piano="off" YesAction="routine-dismiss-confirm" />
+                            </span>
                         }
                     </li>
                 }

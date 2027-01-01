@@ -183,25 +183,20 @@ else
                         {
                             <button type="button" class="mu-btn" data-piano="off" @onclick="ReadTheNotes">Convert PDF again</button>
                         }
-                        @if (removing)
+                        <AskFirst Label="Remove from the Library…" Yes="Remove" OnYes="Remove" @bind-Asking="removing" />
+                        @* One of Prima's own goes as an import does, and stays out: Prima doesn't put it back by itself. A collection's too.
+                           Said on the keys' own line, in what's left of it: under them it made About taller, and a front that fits
+                           its screen then moved the keys up from under the finger (60 px at 1557 × 973 and 800 × 1280, measured
+                           1 January 2027). *@
+                        @if (removing && piece.Origin == "bundle")
                         {
-                            <button type="button" class="mu-btn mu-primary" data-piano="off" @onclick="Remove">Remove</button>
-                            <button type="button" class="mu-btn" @onclick="() => removing = false">Cancel</button>
+                            <p class="control-note beside" role="status">This is one of Prima's own pieces. You can restore Prima's pieces from the Library. Your runs on it still count.</p>
                         }
-                        else
+                        else if (removing && piece.Origin == "collection")
                         {
-                            <button type="button" class="mu-btn" @onclick="() => removing = true">Remove from the Library…</button>
+                            <p class="control-note beside" role="status">This piece is from your collection. It stays out if you import the collection again, until you restore it from the Library. Your runs on it still count.</p>
                         }
                     </div>
-                    @* One of Prima's own goes as an import does, and stays out: Prima doesn't put it back by itself. A collection's too. *@
-                    @if (removing && piece.Origin == "bundle")
-                    {
-                        <p class="section-note" role="status">This is one of Prima's own pieces. You can restore Prima's pieces from the Library. Your runs on it still count.</p>
-                    }
-                    else if (removing && piece.Origin == "collection")
-                    {
-                        <p class="section-note" role="status">This piece is from your collection. It stays out if you import the collection again, until you restore it from the Library. Your runs on it still count.</p>
-                    }
                 }
             </text>;
         }

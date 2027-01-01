@@ -232,25 +232,24 @@ else
                 <div class="mu-readout" data-cost-kind="recheck" data-cost-unknown="@(job.HasUnknownCost ? "true" : "false")"><span class="mu-readout-label">@(job.HasUnknownCost ? "Recheck cost so far" : "Recheck cost")</span><span class="mu-readout-value">@Money(job.KnownCost)@(job.HasUnknownCost ? " + unknown" : "")</span></div>
             }
             <div class="piece-actions">
-                @if (job is null)
-                {
-                    <button type="button" data-piano="off" class="mu-btn" data-action="edit-source" disabled="@(!prepared)" @onclick="EditSource">Check PDF bars</button>
-                }
-                <button type="button" data-piano="off" class="mu-btn" disabled="@(!CanListen || whole is null)" aria-label="@(CanListen ? "Listen: the piano plays the reading" : "Listen needs the piano, playing notes from the tablet (Settings)")" @onclick="() => Listen(null)">@(listeningFrom == 0 ? "Stop" : "Listen")</button>
                 @if (job is not null)
                 {
+                    @ListenKey
                     <button type="button" data-piano="off" class="mu-btn" data-action="new-conversion" @onclick="NewConversion">New conversion</button>
                     <button type="button" data-piano="off" class="mu-btn mu-primary" data-action="keep-reading" disabled="@(!result.Ok || keeping)" @onclick="Keep">@if (keeping) { <Busy /><span>Keeping</span> } else { <span>Keep</span> }</button>
                 }
-                else if (throwing)
-                {
-                    <button type="button" data-piano="off" class="mu-btn" @onclick="ThrowAway">Throw it away</button>
-                    <button type="button" data-piano="off" class="mu-btn" @onclick="() => throwing = false">Keep reviewing</button>
-                }
                 else
                 {
-                    <button type="button" data-piano="off" class="mu-btn" @onclick="() => throwing = true">Throw away…</button>
-                    <button type="button" data-piano="off" class="mu-btn mu-primary" disabled="@(!result.Ok || keeping)" @onclick="Keep">@if (keeping) { <Busy /><span>Keeping</span> } else { <span>Keep</span> }</button>
+                    @* Asked whether to throw the reading away, the two keys before make way for the answer, which lies over their
+                       room: the bar has none to spare, and Keep after it holds the place. Keep is off meanwhile, as it was gone
+                       before: beside "Keep reviewing" it would read as the question's answer, and it keeps the reading. *@
+                    <AskFirst Label="Throw away…" Yes="Throw it away" No="Keep reviewing" OnYes="ThrowAway" @bind-Asking="throwing" Before="true" Quiet="true" data-piano="off">
+                        <MakeWay>
+                            <button type="button" data-piano="off" class="mu-btn" data-action="edit-source" disabled="@(!prepared || throwing)" @onclick="EditSource">Check PDF bars</button>
+                            @ListenKey
+                        </MakeWay>
+                    </AskFirst>
+                    <button type="button" data-piano="off" class="mu-btn mu-primary" disabled="@(!result.Ok || keeping || throwing)" @onclick="Keep">@if (keeping) { <Busy /><span>Keeping</span> } else { <span>Keep</span> }</button>
                 }
             </div>
         }
@@ -994,6 +993,9 @@ else
             keeping = false;
         }
     }
+
+    // The bar's Listen: the piano plays the reading from its start, or stops. Off while the reading is asked about.
+    private RenderFragment ListenKey => @<button type="button" data-piano="off" class="mu-btn" disabled="@(!CanListen || whole is null || throwing)" aria-label="@(CanListen ? "Listen: the piano plays the reading" : "Listen needs the piano, playing notes from the tablet (Settings)")" @onclick="() => Listen(null)">@(listeningFrom == 0 ? "Stop" : "Listen")</button>;
 
     private async Task ThrowAway()
     {

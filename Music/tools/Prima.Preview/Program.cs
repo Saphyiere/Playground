@@ -11,6 +11,7 @@ using Prima.Core.Keyboard;
 using Prima.Core.Music;
 using Prima.Core.Practice;
 using Prima.Core.Routines;
+using Prima.Core.Transcription;
 using Prima.Preview;
 using Prima.Preview.Components;
 using Prima.UI;
@@ -18,6 +19,7 @@ using Prima.UI.Host;
 using Prima.UI.Practice;
 using Prima.UI.Routines;
 using Prima.UI.Storage;
+using Prima.UI.Transcription;
 
 var dbPath = Path.Combine(AppContext.BaseDirectory, "preview.db");
 var builder = WebApplication.CreateBuilder(args);
@@ -338,6 +340,17 @@ app.MapGet("/claude/spend", async (PrimaStore store) =>
             "Read.", "{}", "{}", 1, new Usage(0, 0, 0, 0, cost, TimeSpan.Zero), "preview", ""), piece.Id);
     }
     return Results.Text("spent");
+});
+// A reading waiting on a PDF to be looked over, as a conversion leaves one (the preview can't run a conversion): the saved
+// systems, whatever the PDF. Open the piece and tap Convert PDF for its review, with Throw away… and Keep.
+app.MapGet("/seed/reading/{id}", async (string id, PrimaStore store) =>
+{
+    if ((await store.GetPiecesAsync()).FirstOrDefault(p => p.Id == id) is not { IsPdf: true }) return Results.Text("no PDF with that id");
+    var systems = PreviewClaude.SavedSystems;
+    var draft = new ReadingDraft(true, "", ReadingScore.Mei(ReadingScore.Build(systems).Score), [], [.. systems.Select((_, i) => new SystemStatus(1, i + 1, SystemStep.Done, ""))],
+        0.44m, TimeSpan.FromSeconds(48), [.. systems], 1, 1);
+    await store.SaveReadingAsync(id, JsonSerializer.Serialize(draft, AssistSchema.Json));
+    return Results.Text($"a reading of {systems.Count} systems waits on {id}");
 });
 
 // What Settings › Updates shows: "ready" (1.0.7 installed, 1.0.9 out), "pc" (a build from the PC), "current" (1.0.9, the newest),

@@ -39,11 +39,20 @@ public class YourDataTests
         var view = AppAndData(host);
         Assert.Equal(["Start over", "Remove library", "Reset settings"], Keys(view));
 
-        // Asked: what goes, what stays, and the copy kept first. Left as it is, nothing's done.
+        // Asked: what goes, what stays, and the copy kept first. The three keep their places, off (the one asked is hidden under the
+        // key that takes the question back), and the key that does it is the only other one to press. Left as it is, nothing's done.
         await Tap(view, key);
-        Assert.Equal(["confirm-reset", "cancel-reset"], Keys(view));
+        Assert.Equal(["cancel-reset", "confirm-reset"], Keys(view));
+        Assert.Equal(["Start over", "Remove library", "Reset settings"], Off(view));
         await Tap(view, "cancel-reset");
         Assert.Equal(["Start over", "Remove library", "Reset settings"], Keys(view));
+        Assert.Empty(Off(view));
+        Assert.False(await Done(host, key));
+
+        // Two taps in the asking key's own place only ask and take the question back (the owner's rule, 31 December 2026: a second
+        // tap in the same place never does something else).
+        await SecondTap.TakesTheQuestionBack(view, () => view.Find($".data-keys [data-setting-reset='{key}']"),
+            key switch { "Start over" => "Clear practice progress", "Remove library" => "Remove all pieces", _ => "Reset settings" });
         Assert.False(await Done(host, key));
 
         // Asked twice, it's done, a copy of everything kept first and held under its name.
@@ -60,7 +69,7 @@ public class YourDataTests
         var again = AppAndData(host);
         await Tap(again, key);
         await Tap(again, "confirm-reset");
-        Assert.Equal(["confirm-reset", "reset-without-backup", "cancel-reset"], Keys(again));
+        Assert.Equal(["cancel-reset", "confirm-reset", "reset-without-backup"], Keys(again));
         Assert.False(await Done(host, key));
 
         await Tap(again, "reset-without-backup");
@@ -207,8 +216,10 @@ public class YourDataTests
         return host.Context.Render<Settings>();
     }
 
-    // Persistent reset names and the available actions.
-    private static string[] Keys(IRenderedComponent<Settings> view) => [.. view.FindAll(".data-keys button").Select(b => (b.GetAttribute("data-setting-reset") ?? b.GetAttribute("data-action"))!)];
+    // The row's keys that can be pressed, by their reset's name or what they do; and the ones that are there but off.
+    private static string[] Keys(IRenderedComponent<Settings> view) => [.. view.FindAll(".data-keys button:not([disabled])").Select(b => (b.GetAttribute("data-setting-reset") ?? b.GetAttribute("data-action"))!)];
+
+    private static string[] Off(IRenderedComponent<Settings> view) => [.. view.FindAll(".data-keys button[disabled]").Select(b => (b.GetAttribute("data-setting-reset") ?? b.GetAttribute("data-action"))!)];
 
     private static Task Tap(IRenderedComponent<Settings> view, string action) =>
         view.InvokeAsync(() => view.Find($".data-keys [data-setting-reset='{action}'], .data-keys [data-action='{action}']").ClickAsync(new MouseEventArgs()));

@@ -67,15 +67,8 @@ else
     {
         <div class="control-row rep-name">
             <input class="text-field" type="text" aria-label="The routine's name" maxlength="60" value="@typed" @oninput="e => typed = e.Value?.ToString()" @onkeydown="NameKey" @onblur="Rename" />
-            @if (dropping)
-            {
-                <button type="button" class="mu-btn mu-primary" data-piano="off" data-action="routine-remove-confirm" disabled="@busy" @onclick="Remove">Remove</button>
-                <button type="button" class="mu-btn" data-piano="off" @onclick="() => dropping = false">Cancel</button>
-            }
-            else
-            {
-                <button type="button" class="text-key away" data-action="routine-remove" @onclick="() => dropping = true">Remove this routine…</button>
-            }
+            <AskFirst Label="Remove this routine…" Yes="Remove" OnYes="Remove" @bind-Asking="dropping" Before="true" Class="away" AskClass="text-key away" Busy="busy"
+                      data-action="routine-remove" YesAction="routine-remove-confirm" />
         </div>
         @if (dropping)
         {

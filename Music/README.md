@@ -438,7 +438,9 @@ Claude in the preview is a stand-in that never calls the API (`tools/Prima.Previ
 on (one ending `a1B2`) and `/claude/key?clear=true` takes it off; `/claude/file` leaves a `claude-key.txt` for Settings to find;
 `/claude/spend` adds three pieces read this month. A PDF's systems are read from saved readings of Czerny's No. 13, whatever the
 PDF. `/claude/script?delay=…` sets how long each answer takes, in ms, and `?fail=OutOfCredit&after=2` (or `KeyRejected`,
-`SpendLimit`, `Busy`, `Offline`, `Cannot`) makes it fail after that many systems.
+`SpendLimit`, `Busy`, `Offline`, `Cannot`) makes it fail after that many systems. `/seed/reading/{id}` leaves a reading of
+those systems waiting on a PDF piece, as a conversion would: open the piece and tap Convert PDF to look it over, with Throw
+away… and Keep.
 
 ## Licences
 
