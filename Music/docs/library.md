@@ -683,7 +683,7 @@ another way to read the music.
   leaving them out, says so, and the run ends with an error, exit code 1 (decided 15 November; before, it left the source out
   and ended as if all was well).
 - **Humdrum** is engraved by Verovio's build that reads it (`verovio-module-hum.mjs` from the npm package of the app's
-  version, 6.4.1), while the app's own copy leaves Humdrum out. The MEI it makes is what the app reads. A chorale is set on the grand
+  version, 6.5.0), while the app's own copy leaves Humdrum out. The MEI it makes is what the app reads. A chorale is set on the grand
   staff with Verovio's `satb2gs` filter (soprano and alto above, tenor and bass below).
 - **MuseScore files** are converted to MusicXML with webmscore 1.2.1 (MuseScore's engine for the web, GPL, used only by the
   tool), one file a run, since after some files its memory breaks and every later file fails; under Node 22 it needs Node's own
@@ -908,7 +908,11 @@ The design in §6:
 - **Mutopia's LilyPond** doesn't convert cleanly, so A2 stays PDF-first until a better route is found.
 - **The device.** Verovio's start-up and layout time in the WebView, pdf.js memory at 2190 px, and the CSS density are all
   untested on the tablet. Time them in the first build.
-- **The 7.4 MB Verovio asset.** Pin one exact version (6.4.1 was tested here) and ship it as a separate file.
+- **The 7.4 MB Verovio asset.** Pin one exact version (6.4.1 was tested here) and ship it as a separate file. (Now 6.5.0,
+  8.3 MB, since 1 January 2027. The bundle's music was prepared with 6.3.0 and hasn't been prepared again. A newer Verovio can
+  give a file's notes other ids: 6.5.0 reads a MusicXML file into the same notes as 6.4.1 with every id different, so preparing
+  the bundle again would rewrite the ids of its 133 MusicXML pieces. A tablet that has a piece already keeps the music it
+  stored, and what's kept against its notes with it.)
 - **Grading.** The rule grader and the repertoire-to-reading offset are untested. Calibrate them on your own playing.
 - **For the owner:** whether you have the LP-1 pedal unit or a Bluetooth turner. Which teaching books you already know, since
   pieces you've practiced are no longer sight-reading. Whether hymns and Lieder belong in the Library.

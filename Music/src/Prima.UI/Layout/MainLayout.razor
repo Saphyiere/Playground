@@ -79,7 +79,7 @@
 
         try
         {
-            // Verovio is a 7 MB script: it loads in the background now, so the first sheet doesn't wait for it.
+            // Verovio is an 8 MB script: it loads in the background now, so the first sheet doesn't wait for it.
             if (sheet is null)
             {
                 sheet = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Prima.UI/Components/Sheet.razor.js");

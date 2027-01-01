@@ -12,9 +12,12 @@ const settle = async (turns = 20) => {
     for (let i = 0; i < turns; i++) await new Promise(resolve => setImmediate(resolve));
 };
 
+// A text among a song's words as the sheet measures it: a syllable (its text holds Verovio's "text" span), or the hyphen after one.
+const word = (left, right, syllable = true) => ({ querySelector: what => syllable && what === ".text" ? {} : null, getBoundingClientRect: () => ({ left, right, bottom: 10, width: right - left }) });
+
 // A part's drawing: so many lines, the glyphs it carries, and whether a song's words run together on it.
 const drawing = (lines, glyphs = ["E0A4"], crowded = false) =>
-    `<svg><defs>${glyphs.map(g => `<g id="${g}-x"><path d="M0 0"/></g>`).join("")}</defs>${`<g class="system"${crowded ? " data-crowded" : ""}></g>`.repeat(lines)}</svg>\n`;
+    `<svg><defs>${glyphs.map(g => `<path id="${g}-x" transform="scale(1,-1)" d="M 0 0 Z" />`).join("")}</defs>${`<g class="system"${crowded ? " data-crowded" : ""}></g>`.repeat(lines)}</svg>\n`;
 
 function harness({ words = false, music = "<mei><measure/><measure/><measure/></mei>" } = {}) {
     const [asked, told, errors, frames, workers] = [[], [], [], [], []];
@@ -50,8 +53,7 @@ function harness({ words = false, music = "<mei><measure/><measure/><measure/></
             this.parts.push({
                 html, style: {},
                 querySelector: () => null,
-                querySelectorAll: what => what === ".system" ? Array(lines).fill({}) : what === ".syl text" && together
-                    ? [{ getBoundingClientRect: () => ({ left: 0, right: 30, bottom: 10, width: 30 }) }, { getBoundingClientRect: () => ({ left: 20, right: 50, bottom: 10, width: 30 }) }] : [],
+                querySelectorAll: what => what === ".system" ? Array(lines).fill({}) : what === ".syl text" && together ? [word(0, 30), word(20, 50)] : [],
             });
         },
         replaceChildren(...parts) { this.parts = parts; },
@@ -150,7 +152,7 @@ test("a scroll's parts go on the paper as they come, spaced as one page's lines,
     assert.deepEqual(paper.parts.map(part => part.style.marginTop), [share(24), share(vm.runInContext("seam", context)), share(vm.runInContext("seam", context))]);
     assert.deepEqual(paper.parts.map(part => part.style.marginBottom), [undefined, undefined, share(24)]);
     // A glyph's outline comes once, with the part that first has it.
-    assert.deepEqual(paper.parts.map(part => [...part.html.matchAll(/<g id="(\w+)-x">/g)].map(m => m[1])), [["E0A4", "E050"], ["E062"], []]);
+    assert.deepEqual(paper.parts.map(part => [...part.html.matchAll(/<path id="(\w+)-x"/g)].map(m => m[1])), [["E0A4", "E050"], ["E062"], []]);
 
     // Painted, once the browser has: the scroll is one page to .NET. Kept for this size once its time map has come.
     while (frames.length) frames.shift()();
@@ -241,6 +243,16 @@ test("a song is kept out of sight until all of it is drawn with its words apart"
     assert.deepEqual(told.map(said => said.slice(0, 4)), [["Progress", 2, 2, "done"]]);
     // A sonata whose file has a few words under its notes isn't a song: its lines show as they come.
     assert.equal(context.wordy("<measure/><measure/><measure><syl>pp</syl></measure>"), false);
+});
+
+test("the hyphen between two syllables isn't a word run into them", () => {
+    const { context } = harness({ words: true });
+    const music = texts => ({ querySelectorAll: what => what === ".syl text" ? texts : [] });
+    // "some-bod-y": each hyphen fills the room left for it, up against the syllables either side, on a line that isn't squeezed.
+    assert.equal(context.crowded(music([word(0, 30), word(30, 36, false), word(36, 60), word(60, 66, false), word(66, 80)])), false);
+    // The syllables themselves run together, with the hyphen or without: the line was squeezed.
+    assert.equal(context.crowded(music([word(0, 30), word(28, 32, false), word(30.5, 60)])), true);
+    assert.equal(context.crowded(music([word(0, 30), word(30.5, 60)])), true);
 });
 
 test("a sheet that goes while its piece is being laid out ends the engraver's worker, and another is started", async () => {

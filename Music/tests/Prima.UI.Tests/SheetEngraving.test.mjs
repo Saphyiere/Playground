@@ -47,7 +47,9 @@ function piece(bars) {
         const bar = i + 1;
         const count = [4, 8, 16, 4, 8][bar % 5];
         const right = count === 4 ? notes(bar, 1, 4) : `<beam>${notes(bar, 1, count / 2)}</beam><beam>${notes(bar, 1, count / 2).replaceAll(`n${bar}-1-`, `n${bar}-1b-`)}</beam>`;
-        return `<measure n="${bar}" xml:id="m${bar}"><staff n="1"><layer n="1">${right}</layer></staff><staff n="2"><layer n="1">${notes(bar, 2, 4)}</layer></staff></measure>`;
+        // Its first bar has words: a tempo (bold) and a direction (italic), so its first part carries two styles of the text face.
+        const words = bar === 1 ? `<tempo staff="1" tstamp="1">Andante</tempo><dir staff="1" tstamp="1" place="below">dolce</dir>` : "";
+        return `<measure n="${bar}" xml:id="m${bar}"><staff n="1"><layer n="1">${right}</layer></staff><staff n="2"><layer n="1">${notes(bar, 2, 4)}</layer></staff>${words}</measure>`;
     }).join("");
     return `<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0"><meiHead><fileDesc><titleStmt><title>A test piece</title></titleStmt><pubStmt/></fileDesc></meiHead>`
         + `<music><body><mdiv><score><scoreDef meter.count="4" meter.unit="4">`
@@ -60,7 +62,7 @@ const context = vm.createContext({});
 vm.runInContext(sheet.replace(/^export /gm, ""), context);
 const [partHeight, seam] = [vm.runInContext("partHeight", context), vm.runInContext("seam", context)];
 const paper = { font: "Leipzig", scale: 100, pageWidth: 2400, adjustPageHeight: true, breaks: "auto", minLastJustification: 0.8, header: "none", footer: "none", pageMarginLeft: 50, pageMarginRight: 24,
-    svgViewBox: true, svgHtml5: true, fontTextLiberation: true, lyricSize: 4.5, lyricWordSpace: 1.2 };
+    svgViewBox: true, svgHtml5: true, svgTextEmbedFont: true, lyricSize: 4.5, lyricWordSpace: 1.2 };
 const [top, bottom] = [24, 24];
 const parts = { ...paper, pageHeight: partHeight, pageMarginTop: 0, pageMarginBottom: 0 };
 const tall = { ...paper, pageHeight: 60000, pageMarginTop: top, pageMarginBottom: bottom };
@@ -92,7 +94,11 @@ test("the worker lays a piece out, counts its lines, and draws each part with on
     assert.match(drawn[0], /<style type="text\/css">#\w+ g\.ending/);
     assert.doesNotMatch(drawn[0], /@font-face/);
     for (const svg of drawn.slice(1)) assert.doesNotMatch(svg, /<style/);
-    assert.match(ask("page", 1, "all"), /@font-face[^}]*"Liberation"/);
+    // Asked for all of it, the first part has the text face's styles its words are set in (bold and italic), a style sheet each.
+    const faces = [...ask("page", 1, "all").matchAll(/<style[^>]*>\s*@font-face\s*\{\s*font-family:\s*'Tinos';[^}]*?font-weight:\s*(\w+);\s*font-style:\s*(\w+);\s*\}\s*<\/style>/g)].map(m => `${m[1]} ${m[2]}`);
+    assert.deepEqual(faces.sort(), ["bold normal", "normal italic"]);
+    // The words are set in that face, and asked for by its name first.
+    assert.match(drawn[0], /<svg class="definition-scale"[^>]* font-family="Tinos, serif"/);
     // Every part is the same drawing's: the first part's rules, by its id, hold for them all.
     const ids = new Set(drawn.map(svg => svg.match(/<svg [^>]*id="(\w+)"/)[1]));
     assert.equal(ids.size, 1);
@@ -106,6 +112,61 @@ test("the worker lays a piece out, counts its lines, and draws each part with on
     assert.throws(() => ask("load", "<not-mei/>", parts, null), /couldn't read the music/);
     // Only some of its bars: one part, its lines not counted.
     assert.equal(JSON.stringify(ask("load", mei, parts, "6-9")), '{"pages":1,"lines":0}');
+});
+
+test("the worker draws with Leland once it's given the font's file and metadata, and with Leipzig until then", () => {
+    const { ask } = startWorker();
+    const clef = () => {
+        ask("load", piece(2), { ...parts, font: "Leland" }, null);
+        return ask("page", 1, "none").match(/<path id="E050-\w+"[^>]*? d="([^"]+)"/)[1];
+    };
+    const leipzig = clef();
+    const folder = new URL("../../src/Prima.UI/wwwroot/verovio/", import.meta.url);
+    ask("font", "Leland", new Uint8Array(readFileSync(new URL("Leland.otf", folder))), readFileSync(new URL("leland_metadata.json", folder), "utf8"));
+    const leland = clef();
+    assert.notEqual(leland, leipzig, "the G clef's outline is Leland's own");
+    // Leipzig is still Leipzig, and another font's name isn't taken for Leland.
+    ask("load", piece(2), { ...parts, font: "Leipzig" }, null);
+    assert.equal(ask("page", 1, "none").match(/<path id="E050-\w+"[^>]*? d="([^"]+)"/)[1], leipzig);
+});
+
+test("the music's words keep their own face: a flat or a natural among them, and words a file names a font for", () => {
+    const { ask } = startWorker();
+    const [flat, natural] = ["\u266D", "\u266E"];
+    // A key's name with its signs, a chord symbol, and a direction as MuseScore writes one, with the font it was typed in.
+    const words = `<dir staff="1" tstamp="1" place="above"><rend fontstyle="italic">B${flat} major, then B${natural}</rend></dir><harm staff="1" tstamp="2" place="below">E${flat}7</harm>`
+        + `<dir staff="2" tstamp="3" place="below"><rend fontfam="FreeSerif" fontstyle="italic">cresc.</rend></dir>`;
+    const mei = piece(2).replace("</measure>", `${words}</measure>`);
+    // As Verovio draws it since 6.5.0: the signs Tinos hasn't come in the music font, upright, and the direction in its file's font.
+    const own = new verovio.toolkit();
+    own.setOptions(parts);
+    own.loadData(mei);
+    const raw = own.renderToSVG(1);
+    assert.equal((raw.match(/<tspan font-family="Leipzig" font-style="normal" font-size="\d+px">[\u266D\u266E]<\/tspan>/g) ?? []).length, 2);
+    assert.match(raw, /<tspan [^>]*class="rend" font-family="FreeSerif" font-style="italic">/);
+
+    ask("load", mei, parts, null);
+    for (const svg of [ask("page", 1, "none"), vm.runInContext("withOwnWords", context)(raw)]) {
+        // Each sign is among the words again: a piece of the text with its size and nothing else, so its face and slant are theirs.
+        assert.deepEqual([...svg.matchAll(/<tspan([^>]*)>([\u266D\u266E])<\/tspan>/g)].map(m => [m[1].trim().replace(/\d+/, "n"), m[2]]), [['font-size="npx"', flat], ['font-size="npx"', natural]]);
+        // The chord symbol's flat is one of the music font's own signs, and stays in it.
+        assert.match(svg, /<tspan font-family="Leipzig" font-size="\d+px">[\uE000-\uF8FF]<\/tspan>/);
+        // The direction is in the face of all the words, still slanted: no font is named but the music's.
+        assert.match(svg, /<tspan [^>]*class="rend" font-style="italic">\s*<tspan [^>]*class="text">\s*<tspan font-size="\d+px">cresc\.<\/tspan>/);
+        assert.deepEqual([...new Set([...svg.matchAll(/ font-family="([^"]+)"/g)].map(m => m[1]))].sort(), ["Leipzig", "Tinos, serif"]);
+    }
+});
+
+test("a song's syllables can be told from the hyphens Verovio draws between them", () => {
+    // A word over the first bar's first two notes, "some-body": since 6.5.0 its hyphen is a text as the syllables are.
+    const sung = (id, syllable) => [new RegExp(`<note xml:id="${id}"([^>]*)/>`), `<note xml:id="${id}"$1><verse n="1">${syllable}</verse></note>`];
+    const mei = piece(2).replace(...sung("n1-1-0", `<syl con="d" wordpos="i">some</syl>`)).replace(...sung("n1-1-1", `<syl wordpos="t">body</syl>`));
+    const own = new verovio.toolkit();
+    own.setOptions(parts);
+    own.loadData(mei);
+    const texts = [...own.renderToSVG(1).matchAll(/<g [^>]*class="syl"[^>]*>([\s\S]*?)<\/g>/g)].flatMap(group => [...group[1].matchAll(/<text[^>]*>[\s\S]*?<\/text>/g)].map(text => text[0]));
+    // What crowded() goes by: a syllable's text holds the span of an encoded text (class "text"), the hyphen's holds none.
+    assert.deepEqual(texts.map(text => [/class="text"/.test(text), text.replace(/<[^>]+>/g, "").trim()]), [[true, "some"], [false, "-"], [true, "body"]]);
 });
 
 test("what's asked before Verovio is ready is answered once it is, in order", () => {

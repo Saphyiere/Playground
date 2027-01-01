@@ -447,7 +447,9 @@ away… and Keep.
 
 The fonts (Instrument Serif and Instrument Sans) are under the SIL Open Font License; their licences are next to
 them in `src/Prima.UI/wwwroot/fonts`. Verovio (LGPL 3) and pdf.js (Apache 2.0) are in `src/Prima.UI/wwwroot`, each with its
-licence. The Library's music keeps its own terms, shown piece by piece in the app's credits (**Library → Where the music
+licence. Verovio carries its own fonts (Leipzig and Bravura for the music, Tinos for the words in it, all under the SIL Open
+Font License); the music font Leland, which it no longer carries, is beside it with its licence, the same one.
+The Library's music keeps its own terms, shown piece by piece in the app's credits (**Library → Where the music
 comes from**): public domain or CC0 from PDMX (the dataset itself is CC BY 4.0), and public domain, CC BY or CC BY-SA from the
 Mutopia Project; CC BY-SA is share-alike, a tier of its own, since whatever is made from such a piece keeps its licence. The
 local collection is credited the same way: its pieces from Sapp, the DCML and ASAP are CC BY-NC-SA 4.0, for

@@ -69,18 +69,20 @@ Music/
 
 ## Notation: real sheet music
 
-- **Engraved by Verovio** (6.4.1, LGPL 3.0, [verovio.org](https://www.verovio.org)), the open-source engraving library RISM
+- **Engraved by Verovio** (6.5.0, LGPL 3.0, [verovio.org](https://www.verovio.org)), the open-source engraving library RISM
   develops, used by many digital editions.
-  - Prima ships its single-file build, `verovio-toolkit-wasm.js`: 7.3 MB with WebAssembly inside. It goes in
-    `Prima.UI/wwwroot/verovio` with its licence and is loaded once in the background at start.
+  - Prima ships its single-file build, `verovio-toolkit-wasm.js`: 8.3 MB with WebAssembly inside. It goes in
+    `Prima.UI/wwwroot/verovio` with its licence and is loaded once in the background at start. That folder's README has
+    what the sheet takes from Verovio's output, to look at again when the file is updated.
   - In this cloud's Chromium it was ready in 0.2 s. A four-bar grand staff took under 50 ms to engrave in Node.
   - Verovio reads MEI, MusicXML, Humdrum and ABC. It writes SVG with ids, a time map (each note's onset in beats and ms) and
     MIDI.
 - **The sheet** is paper with ink: the tokens `--mu-sheet` (a warm white) and `--mu-sheet-ink` (near black), the same in both
   looks. Studio sets it in the device's dark bezel, with the LCD readouts on the bezel. Vinyl lays it on the teal ground like
   an insert from a sleeve.
-- **Music fonts:** Leipzig (Verovio's default) to start, with Bravura and Leland in Settings → Notation. All three come inside
-  Verovio, so nothing else ships.
+- **Music fonts:** Leipzig (Verovio's default) to start, with Bravura and Leland in Settings → Notation. Leipzig and Bravura
+  come inside Verovio; since Verovio 6.5.0 Leland doesn't, so its font file and SMuFL metadata ship beside the toolkit and the
+  sheet gives them to Verovio when Leland is chosen.
 - **The grand staff** is used for passages, notes, ledger lines, intervals, chords, keys, keyboard jumps, play back, scales,
   arpeggios and finger patterns. The Rhythm drill uses a one-line rhythm staff.
 - **Size:** printed piano music's staff is about 7 to 8 mm tall. The sheet starts there on the 13-inch screen, and Settings has
@@ -736,7 +738,7 @@ If `library.md` isn't in yet when part 9 comes, the base above is built first an
   steady offset; the spread shows the rest.
 - **The piano's timing** (how even its MIDI timestamps are) is unknown until measured. The noise floor keeps small differences
   from being shown as faults.
-- **Verovio's start-up** on the tablet: about 7 MB of script. It loads in the background at start, and the first screens don't
+- **Verovio's start-up** on the tablet: about 8 MB of script. It loads in the background at start, and the first screens don't
   need it.
 - **The LGPL.** Verovio is used unchanged as a separate file, which the LGPL allows. Fine for a personal app; it would only
   matter if the app were shared.

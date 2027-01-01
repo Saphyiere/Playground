@@ -90,7 +90,7 @@ if (local)
     // Verovio's build that reads Humdrum (the app's version of Verovio), webmscore and abc2svg, from npm, installed once. abc2svg
     // 1.22.1 is the last its author put on npm (2022; npm now calls it unsupported), and does what's needed.
     modules = Path.Combine(cache, "node", "node_modules");
-    (string Name, string Version)[] packages = [("verovio", "6.4.1"), ("webmscore", "1.2.1"), ("abc2svg", "1.22.1")];
+    (string Name, string Version)[] packages = [("verovio", "6.5.0"), ("webmscore", "1.2.1"), ("abc2svg", "1.22.1")];
     if (packages.Any(package =>
     {
         var manifest = Path.Combine(modules, package.Name, "package.json");

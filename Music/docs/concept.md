@@ -1562,7 +1562,7 @@ See [plan.md](plan.md) for the project layout.
   paper's left edge as the last bar line does from its right. A sheet that prints fingering (the technique drills, the
   exercises) keeps a deeper top margin, and a mark's words go above the fingering, so the names of a wrong key and the note it
   was played for sit over their own note without covering the finger numbers.
-- **Words in the music** (a song's lyrics, directions, the tempo, fingering) are set in Liberation Serif, the face Verovio
+- **Words in the music** (a song's lyrics, directions, the tempo, fingering) are set in Tinos, the face Verovio
   measures them by and carries with it, so they're drawn as wide as it spaced them for on any device (Android has no Times,
   and its own serif is wider and taller: a song's syllables ran into each other there). The page takes the face from Verovio
   once and each drawing leaves it out. A song's lyrics go under the notes they're sung on, a little smaller than Verovio
@@ -1580,7 +1580,8 @@ See [plan.md](plan.md) for the project layout.
   al Fine", "poco a poco cresc.", "Allegro ma non troppo", "dim. e rit.", or a "ri - tar - dan - do" spaced out over its bars,
   however long), is never a line of a song: it doesn't count towards a piece being one, isn't moved under the notes, and stays
   with Lyrics off. One in French or German ("un peu en dehors") is read as any other words. Where a line's words still run
-  together (less than a pixel apart, measured as drawn), they get more room before they get smaller: Verovio fills each line to
+  together (less than a pixel apart, measured as drawn; the syllables only, since the hyphen Verovio draws inside a word
+  touches the syllables either side of it), they get more room before they get smaller: Verovio fills each line to
   the brim with bars, and justifying a line a little too full squeezes its words together at any size (a smaller size only lets
   more bars onto the line), so a passage's bars first break where they fit, then the room between words is doubled and then
   tripled (2.4 and 3.6 half-spaces against 1.2), which makes the busy bars wider and fewer a line. Only a bar too wide for the

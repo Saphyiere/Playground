@@ -18,7 +18,7 @@ const renderOwners = new Map();
 let sheetCount = 0;
 let toolkitPromise;
 
-// Verovio's toolkit, loaded once: a 7 MB script with WebAssembly inside. Called at start so the first sheet doesn't wait, nor
+// Verovio's toolkit, loaded once: an 8 MB script with WebAssembly inside. Called at start so the first sheet doesn't wait, nor
 // the first piece for its engraver.
 export function warm() {
     toolkit();
@@ -40,20 +40,22 @@ function toolkit() {
     return toolkitPromise;
 }
 
-// The words in the music (a song's lyrics, directions, the tempo, fingering) are set in Liberation Serif, the face Verovio measures
-// them by and carries with it, so they're drawn as wide as it spaced them for. Left to the device's own serif they weren't: Android
-// has no Times, and its serif is wider and taller, so a song's syllables ran into each other. Verovio puts the face's four styles
-// in every drawing (380 KB): they're taken from a first small one and given to the page once, and left out of each drawing after.
+// The words in the music (a song's lyrics, directions, the tempo, fingering) are set in Tinos, the face Verovio measures them by
+// and carries with it, so they're drawn as wide as it spaced them for. Left to the device's own serif they weren't: Android has
+// no Times, and its serif is wider and taller, so a song's syllables ran into each other. Asked to (svgTextEmbedFont), Verovio
+// puts the styles of the face a drawing uses in it (250 KB each, in a style sheet apiece): the four are taken from a first small
+// one and given to the page once, and left out of each drawing after.
 let textFont = false;
+const textFaces = /<style[^>]*>\s*@font-face\s*\{[^}]*?font-family:\s*['"]?Tinos['"]?[^}]*\}\s*<\/style>\s*/g;
 async function withTextFont(tk) {
     try {
-        tk.setOptions({ fontTextLiberation: true });
+        tk.setOptions({ svgTextEmbedFont: true });
         tk.loadData('<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0"><music><body><mdiv><score><scoreDef meter.count="4" meter.unit="4"><staffGrp><staffDef n="1" lines="5" clef.shape="G" clef.line="2"/></staffGrp></scoreDef><section><measure n="1"><staff n="1"><layer n="1"><note pname="c" oct="4" dur="1"><verse n="1"><syl>a</syl></verse></note></layer></staff><dir staff="1" tstamp="1">a <rend fontweight="bold">b</rend></dir><tempo staff="1" tstamp="1">a</tempo></measure></section></score></mdiv></body></music></mei>');
-        const faces = [...tk.renderToSVG(1).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]).filter(face => /font-family:\s*"Liberation"/.test(face));
+        const faces = [...tk.renderToSVG(1).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]).filter(face => /font-family:\s*['"]?Tinos/.test(face));
         const added = faces.map(face => {
             const data = atob(face.match(/base64,([A-Za-z0-9+/=]+)/)[1]);
             const bytes = Uint8Array.from(data, c => c.charCodeAt(0));
-            const font = new FontFace("Liberation", bytes, { weight: face.match(/font-weight:\s*(\w+)/)?.[1] ?? "normal", style: face.match(/font-style:\s*(\w+)/)?.[1] ?? "normal" });
+            const font = new FontFace("Tinos", bytes, { weight: face.match(/font-weight:\s*(\w+)/)?.[1] ?? "normal", style: face.match(/font-style:\s*(\w+)/)?.[1] ?? "normal" });
             document.fonts.add(font);
             return font.load();
         });
@@ -68,7 +70,61 @@ async function withTextFont(tk) {
 
 // A drawing without the text faces Verovio put in it, once the page has them.
 function withoutTextFaces(svg) {
-    return textFont ? svg.replace(/@font-face\s*\{[^}]*font-family:\s*"Liberation"[^}]*\}/g, "") : svg;
+    return textFont ? svg.replace(textFaces, "") : svg;
+}
+
+// Since 6.5.0 Verovio sets a flat or a natural among the words ("B-flat major": Tinos has neither sign) in the music font,
+// upright: small and high in Leipzig, hanging under the line in Bravura, and in a part of a whole piece after the first
+// (drawParts) with no face to be drawn in, so one way here and another there. They're given back to the words, as they came
+// before it, for the device's own font to draw as it did. The music font keeps its own signs: a metronome mark's note, a chord
+// symbol's flat, a sign typed into a direction from the music font's own range.
+const wordSigns = /<tspan font-family="[^"]+" font-style="normal"( font-size="[^"]+")>([\u266D\u266E]+)<\/tspan>/g;
+// And it gives words the font their file names for them (a direction's "FreeSerif" or "Times New Roman", as MuseScore writes
+// it): one the tablet hasn't, so its own font would stand in, at another width than Verovio measured the words at. The name is
+// left off, and the words are in the face all the music's words are set in.
+const namedFaces = /<tspan [^>]*\bclass="rend"[^>]*>/g;
+
+// A drawing with its words in the words' own face.
+function withOwnWords(svg) {
+    return svg.replace(wordSigns, "<tspan$1>$2</tspan>").replace(namedFaces, span => span.replace(/ font-family="[^"]*"/, ""));
+}
+
+// The music fonts Verovio doesn't carry within it (it has Leipzig and Bravura): a font file and its SMuFL metadata beside the
+// toolkit, read when the font is first chosen, and given to each toolkit before it first draws with it.
+const ownFonts = { Leland: ["Leland.otf", "leland_metadata.json"] };
+const fontFiles = new Map();
+const given = new WeakMap();
+
+function fontFile(name) {
+    if (!fontFiles.has(name)) {
+        const read = file => fetch(`_content/Prima.UI/verovio/${file}`).then(answer => answer.ok ? answer : Promise.reject(new Error(`${file}: ${answer.status}`)));
+        const [font, metadata] = ownFonts[name];
+        const files = Promise.all([read(font).then(answer => answer.arrayBuffer()), read(metadata).then(answer => answer.text())])
+            .then(([data, metadata]) => ({ data: new Uint8Array(data), metadata }));
+        // Not read, it's tried again the next time it's wanted.
+        files.catch(() => fontFiles.delete(name));
+        fontFiles.set(name, files);
+    }
+    return fontFiles.get(name);
+}
+
+// A music font's files, or nothing when they couldn't be read: Verovio then draws with Leipzig, and the problem log says so.
+async function fontOrNone(name) {
+    try {
+        return await fontFile(name);
+    } catch (error) {
+        console.error(`The music font ${name} couldn't be read (${error?.message ?? error}): the music is drawn in Leipzig.`);
+        return null;
+    }
+}
+
+// The toolkit with the music font it's about to draw with.
+async function withMusicFont(tk, name) {
+    if (!Object.hasOwn(ownFonts, name ?? "") || given.get(tk)?.has(name)) return;
+    const files = await fontOrNone(name);
+    if (!files || given.get(tk)?.has(name)) return;
+    tk.registerMusicFont(files.data, files.metadata, name);
+    given.set(tk, (given.get(tk) ?? new Set()).add(name));
 }
 
 // Imported and bundled music in, MEI out: a toolkit of its own, so a conversion never disturbs a sheet on screen. `kind` is the
@@ -109,7 +165,7 @@ export async function engrave(mei, width) {
         svgHtml5: true,
     });
     if (!engraver.loadData(mei)) throw new Error("Verovio couldn't read the reading.");
-    const svg = engraver.renderToSVG(1);
+    const svg = withOwnWords(engraver.renderToSVG(1));
 
     // Laid out off screen at the width asked, to find the bars, then drawn on white into a PNG of that width.
     const host = document.createElement("div");
@@ -161,6 +217,7 @@ export async function render(element, mei, options, dotnet, ownerId) {
     const request = {};
     renderRequests.set(element, request);
     const tk = await toolkit();
+    await withMusicFont(tk, options.font);
     if (!element.isConnected || renderRequests.get(element) !== request) return;
     const state = sheets.get(element) ?? { number: ++sheetCount, moves: [], kept: new Map() };
     // Marks belong to the music they were made on: new music starts clean (a passage's note ids can be the last one's), and so
@@ -248,7 +305,7 @@ function paperOf(element, state) {
         pageMarginBottom: scroll ? 0 : bottom,
         svgViewBox: true,
         svgHtml5: true,
-        fontTextLiberation: true,
+        svgTextEmbedFont: true,
     };
     return { paper, top, bottom };
 }
@@ -305,7 +362,7 @@ function lay(element, state, loaded, even) {
         state.pages = tk.getPageCount();
     }
     [state.laidOut, state.laidBars] = [state.music, options.measures];
-    music.innerHTML = withoutTextFaces(tk.renderToSVG(Math.min(options.page ?? 1, state.pages)));
+    music.innerHTML = withOwnWords(withoutTextFaces(tk.renderToSVG(Math.min(options.page ?? 1, state.pages))));
     // A passage's bars are shared evenly between its systems, so the last one isn't left with a bar on its own. Not a whole
     // piece's ("scroll"): its bars differ too much for a line of each to hold as many, and the full ones would be squeezed. Its
     // lines break where the bars fit, and a last line that's short keeps its bars' own widths.
@@ -316,7 +373,7 @@ function lay(element, state, loaded, even) {
         tk.setOptions({ breaks: "encoded" });
         load(tk, state, withSystemBreaks(state.music, Math.ceil(bars / systems.length), firstMeasure(options)));
         state.pages = tk.getPageCount();
-        music.innerHTML = withoutTextFaces(tk.renderToSVG(1));
+        music.innerHTML = withOwnWords(withoutTextFaces(tk.renderToSVG(1)));
         state.laidOut = null;
         shared = true;
     }
@@ -326,10 +383,13 @@ function lay(element, state, loaded, even) {
 // Whether a song's words run into each other anywhere on the page: on a line of them (the syllables sharing a baseline), one
 // starting before the one before it has ended and left a pixel's room. Verovio leaves a word's space between words and a
 // hyphen's between syllables, so touching means the line was squeezed. Measured as drawn, in the face they're set in; each line
-// is one verse on one system.
+// is one verse on one system. Only the syllables are measured: since 6.5.0 Verovio draws the hyphen between two of them as a
+// text too, in its syllable's group, and it fills the room left for it, so it touches them on a line that isn't squeezed at
+// all (a syllable's text holds the span Verovio gives an encoded text, class "text"; the hyphen's is bare).
 function crowded(music) {
     const lines = new Map();
     for (const syllable of music.querySelectorAll(".syl text")) {
+        if (!syllable.querySelector(".text")) continue;
         const r = syllable.getBoundingClientRect();
         if (r.width === 0) continue;
         const line = Math.round(r.bottom);
@@ -416,7 +476,7 @@ function ensureLoaded(state) {
 
 // The engraver: its worker (none: the page's own thread does its steps), the steps asked and not yet answered, the one in hand,
 // whose drawing has it, and the layout it holds.
-const engine = { worker: null, calls: new Map(), count: 0, doing: null, holder: null, laid: null, tail: Promise.resolve(), own: null, up: null };
+const engine = { worker: null, calls: new Map(), count: 0, doing: null, holder: null, laid: null, tail: Promise.resolve(), own: null, up: null, fonts: null };
 let engraverReady;
 
 // What a drawing stops on when its step was given up.
@@ -472,9 +532,9 @@ function startWorker() {
     };
 }
 
-// A step asked of the engraver: "load" (the music, the layout's options, the bars shown: its pages and lines), "page" (a
-// page's drawing, keeping of its style sheets "all", only the drawing's own "rules", or "none"), "timemap", "pageOf" (a
-// note's page). Answered in the order asked.
+// A step asked of the engraver: "font" (a music font Verovio doesn't carry: its name, file and metadata), "load" (the music,
+// the layout's options, the bars shown: its pages and lines), "page" (a page's drawing, keeping of its style sheets "all",
+// only the drawing's own "rules", or "none"), "timemap", "pageOf" (a note's page). Answered in the order asked.
 function ask(op, ...args) {
     if (!engine.worker) return onOwnThread(op, args);
     return new Promise((resolve, reject) => {
@@ -488,6 +548,7 @@ function ask(op, ...args) {
 // The same steps on the page's own thread (engraver.js has them for the worker), where the worker can't be had: with a
 // toolkit of the sheet's own, and a breath before each for a tap or the way back to be taken.
 const pageSteps = {
+    font: (tk, name, data, metadata) => tk.registerMusicFont(data, metadata, name),
     load(tk, mei, options, measures) {
         tk.setOptions(options);
         if (!tk.loadData(mei)) throw new Error("Verovio couldn't read the music.");
@@ -504,7 +565,7 @@ const pageSteps = {
         return { pages: tk.getPageCount(), lines };
     },
     page(tk, n, keep) {
-        const svg = tk.renderToSVG(n);
+        const svg = withOwnWords(tk.renderToSVG(n));
         return keep === "all" ? svg : keep === "rules" ? withoutTextFaces(svg) : svg.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "");
     },
     timemap: tk => tk.renderToTimemap({ includeMeasures: true }),
@@ -553,8 +614,23 @@ async function laidOut(state, loaded) {
     const has = engine.laid;
     if (has?.number === state.number && has.music === state.music && has.key === key) return has;
     engine.laid = null;
+    await engraverFont(loaded.font);
     const { pages, lines } = await ask("load", state.music, loaded, state.options.measures ?? null);
     return engine.laid = { number: state.number, music: state.music, key, pages, lines };
+}
+
+// The engraver with the music font it's about to lay out with: given once to each worker (one ended has to be given it again),
+// or to the page's own toolkit.
+async function engraverFont(name) {
+    if (!Object.hasOwn(ownFonts, name ?? "")) return;
+    const has = () => engine.fonts?.where === (engine.worker ?? "page") && engine.fonts.names.has(name);
+    if (has()) return;
+    const files = await fontOrNone(name);
+    if (!files || has()) return;
+    const where = engine.worker ?? "page";
+    await ask("font", name, files.data, files.metadata);
+    if (engine.fonts?.where !== where) engine.fonts = { where, names: new Set() };
+    engine.fonts.names.add(name);
 }
 
 // What the paper shows of a whole piece, for the stylesheet (data-drawn): nothing yet when it's not there (the paper waits,
@@ -816,14 +892,14 @@ function backInPlace(state, drawn, all) {
     if (all) state.place = null;
 }
 
-// A part with only the glyphs the paper hasn't yet. Every page Verovio draws carries the outlines of the glyphs on it, under
-// ids the pieces' pages share, and its notes are uses of them. An outline put on the page again has the browser make every use
-// of it on the parts before all over again, so each part would cost more than the last: one outline of each is enough, where
-// it first comes.
+// A part with only the glyphs the paper hasn't yet. Every page Verovio draws carries the outlines of the glyphs on it (a path
+// each), under ids the pieces' pages share, and its notes are uses of them. An outline put on the page again has the browser
+// make every use of it on the parts before all over again, so each part would cost more than the last: one outline of each is
+// enough, where it first comes.
 function withNewGlyphs(state, svg) {
     const [start, end] = [svg.indexOf("<defs>"), svg.indexOf("</defs>")];
     if (start < 0 || end < start) return svg;
-    const outlines = svg.slice(start, end).replace(/<g id="([^"]+)">[\s\S]*?<\/g>\s*/g, (outline, id) => state.glyphs.has(id) ? "" : (state.glyphs.add(id), outline));
+    const outlines = svg.slice(start, end).replace(/<path id="([^"]+)"[^>]*\/>\s*/g, (outline, id) => state.glyphs.has(id) ? "" : (state.glyphs.add(id), outline));
     return svg.slice(0, start) + outlines + svg.slice(end);
 }
 
@@ -1614,9 +1690,10 @@ function tint(state, note, kind) {
             e.setAttribute("ry", shape.ry.baseVal.value * Math.abs(at.d));
             continue;
         }
-        // A glyph is drawn from the music's own outlines (a use of one, by its id); a line (a stem) is stroked.
+        // A glyph is drawn from the music's own outlines (a use of one, by its id: a path, turned the right way up by a
+        // transform of its own); a line (a stem) is stroked.
         const glyph = shape.localName === "use" ? document.getElementById((shape.getAttribute("href") ?? shape.getAttribute("xlink:href") ?? "").slice(1)) : null;
-        for (const path of glyph ? [...glyph.querySelectorAll("path")] : shape.localName === "path" ? [shape] : []) {
+        for (const path of glyph ? (glyph.localName === "path" ? [glyph] : [...glyph.querySelectorAll("path")]) : shape.localName === "path" ? [shape] : []) {
             const own = glyph ? path.transform.baseVal.consolidate()?.matrix : null;
             const p = group.appendChild(document.createElementNS(svgNs, "path"));
             p.setAttribute("d", moved(path.getAttribute("d") ?? "", own ? at.multiply(own) : at));
